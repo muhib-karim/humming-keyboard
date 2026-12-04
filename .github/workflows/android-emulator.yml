@@ -74,4 +74,4 @@ jobs:
           name: emulator-run
           path: emulator-out/
           if-no-files-found: warn
-          retention-days: 30
+          retention-days: 3

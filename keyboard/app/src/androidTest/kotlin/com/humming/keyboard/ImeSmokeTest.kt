@@ -58,13 +58,13 @@ class ImeSmokeTest {
         sh("pm grant ${ctx.packageName} android.permission.POST_NOTIFICATIONS")
         device.wakeUp()
         sh("wm dismiss-keyguard")
+        dismissSystemDialogs()
     }
 
     @Test
     fun opensKeyboardSettingsAndTypesWithHumming() {
         // 1. Android's keyboard settings list Humming.
-        ctx.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS).addFlags(NEW_TASK))
-        val listed = device.wait(Until.findObject(By.text("Humming")), TIMEOUT)
+        val listed = openInputMethodSettingsAndFindHumming()
         assertNotNull("Humming in Android's keyboard settings", listed)
         shot("01_android_keyboard_settings")
 
@@ -110,6 +110,7 @@ class ImeSmokeTest {
         )
         val deadline = SystemClock.uptimeMillis() + SETUP_TIMEOUT
         while (SystemClock.uptimeMillis() < deadline) {
+            dismissSystemDialogs()
             device.wait(Until.findObject(By.text(hint)), STEP_TIMEOUT)?.let { return it }
             device.findObject(By.res("com.android.permissioncontroller:id/permission_allow_button"))?.click()
             for (label in buttons) {
@@ -120,6 +121,36 @@ class ImeSmokeTest {
             }
         }
         return null
+    }
+
+    private fun openInputMethodSettingsAndFindHumming(): UiObject2? {
+        val intent = Intent(Settings.ACTION_INPUT_METHOD_SETTINGS).addFlags(NEW_TASK)
+        ctx.startActivity(intent)
+        val deadline = SystemClock.uptimeMillis() + SETUP_TIMEOUT
+        while (SystemClock.uptimeMillis() < deadline) {
+            if (dismissSystemDialogs()) {
+                ctx.startActivity(intent)
+            }
+            device.wait(Until.findObject(By.text("Humming")), STEP_TIMEOUT)?.let { return it }
+            if (device.findObject(By.pkg("com.android.settings")) == null) {
+                ctx.startActivity(intent)
+            }
+        }
+        return null
+    }
+
+    /** Dismisses emulator ANR/system dialogs (e.g. "Pixel Launcher isn't responding") blocking UI tests. */
+    private fun dismissSystemDialogs(): Boolean {
+        var dismissed = false
+        val closeBtn = device.findObject(By.res("android:id/aerr_close"))
+            ?: device.findObject(By.res("android:id/aerr_wait"))
+        if (closeBtn != null) {
+            closeBtn.click()
+            device.waitForIdle()
+            dismissed = true
+        }
+        runCatching { sh("am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS") }
+        return dismissed
     }
 
     private fun key(label: String): Pattern = Pattern.compile("(?i)" + Pattern.quote(label))
