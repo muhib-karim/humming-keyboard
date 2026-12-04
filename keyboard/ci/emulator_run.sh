@@ -19,6 +19,7 @@ LAUNCHER=$BENCH_PKG/dev.patrickgold.florisboard.SettingsLauncherAlias
 COLD_RUNS=10
 
 adb wait-for-device
+adb shell settings put secure anr_show_background 0 || true
 adb shell getprop ro.build.fingerprint > "$OUT/device.txt"
 echo "device: $(cat "$OUT/device.txt")"
 adb install -r -g "$(ls $APKS/debug/*.apk | head -1)" > /dev/null
