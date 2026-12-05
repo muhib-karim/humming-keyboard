@@ -1,4 +1,18 @@
-<p align="center"><img src="docs/banner.png" alt="Humming: private voice typing on your device (default Offline mode)" width="100%"></p>
+<p align="center"><img src="docs/assets/brand/banner.png" alt="Humming: private voice typing on your device (default Offline mode)" width="100%"></p>
+
+<!-- vet-brand-kit:start -->
+<p align="center">
+  <img src="docs/assets/brand/logo.svg" alt="Humming Keyboard logo" width="60" height="60">
+</p>
+
+<p align="center">
+  <a href="https://muhib-karim.github.io/humming-keyboard/"><img src="docs/assets/brand/btn-site.svg" alt="Live Website"></a>
+  <a href="https://github.com/muhib-karim/humming-keyboard/releases/latest"><img src="docs/assets/brand/btn-download.svg" alt="Download"></a>
+  <a href="#quickstart"><img src="docs/assets/brand/btn-quickstart.svg" alt="Quickstart"></a>
+  <a href="#benchmarks"><img src="docs/assets/brand/btn-benchmarks.svg" alt="Benchmarks"></a>
+</p>
+<!-- vet-brand-kit:end -->
+
 
 <h1 align="center">Humming Keyboard</h1>
 
@@ -39,6 +53,13 @@ and Linux apps and the website, all built from this repository.</p>
 
 <sub>Captures from earlier CI runs (Android emulator in airplane mode, iOS simulator, the desktop interface) playing a
 sample sentence, because CI machines have no microphone. Sample text is made up.</sub>
+
+
+<!-- vet-poster:start -->
+<p align="center">
+  <img src="docs/assets/brand/poster.png" alt="Humming Keyboard architecture overview" width="100%">
+</p>
+<!-- vet-poster:end -->
 
 ## Quickstart
 
@@ -83,7 +104,7 @@ CI runs them on pull requests, each platform's tests when its code changed:
 ### New in 2.0: Dual-Track Botless Meetings, Built-in Local MCP, Live Drafts & Whisper Mode
 
 - **Dual-track botless Meeting Notepad (`audio.rs`, `meetings.rs`)**: capture your mic (`[You]`) and system audio
-  (`[Remote]`) simultaneously — via native Windows WASAPI output loopback or Unix/macOS monitor/BlackHole inputs — with
+  (`[Remote]`) simultaneously: via native Windows WASAPI output loopback or Unix/macOS monitor/BlackHole inputs: with
   a live audio meter, `[Title · MM:SS · Speaker]` Ask citations, and one-click `.md` download. Zero call bots, zero cloud audio.
 - **Built-in Local MCP Server (`mcp.rs`, `local_api.rs`)**: opt-in `127.0.0.1` Bearer-auth server adds JSON-RPC 2.0
   `POST /mcp` (`humming_list_meetings`, `humming_get_meeting`, `humming_search_meetings`, `humming_list_history`,
@@ -319,11 +340,11 @@ Full method, re-pinned archive hashes (10 November 2026), and raw per-utterance 
 
 | Model | Platforms | Download | WER (test-clean, 200) | Real-time factor | Median latency | Load | Peak RSS |
 |---|---|---:|---:|---:|---:|---:|---:|
-| **Best** — Parakeet TDT 0.6B v2 int8 | Android (6 GB+), Desktop | 482 MB | **1.77 %** | 0.0949 | 671 ms | 2.38 s | 1,266 MB |
-| **Multilingual** — Parakeet TDT 0.6B v3 int8 (25 EU) | Android (6 GB+), Desktop | 487 MB | **2.24 %** | 0.0956 | 695 ms | 2.43 s | 1,129 MB |
-| **Fast (default)** — Parakeet TDT-CTC 110M int8 | Android, Desktop | 104 MB | **2.72 %** | 0.0299 | 217 ms | 1.06 s | 478 MB |
-| **Balanced** — Moonshine v2 base int8 | Desktop | 111 MB | **3.11 %** | 0.0376 | 300 ms | 0.85 s | 379 MB |
-| **Lite** — Moonshine v2 tiny int8 | Desktop | 30 MB | **4.51 %** | 0.0206 | 157 ms | 0.44 s | 174 MB |
+| **Best**: Parakeet TDT 0.6B v2 int8 | Android (6 GB+), Desktop | 482 MB | **1.77 %** | 0.0949 | 671 ms | 2.38 s | 1,266 MB |
+| **Multilingual**: Parakeet TDT 0.6B v3 int8 (25 EU) | Android (6 GB+), Desktop | 487 MB | **2.24 %** | 0.0956 | 695 ms | 2.43 s | 1,129 MB |
+| **Fast (default)**: Parakeet TDT-CTC 110M int8 | Android, Desktop | 104 MB | **2.72 %** | 0.0299 | 217 ms | 1.06 s | 478 MB |
+| **Balanced**: Moonshine v2 base int8 | Desktop | 111 MB | **3.11 %** | 0.0376 | 300 ms | 0.85 s | 379 MB |
+| **Lite**: Moonshine v2 tiny int8 | Desktop | 30 MB | **4.51 %** | 0.0206 | 157 ms | 0.44 s | 174 MB |
 
 <details>
 <summary><strong>Earlier CI run (4 October 2026, test-clean + test-other)</strong></summary>
