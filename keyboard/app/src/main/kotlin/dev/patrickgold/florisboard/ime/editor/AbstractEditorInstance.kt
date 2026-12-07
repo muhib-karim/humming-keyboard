@@ -444,16 +444,12 @@ abstract class AbstractEditorInstance(context: Context) {
         return true
     }
 
-    protected fun replaceBeforeCursor(
-        deleteLength: Int,
-        replacement: String,
-    ): Boolean {
+    protected fun replaceBeforeCursor(deleteLength: Int, replacement: String): Boolean {
         val ic = currentInputConnection()
         val content = activeContent
         val selection = content.selection
-        val canEdit = !activeInfo.isRawInputEditor &&
-            deleteLength in 0..content.textBeforeSelection.length &&
-            selection.isValid
+        val validRange = deleteLength in 0..content.textBeforeSelection.length
+        val canEdit = !activeInfo.isRawInputEditor && validRange && selection.isValid
         if (ic == null || !canEdit || selection.isSelectionMode) {
             return false
         }

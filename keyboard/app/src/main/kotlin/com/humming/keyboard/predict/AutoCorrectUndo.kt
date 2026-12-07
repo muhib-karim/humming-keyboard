@@ -34,10 +34,8 @@ class AutoCorrectUndo {
      */
     @Synchronized
     fun record(entry: Entry) {
-        val changed = entry.originalWord.isNotEmpty() &&
-            entry.correctedWord.isNotEmpty() &&
-            entry.originalWord != entry.correctedWord
-        if (changed) {
+        val hasWords = entry.originalWord.isNotEmpty() && entry.correctedWord.isNotEmpty()
+        if (hasWords && entry.originalWord != entry.correctedWord) {
             pending = entry
             settled = false
             suppressedWord = null
@@ -51,10 +49,7 @@ class AutoCorrectUndo {
      * clears it once the user selects text or moves the cursor away.
      */
     @Synchronized
-    fun onSelectionUpdate(
-        selectionStart: Int,
-        selectionEnd: Int,
-    ) {
+    fun onSelectionUpdate(selectionStart: Int, selectionEnd: Int) {
         val current = pending ?: return
         if (selectionStart != selectionEnd) {
             clearPendingLocked()
@@ -82,9 +77,8 @@ class AutoCorrectUndo {
         var result: RevertAction? = null
         if (current != null && !hasSelection) {
             val committed = current.committedText
-            val cursorMatches = current.expectedCursorEnd < 0 ||
-                cursorPos < 0 ||
-                cursorPos == current.expectedCursorEnd
+            val uncheckedCursor = current.expectedCursorEnd < 0 || cursorPos < 0
+            val cursorMatches = uncheckedCursor || cursorPos == current.expectedCursorEnd
             if (cursorMatches && textBeforeSelection.endsWith(committed)) {
                 suppressedWord = current.originalWord
                 result = RevertAction(
@@ -127,8 +121,6 @@ class AutoCorrectUndo {
         settled = false
     }
 
-    private fun isIntermediateCursor(
-        entry: Entry,
-        cursorEnd: Int,
-    ): Boolean = !settled && (cursorEnd == entry.beforeCommitCursor || cursorEnd == entry.afterWordCursor)
+    private fun isIntermediateCursor(entry: Entry, cursorEnd: Int): Boolean =
+        !settled && (cursorEnd == entry.beforeCommitCursor || cursorEnd == entry.afterWordCursor)
 }

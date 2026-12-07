@@ -446,16 +446,12 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         return capture
     }
 
-    private fun recordAutoCommitAfterSeparator(
-        capture: AutoCommitCapture?,
-        fallbackTrailing: String,
-    ) {
+    private fun recordAutoCommitAfterSeparator(capture: AutoCommitCapture?, fallbackTrailing: String) {
         if (capture == null) return
         val afterSeparatorText = editorInstance.activeContent.textBeforeSelection
-        val trailing = if (afterSeparatorText.startsWith(capture.afterWordText)) {
-            afterSeparatorText.substring(capture.afterWordText.length)
-        } else {
-            fallbackTrailing
+        var trailing = fallbackTrailing
+        if (afterSeparatorText.startsWith(capture.afterWordText)) {
+            trailing = afterSeparatorText.substring(capture.afterWordText.length)
         }
         editorInstance.recordAutoCorrect(
             entry = com.humming.keyboard.predict.AutoCorrectUndo.Entry(
@@ -482,13 +478,8 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             it.isManualSelectionModeStart = false
             it.isManualSelectionModeEnd = false
         }
-        val canUndoAutoCorrect = unit == OperationUnit.CHARACTERS &&
-            prefs.suggestion.undoAutocorrectOnBackspace.get()
-        val revertedCandidate = if (canUndoAutoCorrect) {
-            editorInstance.tryRevertAutoCorrect()
-        } else {
-            null
-        }
+        val canUndo = unit == OperationUnit.CHARACTERS && prefs.suggestion.undoAutocorrectOnBackspace.get()
+        val revertedCandidate = if (canUndo) editorInstance.tryRevertAutoCorrect() else null
         if (revertedCandidate != null) {
             notifySuggestionReverted(revertedCandidate)
             return
@@ -876,11 +867,8 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
                     else -> when (data.type) {
                         KeyType.CHARACTER, KeyType.NUMERIC ->{
                             val text = data.asString(isForDisplay = false)
-                            val capture = if (!UCharacter.isUAlphabetic(UCharacter.codePointAt(text, 0))) {
-                                tryAutoCommitCandidate()
-                            } else {
-                                null
-                            }
+                            val isNonAlpha = !UCharacter.isUAlphabetic(UCharacter.codePointAt(text, 0))
+                            val capture = if (isNonAlpha) tryAutoCommitCandidate() else null
                             editorInstance.commitChar(text)
                             recordAutoCommitAfterSeparator(capture, text)
                         }

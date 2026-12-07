@@ -253,11 +253,8 @@ class NlpManager(context: Context) {
     fun getAutoCommitCandidate(): SuggestionCandidate? {
         val content = editorInstance.activeContent
         val word = content.composingText.ifBlank { content.currentWordText }
-        return if (editorInstance.autoCorrectUndo.isAutoCommitSuppressed(word)) {
-            null
-        } else {
-            activeCandidates.firstOrNull { it.isEligibleForAutoCommit }
-        }
+        if (editorInstance.autoCorrectUndo.isAutoCommitSuppressed(word)) return null
+        return activeCandidates.firstOrNull { it.isEligibleForAutoCommit }
     }
 
     fun removeSuggestion(subtype: Subtype, candidate: SuggestionCandidate): Boolean {
