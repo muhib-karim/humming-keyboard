@@ -98,6 +98,12 @@ fun TypingScreen() = FlorisScreen {
                 enabledIf = { prefs.suggestion.enabled isEqualTo true },
             )
             SwitchPreference(
+                prefs.suggestion.undoAutocorrectOnBackspace,
+                title = "Undo autocorrect on backspace",
+                summary = "Pressing backspace right after autocorrect restores what you typed",
+                enabledIf = { prefs.suggestion.enabled isEqualTo true },
+            )
+            SwitchPreference(
                 prefs.suggestion.nextWordPrediction,
                 title = "Next-word prediction",
                 summary = "Suggest the next word after a space",

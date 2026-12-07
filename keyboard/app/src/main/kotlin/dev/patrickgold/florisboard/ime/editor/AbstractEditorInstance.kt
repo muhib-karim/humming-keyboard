@@ -444,6 +444,46 @@ abstract class AbstractEditorInstance(context: Context) {
         return true
     }
 
+    protected fun replaceBeforeCursor(
+        deleteLength: Int,
+        replacement: String,
+    ): Boolean {
+        val ic = currentInputConnection()
+        val content = activeContent
+        val selection = content.selection
+        val canEdit = !activeInfo.isRawInputEditor &&
+            deleteLength in 0..content.textBeforeSelection.length &&
+            selection.isValid
+        if (ic == null || !canEdit || selection.isSelectionMode) {
+            return false
+        }
+        val replaceStart = selection.start - deleteLength
+        _lastCommitPosition.handleDelete(EditorRange.cursor(replaceStart))
+        runBlocking {
+            val newSelection = EditorRange.cursor(replaceStart + replacement.length)
+            val newContent = content.generateCopy(
+                selection = newSelection,
+                textBeforeSelection = buildString {
+                    append(content.textBeforeSelection.dropLast(deleteLength))
+                    append(replacement)
+                },
+                selectedText = "",
+            )
+            expectedContentQueue.push(newContent)
+            ic.beginBatchEdit()
+            ic.finishComposingText()
+            if (deleteLength > 0) {
+                ic.deleteSurroundingText(deleteLength, 0)
+            }
+            if (replacement.isNotEmpty()) {
+                ic.commitText(replacement, 1)
+            }
+            ic.setComposingRegion(newContent.composing)
+            ic.endBatchEdit()
+        }
+        return true
+    }
+
     protected suspend fun deleteAroundCursor(unit: OperationUnit, scope: OperationScope, n: Int = 0): Boolean {
         val ic = currentInputConnection()
         if (ic == null || n < 1) return false

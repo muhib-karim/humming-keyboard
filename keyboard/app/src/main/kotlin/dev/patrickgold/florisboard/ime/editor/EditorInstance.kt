@@ -61,10 +61,14 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
     val autoSpace = AutoSpaceState()
     val phantomSpace = PhantomSpaceState()
     val massSelection = MassSelectionState()
+    val autoCorrectUndo = com.humming.keyboard.predict.AutoCorrectUndo()
+    private var pendingAutoCorrectCandidate: SuggestionCandidate? = null
 
     private fun currentInputConnection() = FlorisImeService.currentInputConnection()
 
     override fun handleStartInputView(editorInfo: FlorisEditorInfo, isRestart: Boolean) {
+        autoCorrectUndo.reset()
+        pendingAutoCorrectCandidate = null
         if (!prefs.correction.rememberCapsLockState.get()) {
             activeState.inputShiftState = InputShiftState.UNSHIFTED
         }
@@ -130,6 +134,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
     override fun handleSelectionUpdate(oldSelection: EditorRange, newSelection: EditorRange, composing: EditorRange) {
         autoSpace.setInactiveFromUpdate()
         phantomSpace.setInactiveFromUpdate()
+        autoCorrectUndo.onSelectionUpdate(newSelection.start, newSelection.end)
         if (massSelection.isActive) {
             super.handleMassSelectionUpdate(newSelection, composing)
         } else {
@@ -162,6 +167,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
     fun setSelection(start: Int, end: Int): Boolean {
         autoSpace.setInactive()
         phantomSpace.setInactive()
+        clearAutoCorrectUndo(clearSuppression = true)
         val selection = EditorRange.normalized(start, end)
         return super.setSelection(selection)
     }
@@ -197,6 +203,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
     }
 
     override fun commitChar(char: String): Boolean {
+        clearAutoCorrectUndo(clearSuppression = true)
         val isInsertAutoSpaceBeforeChar = shouldInsertAutoSpaceBefore(char)
         val isInsertAutoSpaceAfterChar = shouldInsertAutoSpaceAfter(char)
         val isDeletePreviousSpace = isInsertAutoSpaceAfterChar && autoSpace.isActive
@@ -228,6 +235,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
      * @return True on success, false if an error occurred or the input connection is invalid.
      */
     override fun commitText(text: String): Boolean {
+        clearAutoCorrectUndo(clearSuppression = true)
         val isPhantomSpaceActive = phantomSpace.determine(text)
         autoSpace.setInactive()
         phantomSpace.setInactive()
@@ -250,6 +258,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
      * @return True on success, false if an error occurred or the input connection is invalid.
      */
     fun commitCompletion(candidate: SuggestionCandidate): Boolean {
+        clearAutoCorrectUndo(clearSuppression = true)
         val text = candidate.text.toString()
         if (text.isEmpty() || activeInfo.isRawInputEditor) return false
         val content = activeContent
@@ -281,6 +290,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
      * @return True on success, false if an error occurred or the input connection is invalid.
      */
     fun commitGesture(text: String): Boolean {
+        clearAutoCorrectUndo(clearSuppression = true)
         if (text.isEmpty() || activeInfo.isRawInputEditor) return false
         val isPhantomSpaceActive = phantomSpace.determine(text, forceActive = true)
         phantomSpace.setActive(showComposingRegion = true)
@@ -353,7 +363,46 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
      *
      * @return True on success, false if an error occurred or the input connection is invalid.
      */
+    fun recordAutoCorrect(
+        entry: com.humming.keyboard.predict.AutoCorrectUndo.Entry,
+        candidate: SuggestionCandidate,
+    ) {
+        autoCorrectUndo.record(entry)
+        pendingAutoCorrectCandidate = if (entry.originalWord != entry.correctedWord) candidate else null
+    }
+
+    fun tryRevertAutoCorrect(): SuggestionCandidate? {
+        val content = activeContent
+        val action = autoCorrectUndo.consumeForBackspace(
+            textBeforeSelection = content.textBeforeSelection,
+            cursorPos = content.selection.end,
+            hasSelection = content.selection.isSelectionMode,
+        )
+        val candidate = pendingAutoCorrectCandidate
+        pendingAutoCorrectCandidate = null
+        var reverted: SuggestionCandidate? = null
+        if (action != null) {
+            autoSpace.setInactive()
+            phantomSpace.setInactive()
+            if (replaceBeforeCursor(action.deleteLength, action.replacement)) {
+                reverted = candidate
+            } else {
+                autoCorrectUndo.clearSuppression()
+            }
+        }
+        return reverted
+    }
+
+    private fun clearAutoCorrectUndo(clearSuppression: Boolean) {
+        autoCorrectUndo.clearPending()
+        pendingAutoCorrectCandidate = null
+        if (clearSuppression) {
+            autoCorrectUndo.clearSuppression()
+        }
+    }
+
     fun deleteBackwards(unit: OperationUnit): Boolean {
+        clearAutoCorrectUndo(clearSuppression = true)
         val content = activeContent
         if (unit == OperationUnit.CHARACTERS) {
             if (phantomSpace.isActive && content.currentWord.isValid && prefs.glide.immediateBackspaceDeletesWord.get()) {
@@ -377,6 +426,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
      * @return True on success, false if an error occurred or the input connection is invalid.
      */
     fun deleteForwards(unit: OperationUnit): Boolean {
+        clearAutoCorrectUndo(clearSuppression = true)
         val content = activeContent
         autoSpace.setInactive()
         phantomSpace.setInactive()
@@ -503,6 +553,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
     fun performEnter(): Boolean {
         autoSpace.setInactive()
         phantomSpace.setInactive()
+        clearAutoCorrectUndo(clearSuppression = true)
         return if (activeInfo.isRawInputEditor) {
             sendDownUpKeyEvent(KeyEvent.KEYCODE_ENTER)
         } else {
@@ -528,6 +579,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
     fun performEnterAction(action: ImeOptions.Action): Boolean {
         autoSpace.setInactive()
         phantomSpace.setInactive()
+        clearAutoCorrectUndo(clearSuppression = true)
         val ic = currentInputConnection() ?: return false
         return ic.performEditorAction(action.toInt())
     }
@@ -540,6 +592,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
     fun performUndo(): Boolean {
         autoSpace.setInactive()
         phantomSpace.setInactive()
+        clearAutoCorrectUndo(clearSuppression = true)
         return sendDownUpKeyEvent(KeyEvent.KEYCODE_Z, meta(ctrl = true))
     }
 
@@ -551,6 +604,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
     fun performRedo(): Boolean {
         autoSpace.setInactive()
         phantomSpace.setInactive()
+        clearAutoCorrectUndo(clearSuppression = true)
         return sendDownUpKeyEvent(KeyEvent.KEYCODE_Z, meta(ctrl = true, shift = true))
     }
 
@@ -559,6 +613,8 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         autoSpace.setInactive()
         phantomSpace.setInactive()
         massSelection.reset()
+        autoCorrectUndo.reset()
+        pendingAutoCorrectCandidate = null
     }
 
     private fun PhantomSpaceState.determine(text: String, forceActive: Boolean = false): Boolean {
