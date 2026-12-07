@@ -363,10 +363,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
      *
      * @return True on success, false if an error occurred or the input connection is invalid.
      */
-    fun recordAutoCorrect(
-        entry: com.humming.keyboard.predict.AutoCorrectUndo.Entry,
-        candidate: SuggestionCandidate,
-    ) {
+    fun recordAutoCorrect(entry: com.humming.keyboard.predict.AutoCorrectUndo.Entry, candidate: SuggestionCandidate) {
         autoCorrectUndo.record(entry)
         pendingAutoCorrectCandidate = if (entry.originalWord != entry.correctedWord) candidate else null
     }

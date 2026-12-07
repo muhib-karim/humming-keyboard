@@ -3106,36 +3106,36 @@
         <error line="145" column="55" source="standard:function-expression-body" />
         <error line="149" column="84" source="standard:function-expression-body" />
         <error line="153" column="88" source="standard:function-expression-body" />
-        <error line="408" column="72" source="standard:binary-expression-wrapping" />
-        <error line="408" column="121" source="standard:max-line-length" />
-        <error line="416" column="16" source="standard:multiline-if-else" />
-        <error line="435" column="16" source="standard:multiline-if-else" />
-        <error line="490" column="43" source="standard:argument-list-wrapping" />
-        <error line="490" column="121" source="standard:max-line-length" />
-        <error line="490" column="178" source="standard:argument-list-wrapping" />
-        <error line="508" column="43" source="standard:argument-list-wrapping" />
-        <error line="508" column="121" source="standard:max-line-length" />
-        <error line="508" column="179" source="standard:argument-list-wrapping" />
-        <error line="564" column="45" source="standard:function-expression-body" />
-        <error line="565" column="83" source="standard:argument-list-wrapping" />
-        <error line="565" column="87" source="standard:argument-list-wrapping" />
-        <error line="565" column="91" source="standard:binary-expression-wrapping" />
-        <error line="565" column="121" source="standard:max-line-length" />
-        <error line="565" column="124" source="standard:binary-expression-wrapping" />
+        <error line="405" column="72" source="standard:binary-expression-wrapping" />
+        <error line="405" column="121" source="standard:max-line-length" />
+        <error line="413" column="16" source="standard:multiline-if-else" />
+        <error line="432" column="16" source="standard:multiline-if-else" />
+        <error line="487" column="43" source="standard:argument-list-wrapping" />
+        <error line="487" column="121" source="standard:max-line-length" />
+        <error line="487" column="178" source="standard:argument-list-wrapping" />
+        <error line="505" column="43" source="standard:argument-list-wrapping" />
+        <error line="505" column="121" source="standard:max-line-length" />
+        <error line="505" column="179" source="standard:argument-list-wrapping" />
+        <error line="561" column="45" source="standard:function-expression-body" />
+        <error line="562" column="83" source="standard:argument-list-wrapping" />
+        <error line="562" column="87" source="standard:argument-list-wrapping" />
+        <error line="562" column="91" source="standard:binary-expression-wrapping" />
+        <error line="562" column="121" source="standard:max-line-length" />
+        <error line="562" column="124" source="standard:binary-expression-wrapping" />
+        <error line="618" column="1" source="standard:indent" />
+        <error line="619" column="1" source="standard:indent" />
+        <error line="620" column="1" source="standard:indent" />
         <error line="621" column="1" source="standard:indent" />
         <error line="622" column="1" source="standard:indent" />
         <error line="623" column="1" source="standard:indent" />
+        <error line="623" column="89" source="standard:no-semi" />
         <error line="624" column="1" source="standard:indent" />
         <error line="625" column="1" source="standard:indent" />
+        <error line="625" column="15" source="standard:wrapping" />
         <error line="626" column="1" source="standard:indent" />
-        <error line="626" column="89" source="standard:no-semi" />
+        <error line="626" column="68" source="standard:wrapping" />
         <error line="627" column="1" source="standard:indent" />
-        <error line="628" column="1" source="standard:indent" />
-        <error line="628" column="15" source="standard:wrapping" />
-        <error line="629" column="1" source="standard:indent" />
-        <error line="629" column="68" source="standard:wrapping" />
-        <error line="630" column="1" source="standard:indent" />
-        <error line="690" column="84" source="standard:trailing-comma-on-call-site" />
+        <error line="687" column="84" source="standard:trailing-comma-on-call-site" />
     </file>
     <file name="keyboard/app/src/main/kotlin/dev/patrickgold/florisboard/ime/editor/FlorisEditorInfo.kt">
         <error line="57" column="49" source="standard:function-expression-body" />

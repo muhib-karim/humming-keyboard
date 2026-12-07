@@ -14,7 +14,8 @@ class AutoCorrectUndo {
         val afterWordCursor: Int = -1,
         val expectedCursorEnd: Int = -1,
     ) {
-        val committedText: String get() = correctedWord + trailing
+        val committedText: String
+            get() = correctedWord + trailing
     }
 
     data class RevertAction(
@@ -67,11 +68,7 @@ class AutoCorrectUndo {
      * there is no active selection and the buffer before the cursor still matches the committed correction.
      */
     @Synchronized
-    fun consumeForBackspace(
-        textBeforeSelection: String,
-        cursorPos: Int,
-        hasSelection: Boolean,
-    ): RevertAction? {
+    fun consumeForBackspace(textBeforeSelection: String, cursorPos: Int, hasSelection: Boolean): RevertAction? {
         val current = pending
         clearPendingLocked()
         var result: RevertAction? = null
@@ -100,8 +97,7 @@ class AutoCorrectUndo {
 
     /** Returns true when [typedWord] was just restored by backspace and should not auto-commit again. */
     @Synchronized
-    fun isAutoCommitSuppressed(typedWord: String): Boolean =
-        suppressedWord != null && typedWord == suppressedWord
+    fun isAutoCommitSuppressed(typedWord: String): Boolean = suppressedWord != null && typedWord == suppressedWord
 
     /** Clears immediate re-autocorrect suppression. */
     @Synchronized
