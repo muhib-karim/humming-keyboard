@@ -286,11 +286,11 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         }
     }
 
-    fun commitCandidate(candidate: SuggestionCandidate) {
+    fun commitCandidate(candidate: SuggestionCandidate): Boolean {
         scope.launch {
             candidate.sourceProvider?.notifySuggestionAccepted(subtypeManager.activeSubtype, candidate)
         }
-        when (candidate) {
+        return when (candidate) {
             is ClipboardSuggestionCandidate -> editorInstance.commitClipboardItem(candidate.clipboardItem)
             else -> editorInstance.commitCompletion(candidate)
         }
@@ -402,17 +402,67 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         }
     }
 
-    private fun revertPreviouslyAcceptedCandidate() {
-        editorInstance.phantomSpace.candidateForRevert?.let { candidateForRevert ->
-            candidateForRevert.sourceProvider?.let { sourceProvider ->
-                scope.launch {
-                    sourceProvider.notifySuggestionReverted(
-                        subtype = subtypeManager.activeSubtype,
-                        candidate = candidateForRevert,
-                    )
-                }
+    private fun notifySuggestionReverted(candidate: SuggestionCandidate) {
+        candidate.sourceProvider?.let { sourceProvider ->
+            scope.launch {
+                sourceProvider.notifySuggestionReverted(
+                    subtype = subtypeManager.activeSubtype,
+                    candidate = candidate,
+                )
             }
         }
+    }
+
+    private fun revertPreviouslyAcceptedCandidate() {
+        editorInstance.phantomSpace.candidateForRevert?.let { candidateForRevert ->
+            notifySuggestionReverted(candidateForRevert)
+        }
+    }
+
+    private data class AutoCommitCapture(
+        val originalWord: String,
+        val candidate: SuggestionCandidate,
+        val beforeCommitCursor: Int,
+        val afterWordText: String,
+        val afterWordCursor: Int,
+    )
+
+    private fun tryAutoCommitCandidate(): AutoCommitCapture? {
+        val contentBefore = editorInstance.activeContent
+        val originalWord = contentBefore.composingText.ifBlank { contentBefore.currentWordText }
+        val beforeCommitCursor = contentBefore.selection.end
+        val candidate = nlpManager.getAutoCommitCandidate()
+        var capture: AutoCommitCapture? = null
+        if (candidate != null && commitCandidate(candidate)) {
+            val contentAfter = editorInstance.activeContent
+            capture = AutoCommitCapture(
+                originalWord = originalWord,
+                candidate = candidate,
+                beforeCommitCursor = beforeCommitCursor,
+                afterWordText = contentAfter.textBeforeSelection,
+                afterWordCursor = contentAfter.selection.end,
+            )
+        }
+        return capture
+    }
+
+    private fun recordAutoCommitAfterSeparator(capture: AutoCommitCapture?, fallbackTrailing: String) {
+        if (capture == null) return
+        val contentAfter = editorInstance.activeContent
+        val snapshot = com.humming.keyboard.predict.AutoCorrectUndo.CommitSnapshot(
+            originalWord = capture.originalWord,
+            correctedWord = capture.candidate.text.toString(),
+            beforeCommitCursor = capture.beforeCommitCursor,
+            afterWordText = capture.afterWordText,
+            afterWordCursor = capture.afterWordCursor,
+        )
+        val entry = com.humming.keyboard.predict.AutoCorrectUndo.Entry.fromCommit(
+            snapshot = snapshot,
+            afterSeparatorText = contentAfter.textBeforeSelection,
+            afterSeparatorCursor = contentAfter.selection.end,
+            fallbackTrailing = fallbackTrailing,
+        )
+        editorInstance.recordAutoCorrect(entry = entry, candidate = capture.candidate)
     }
 
     /**
@@ -426,6 +476,12 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             it.isManualSelectionMode = false
             it.isManualSelectionModeStart = false
             it.isManualSelectionModeEnd = false
+        }
+        val canUndo = unit == OperationUnit.CHARACTERS && prefs.suggestion.undoAutocorrectOnBackspace.get()
+        val revertedCandidate = if (canUndo) editorInstance.tryRevertAutoCorrect() else null
+        if (revertedCandidate != null) {
+            notifySuggestionReverted(revertedCandidate)
+            return
         }
         revertPreviouslyAcceptedCandidate()
         editorInstance.deleteBackwards(unit)
@@ -539,14 +595,15 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
      * but skips handling changing to characters keyboard and double space periods.
      */
     fun handleHardwareKeyboardSpace() {
-        val candidate = nlpManager.getAutoCommitCandidate()
-        candidate?.let { commitCandidate(it) }
+        val capture = tryAutoCommitCandidate()
+        val candidate = capture?.candidate
         // Skip handling changing to characters keyboard and double space periods
         // TODO: this is whether we commit space after selecting candidate. Should be determined by SuggestionProvider
-        if (!subtypeManager.activeSubtype.primaryLocale.supportsAutoSpace &&
-                candidate != null) { /* Do nothing */ } else {
+        val insertSpace = subtypeManager.activeSubtype.primaryLocale.supportsAutoSpace || candidate == null
+        if (insertSpace) {
             editorInstance.commitText(KeyCode.SPACE.toChar().toString())
         }
+        recordAutoCommitAfterSeparator(capture, if (insertSpace) " " else "")
     }
 
     /**
@@ -554,8 +611,8 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
      * enabled by the user.
      */
     private fun handleSpace(data: KeyData) {
-        val candidate = nlpManager.getAutoCommitCandidate()
-        candidate?.let { commitCandidate(it) }
+        val capture = tryAutoCommitCandidate()
+        val candidate = capture?.candidate
         if (prefs.keyboard.spaceBarSwitchesToCharacters.get()) {
             when (activeState.keyboardMode) {
                 KeyboardMode.NUMERIC_ADVANCED,
@@ -577,10 +634,11 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             }
         }
         // TODO: this is whether we commit space after selecting candidate. Should be determined by SuggestionProvider
-        if (!subtypeManager.activeSubtype.primaryLocale.supportsAutoSpace &&
-                candidate != null) { /* Do nothing */ } else {
+        val insertSpace = subtypeManager.activeSubtype.primaryLocale.supportsAutoSpace || candidate == null
+        if (insertSpace) {
             editorInstance.commitText(KeyCode.SPACE.toChar().toString())
         }
+        recordAutoCommitAfterSeparator(capture, if (insertSpace) " " else "")
     }
 
     /**
@@ -808,10 +866,10 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
                     else -> when (data.type) {
                         KeyType.CHARACTER, KeyType.NUMERIC ->{
                             val text = data.asString(isForDisplay = false)
-                            if (!UCharacter.isUAlphabetic(UCharacter.codePointAt(text, 0))) {
-                                nlpManager.getAutoCommitCandidate()?.let { commitCandidate(it) }
-                            }
+                            val isNonAlpha = !UCharacter.isUAlphabetic(UCharacter.codePointAt(text, 0))
+                            val capture = if (isNonAlpha) tryAutoCommitCandidate() else null
                             editorInstance.commitChar(text)
+                            recordAutoCommitAfterSeparator(capture, text)
                         }
                         else -> {
                             flogError(LogTopic.KEY_EVENTS) { "Received unknown key: $data" }

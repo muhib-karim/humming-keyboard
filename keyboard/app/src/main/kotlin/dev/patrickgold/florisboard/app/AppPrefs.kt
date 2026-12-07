@@ -835,6 +835,10 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "suggestion__force_incognito_mode_from_dynamic",
             default = false,
         )
+        val undoAutocorrectOnBackspace = boolean(
+            key = "humming__undo_autocorrect_on_backspace",
+            default = true,
+        )
     }
 
     val theme = Theme()

@@ -72,4 +72,8 @@ class SettingsTest {
         val m = mapOf("mode" to "device", "clean_mode" to true, "n" to 3, "dict" to "Omar\nParakeet\tx")
         assertEquals(m, HummingBackup.parse(HummingBackup.serialize(m)))
     }
+
+    @Test fun settingsSearchFindsUndoAutocorrect() {
+        assertEquals(SettingsIndex.Screen.TYPING, SettingsIndex.search("undo autocorrect").first().screen)
+    }
 }

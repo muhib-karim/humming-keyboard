@@ -74,6 +74,12 @@ object SettingsIndex {
         Entry("Import settings from a file", "Other > Restore", Screen.RESTORE, "import restore load file settings"),
         Entry("Settings app theme", "Other", Screen.OTHER, "app theme settings language icon"),
         Entry("Licences", "About", Screen.ABOUT, "licence license open source notice parakeet credits"),
+        Entry(
+            "Undo autocorrect on backspace",
+            "Typing > Prediction",
+            Screen.TYPING,
+            "undo cancel revert autocorrect backspace erase delete",
+        ),
     )
 
     fun search(query: String): List<Entry> {

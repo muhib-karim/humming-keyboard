@@ -251,6 +251,9 @@ class NlpManager(context: Context) {
     }
 
     fun getAutoCommitCandidate(): SuggestionCandidate? {
+        val content = editorInstance.activeContent
+        val word = content.composingText.ifBlank { content.currentWordText }
+        if (editorInstance.autoCorrectUndo.isAutoCommitSuppressed(word)) return null
         return activeCandidates.firstOrNull { it.isEligibleForAutoCommit }
     }
 
