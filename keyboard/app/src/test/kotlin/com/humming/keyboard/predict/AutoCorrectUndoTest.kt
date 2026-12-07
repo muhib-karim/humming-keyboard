@@ -230,4 +230,83 @@ class AutoCorrectUndoTest {
         undo.reset()
         assertNull(undo.consumeForBackspace("the ", cursorPos = 4, hasSelection = false))
     }
+
+    @Test
+    fun derivesExpectedCursorWhenActiveContentIsStaleDuringCommit() {
+        val entry = AutoCorrectUndo.Entry.fromCommit(
+            snapshot = AutoCorrectUndo.CommitSnapshot(
+                originalWord = "teh",
+                correctedWord = "therefore",
+                beforeCommitCursor = 13,
+                afterWordText = "hello teh",
+                afterWordCursor = 13,
+            ),
+            afterSeparatorText = "hello teh",
+            afterSeparatorCursor = 13,
+            fallbackTrailing = " ",
+        )
+        assertEquals(" ", entry.trailing)
+        assertEquals(19, entry.afterWordCursor)
+        assertEquals(20, entry.expectedCursorEnd)
+
+        val undo = AutoCorrectUndo()
+        undo.record(entry)
+        undo.onSelectionUpdate(13, 13)
+        undo.onSelectionUpdate(19, 19)
+        undo.onSelectionUpdate(20, 20)
+
+        val action = undo.consumeForBackspace(
+            textBeforeSelection = "hello therefore ",
+            cursorPos = 20,
+            hasSelection = false,
+        )
+        assertEquals("teh", action?.replacement)
+        assertEquals("therefore ".length, action?.deleteLength)
+    }
+
+    @Test
+    fun preservesAutoSpacePunctuationWhenActiveContentUpdated() {
+        val entry = AutoCorrectUndo.Entry.fromCommit(
+            snapshot = AutoCorrectUndo.CommitSnapshot(
+                originalWord = "teh",
+                correctedWord = "the",
+                beforeCommitCursor = 3,
+                afterWordText = "the",
+                afterWordCursor = 3,
+            ),
+            afterSeparatorText = "the. ",
+            afterSeparatorCursor = 5,
+            fallbackTrailing = ".",
+        )
+        assertEquals(". ", entry.trailing)
+        assertEquals(3, entry.afterWordCursor)
+        assertEquals(5, entry.expectedCursorEnd)
+    }
+
+    @Test
+    fun survivesInFlightTypingSelectionUpdatesBeforeCommitSettles() {
+        val undo = AutoCorrectUndo()
+        undo.record(
+            AutoCorrectUndo.Entry(
+                originalWord = "teh",
+                correctedWord = "the",
+                trailing = " ",
+                beforeCommitCursor = 13,
+                afterWordCursor = 13,
+                expectedCursorEnd = 14,
+            ),
+        )
+
+        undo.onSelectionUpdate(11, 11)
+        undo.onSelectionUpdate(12, 12)
+        undo.onSelectionUpdate(13, 13)
+        undo.onSelectionUpdate(14, 14)
+
+        val action = undo.consumeForBackspace(
+            textBeforeSelection = "hello the ",
+            cursorPos = 14,
+            hasSelection = false,
+        )
+        assertEquals("teh", action?.replacement)
+    }
 }

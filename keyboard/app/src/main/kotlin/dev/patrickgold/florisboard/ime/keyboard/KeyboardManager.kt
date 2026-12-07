@@ -448,22 +448,21 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
 
     private fun recordAutoCommitAfterSeparator(capture: AutoCommitCapture?, fallbackTrailing: String) {
         if (capture == null) return
-        val afterSeparatorText = editorInstance.activeContent.textBeforeSelection
-        var trailing = fallbackTrailing
-        if (afterSeparatorText.startsWith(capture.afterWordText)) {
-            trailing = afterSeparatorText.substring(capture.afterWordText.length)
-        }
-        editorInstance.recordAutoCorrect(
-            entry = com.humming.keyboard.predict.AutoCorrectUndo.Entry(
-                originalWord = capture.originalWord,
-                correctedWord = capture.candidate.text.toString(),
-                trailing = trailing,
-                beforeCommitCursor = capture.beforeCommitCursor,
-                afterWordCursor = capture.afterWordCursor,
-                expectedCursorEnd = editorInstance.activeContent.selection.end,
-            ),
-            candidate = capture.candidate,
+        val contentAfter = editorInstance.activeContent
+        val snapshot = com.humming.keyboard.predict.AutoCorrectUndo.CommitSnapshot(
+            originalWord = capture.originalWord,
+            correctedWord = capture.candidate.text.toString(),
+            beforeCommitCursor = capture.beforeCommitCursor,
+            afterWordText = capture.afterWordText,
+            afterWordCursor = capture.afterWordCursor,
         )
+        val entry = com.humming.keyboard.predict.AutoCorrectUndo.Entry.fromCommit(
+            snapshot = snapshot,
+            afterSeparatorText = contentAfter.textBeforeSelection,
+            afterSeparatorCursor = contentAfter.selection.end,
+            fallbackTrailing = fallbackTrailing,
+        )
+        editorInstance.recordAutoCorrect(entry = entry, candidate = capture.candidate)
     }
 
     /**

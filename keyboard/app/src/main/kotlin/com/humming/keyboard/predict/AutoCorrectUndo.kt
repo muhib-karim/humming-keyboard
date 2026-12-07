@@ -6,6 +6,14 @@ package com.humming.keyboard.predict
  * that same word when the user presses space again.
  */
 class AutoCorrectUndo {
+    data class CommitSnapshot(
+        val originalWord: String,
+        val correctedWord: String,
+        val beforeCommitCursor: Int,
+        val afterWordText: String,
+        val afterWordCursor: Int,
+    )
+
     data class Entry(
         val originalWord: String,
         val correctedWord: String,
@@ -16,6 +24,37 @@ class AutoCorrectUndo {
     ) {
         val committedText: String
             get() = correctedWord + trailing
+
+        val wordStartCursor: Int
+            get() = if (beforeCommitCursor >= 0) (beforeCommitCursor - originalWord.length).coerceAtLeast(0) else -1
+
+        companion object {
+            fun fromCommit(
+                snapshot: CommitSnapshot,
+                afterSeparatorText: String,
+                afterSeparatorCursor: Int,
+                fallbackTrailing: String,
+            ): Entry {
+                val before = snapshot.beforeCommitCursor
+                val wordDelta = snapshot.correctedWord.length - snapshot.originalWord.length
+                val derivedWord = if (before >= 0) (before + wordDelta).coerceAtLeast(0) else -1
+                val hasWord = snapshot.afterWordCursor >= 0 && snapshot.afterWordText.endsWith(snapshot.correctedWord)
+                val resolvedWord = if (hasWord) snapshot.afterWordCursor else derivedWord
+                val afterWord = snapshot.afterWordText
+                val hasSep = afterSeparatorText.length > afterWord.length && afterSeparatorText.startsWith(afterWord)
+                val trailing = if (hasSep) afterSeparatorText.substring(afterWord.length) else fallbackTrailing
+                val derivedEnd = if (resolvedWord >= 0) resolvedWord + trailing.length else -1
+                val expectedEnd = if (derivedEnd >= 0) derivedEnd else afterSeparatorCursor
+                return Entry(
+                    originalWord = snapshot.originalWord,
+                    correctedWord = snapshot.correctedWord,
+                    trailing = trailing,
+                    beforeCommitCursor = before,
+                    afterWordCursor = resolvedWord,
+                    expectedCursorEnd = expectedEnd,
+                )
+            }
+        }
     }
 
     data class RevertAction(
@@ -117,6 +156,8 @@ class AutoCorrectUndo {
         settled = false
     }
 
-    private fun isIntermediateCursor(entry: Entry, cursorEnd: Int): Boolean =
-        !settled && (cursorEnd == entry.beforeCommitCursor || cursorEnd == entry.afterWordCursor)
+    private fun isIntermediateCursor(entry: Entry, cursorEnd: Int): Boolean {
+        val inTypedRange = entry.wordStartCursor >= 0 && cursorEnd in entry.wordStartCursor..entry.beforeCommitCursor
+        return !settled && (inTypedRange || cursorEnd == entry.afterWordCursor)
+    }
 }
