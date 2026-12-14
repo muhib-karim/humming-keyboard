@@ -51,13 +51,18 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
-          name: keyboard-apk
+          name: keyboard-test-evidence
           path: |
-            keyboard/app/build/outputs/apk/debug/
             keyboard/app/build/reports/tests/
             keyboard/app/build/reports/coverage/
             coverage/
           retention-days: 30
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        with:
+          name: keyboard-apk
+          path: keyboard/app/build/outputs/apk/debug/
+          retention-days: 3
 
   lint:
     name: Android lint
@@ -106,9 +111,9 @@ jobs:
       - name: sha256
         run: cd keyboard/app/build/outputs/apk/release && sha256sum *.apk | tee apk-sha256.txt && ls -l
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: always()
+        if: ${{ github.event_name == 'workflow_dispatch' }}
         with:
           name: keyboard-release-apk
           path: keyboard/app/build/outputs/apk/release/
-          retention-days: 30
+          retention-days: 3
 
