@@ -208,8 +208,9 @@ jobs:
           { echo "### ${{ matrix.name }}"; echo '```'; ls -l; cat SHA256SUMS.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           test "$(ls | wc -l)" -ge 2
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' }}
         with:
           name: humming-desktop-${{ matrix.name }}
           path: out/
           if-no-files-found: error
-          retention-days: 30
+          retention-days: ${{ github.ref_type == 'tag' && 30 || 3 }}
