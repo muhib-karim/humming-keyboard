@@ -19,12 +19,12 @@ impl Default for VadConfig {
     }
 }
 
-fn frame_db(frame: &[f32]) -> f32 {
+#[inline]
+fn frame_mean_sq(frame: &[f32]) -> f32 {
     if frame.is_empty() {
-        return f32::NEG_INFINITY;
+        return 0.0;
     }
-    let mean_sq = frame.iter().map(|s| s * s).sum::<f32>() / frame.len() as f32;
-    20.0 * (mean_sq.sqrt() + 1e-10).log10()
+    frame.iter().map(|&s| s * s).sum::<f32>() / frame.len() as f32
 }
 
 /// Sample ranges `[start, end)` that contain speech, padded and merged.
@@ -36,12 +36,16 @@ pub fn speech_ranges(samples: &[f32], sample_rate: u32, cfg: &VadConfig) -> Vec<
     let frame = ms(cfg.frame_ms.max(1)).max(1);
     let min_len = ms(cfg.min_speech_ms);
     let pad = ms(cfg.padding_ms);
+    // Exact monotonic linear-power threshold equivalent to `20 * log10(sqrt(mean_sq) + 1e-10) > threshold_db`,
+    // eliminating sqrt() and log10() calls on every audio frame.
+    let rms_thresh = (10.0f64.powf(cfg.threshold_db as f64 / 20.0) - 1e-10).max(0.0);
+    let power_thresh = (rms_thresh * rms_thresh) as f32;
 
     let mut raw: Vec<(usize, usize)> = Vec::new();
     let mut run_start: Option<usize> = None;
     for (i, chunk) in samples.chunks(frame).enumerate() {
         let start = i * frame;
-        let voiced = frame_db(chunk) > cfg.threshold_db;
+        let voiced = frame_mean_sq(chunk) > power_thresh;
         match (voiced, run_start) {
             (true, None) => run_start = Some(start),
             (false, Some(s)) => {

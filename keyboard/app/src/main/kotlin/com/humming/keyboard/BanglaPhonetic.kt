@@ -62,8 +62,18 @@ object BanglaPhonetic {
 
     /** Capitals without a phonetic meaning are read as lowercase ("Ami" = "ami"); "NG" keeps its G. */
     private fun normalize(input: String): String {
+        var needsFold = false
+        for (i in input.indices) {
+            val c = input[i]
+            if (c in 'A'..'Z' && c !in CAPITALS && !(c == 'G' && i > 0 && input[i - 1] == 'N')) {
+                needsFold = true
+                break
+            }
+        }
+        if (!needsFold) return input
         val sb = StringBuilder(input.length)
-        for ((i, c) in input.withIndex()) {
+        for (i in input.indices) {
+            val c = input[i]
             val keep = c !in 'A'..'Z' || c in CAPITALS || (c == 'G' && i > 0 && input[i - 1] == 'N')
             sb.append(if (keep) c else c.lowercaseChar())
         }
@@ -92,9 +102,12 @@ object BanglaPhonetic {
                 i++
                 continue
             }
-            if (wordStart) {
-                val two = s.substring(i, minOf(i + 2, s.length))
-                val full = WORD_START[two]
+            if (wordStart && i + 1 < s.length && c == 'o') {
+                val full = when (s[i + 1]) {
+                    'i' -> "ঐ"
+                    'u' -> "ঔ"
+                    else -> null
+                }
                 if (full != null) {
                     out.append(full)
                     afterConsonant = false; joinable = false; wordStart = false

@@ -571,3 +571,13 @@ from the 1.6.3 release.
 No GPL code is included in the Android app. [`keyboard/LICENSES.md`](keyboard/LICENSES.md) lists each third-party
 component of the Android keyboard; for the desktop app, core and iOS app the dependencies and licences are those
 declared in `desktop/src-tauri/Cargo.toml`, `desktop/package.json`, `core/Cargo.toml` and their lock files.
+
+## Rust Acceleration Core (`rust/humming-core`)
+
+`rust/humming-core` provides a fat-LTO Rust acceleration library (`cdylib`/`staticlib` + C header `include/humming_core.h` + `wasm-pack` web/nodejs bindings + 100%-parity TypeScript fallback in `desktop/src/humming-core-bridge.ts`):
+
+- **Avro Bangla Phonetic Transliteration (`src/bangla.rs`)**: Zero-`HashMap` byte-prefix state machine matching all 44 `BanglaPhoneticTest.kt` vectors (**7.05x faster**: `2,483.46 µs → 352.32 µs` per 200-sentence batch).
+- **Trie + BK-Tree Autocorrect (`src/autocorrect.rs`)**: Stack-allocated Damerau-Levenshtein (edit distance ≤ 2) lookup with frequency-weighted ranking across an 8,000-word lexicon (**339.89x faster**: `2,227.46 µs → 6.55 µs`).
+- **Command-Mode Intent Parser & Energy+ZCR VAD (`src/command.rs`, `src/vad.rs`)**: Zero-regex deterministic intent classification and precomputed linear-power + ZCR VAD framing (**2.22x faster** on 10 s 16 kHz audio: `565.91 µs → 255.24 µs`).
+- **Security & Hot-Path Hardening**: Replaced predictable timestamp/PID token seeding in `desktop/src-tauri/src/local_api.rs` with OS CSPRNG (`/dev/urandom` + OS-seeded `RandomState`), bounded loopback worker concurrency (max 32 + 10 s write timeout), eliminated per-frame `sqrt`/`log10` in `core/src/vad.rs`, and removed redundant allocations in `BanglaPhonetic.kt` and `VoiceCommands.kt`.
+

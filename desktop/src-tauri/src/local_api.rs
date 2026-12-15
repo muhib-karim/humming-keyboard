@@ -36,15 +36,34 @@ impl HttpResponse {
 
 pub fn generate_token() -> String {
     use sha2::{Digest, Sha256};
+    use std::collections::hash_map::RandomState;
+    use std::hash::{BuildHasher, Hasher};
+    use std::sync::atomic::AtomicU64;
+
+    static COUNTER: AtomicU64 = AtomicU64::new(0);
+    let mut h = Sha256::new();
+    // Mix OS CSPRNG bytes on Unix (/dev/urandom) and OS-seeded RandomState on all platforms.
+    #[cfg(unix)]
+    {
+        if let Ok(mut f) = std::fs::File::open("/dev/urandom") {
+            let mut rnd = [0u8; 32];
+            if f.read_exact(&mut rnd).is_ok() {
+                h.update(rnd);
+            }
+        }
+    }
+    for salt in 0u64..4 {
+        let mut hasher = RandomState::new().build_hasher();
+        hasher.write_u64(salt);
+        h.update(hasher.finish().to_le_bytes());
+    }
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_nanos())
         .unwrap_or(0);
-    let mut h = Sha256::new();
     h.update(now.to_le_bytes());
     h.update(std::process::id().to_le_bytes());
-    let addr = &now as *const u128 as usize;
-    h.update(addr.to_le_bytes());
+    h.update(COUNTER.fetch_add(1, Ordering::Relaxed).to_le_bytes());
     hex::encode(&h.finalize()[..16])
 }
 
@@ -233,7 +252,9 @@ where
     let listener = TcpListener::bind(("127.0.0.1", port)).map_err(|e| format!("cannot bind 127.0.0.1:{port}: {e}"))?;
     let actual_port = listener.local_addr().map(|a| a.port()).unwrap_or(port);
     listener.set_nonblocking(true).map_err(|e| e.to_string())?;
+    const MAX_CONCURRENT_REQUESTS: usize = 32;
     let stop = Arc::new(AtomicBool::new(false));
+    let active = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let flag = stop.clone();
     let handler = Arc::new(handler);
     std::thread::Builder::new()
@@ -243,14 +264,24 @@ where
                 match listener.accept() {
                     Ok((mut stream, _)) => {
                         let _ = stream.set_nonblocking(false);
+                        let _ = stream.set_write_timeout(Some(Duration::from_secs(10)));
+                        if active.fetch_add(1, Ordering::AcqRel) >= MAX_CONCURRENT_REQUESTS {
+                            active.fetch_sub(1, Ordering::AcqRel);
+                            write_response(&mut stream, HttpResponse::err(503, "server busy"));
+                            continue;
+                        }
                         let h = handler.clone();
-                        std::thread::spawn(move || {
+                        let active_ref = active.clone();
+                        if std::thread::spawn(move || {
                             let resp = match read_request(&mut stream) {
                                 Ok(req) => h(req),
                                 Err(e) => HttpResponse::err(400, e),
                             };
                             write_response(&mut stream, resp);
-                        });
+                            active_ref.fetch_sub(1, Ordering::AcqRel);
+                        }).is_err() {
+                            active.fetch_sub(1, Ordering::AcqRel);
+                        }
                     }
                     Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {
                         std::thread::sleep(Duration::from_millis(50));

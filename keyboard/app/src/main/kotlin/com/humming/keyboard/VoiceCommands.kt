@@ -38,7 +38,7 @@ object VoiceCommands {
      * "delete that" said as its own sentence removes the sentence before it. Text without such a command comes back
      * unchanged. TextCleanup runs this before its list pass, so a command never ends up inside a list item.
      */
-    fun retract(text: String): String {
+    private fun retractSentences(text: String): Pair<ArrayList<String>, Boolean> {
         val out = ArrayList<String>()
         var changed = false
         for (s in sentences(text)) {
@@ -49,12 +49,17 @@ object VoiceCommands {
                 out.add(s)
             }
         }
+        return out to changed
+    }
+
+    fun retract(text: String): String {
+        val (out, changed) = retractSentences(text)
         return if (changed) out.joinToString("").trim() else text
     }
 
     fun apply(text: String): Result {
         if (text.isBlank()) return Result(text, null)
-        val out = ArrayList(sentences(retract(text)))
+        val (out, _) = retractSentences(text)
         var instruction: String? = null
         if (out.isNotEmpty()) {
             val last = bare(out.last())

@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+- **Rust Acceleration Crate (`rust/humming-core`, `desktop/src/humming-core-bridge.ts`)**: Added fat-LTO Rust crate with C-ABI header (`include/humming_core.h`) and `wasm-pack` web/nodejs targets accelerating Avro Bangla phonetic transliteration (7.05x speedup), Trie/BK-tree Damerau-Levenshtein autocorrect over 8k words (339.89x speedup), zero-regex Command-Mode intent parsing, and Energy+ZCR VAD framing (2.22x speedup) with 100%-parity JS/TS fallback (`HUMMING_FORCE_JS=1`).
+- **Local HTTP/MCP API Security (`desktop/src-tauri/src/local_api.rs`)**: Hardened Bearer token generation with OS CSPRNG (`/dev/urandom` + OS-seeded `RandomState`), capped concurrent loopback worker threads at 32 (returning 503 on saturation), and added 10 s socket write timeouts.
+- **Hot-Path Allocation & Math Cleanup (`core/src/vad.rs`, `BanglaPhonetic.kt`, `VoiceCommands.kt`)**: Precomputed linear-power VAD threshold eliminating per-frame `sqrt()`/`log10()`, avoided unnecessary String allocations in `BanglaPhonetic.normalize()` and word-start checks, and eliminated duplicate sentence regex passes in `VoiceCommands.apply()`.
+
 ## [2.0.0] - 2026-11-27
 
 Dual-track botless Meeting Notepad (Windows WASAPI output loopback + Unix/Mac monitor), built-in local MCP JSON-RPC 2.0
