@@ -44,7 +44,8 @@ and Linux apps and the website, all built from this repository.</p>
 <a href="docs/USER_GUIDE.md"><strong>User guide</strong></a> ·
 <a href="COMPETITORS.md"><strong>Compare</strong></a> ·
 <a href="CHANGELOG.md"><strong>Changelog</strong></a> ·
-<a href="https://muhib-karim.github.io/humming-keyboard/privacy.html"><strong>Privacy</strong></a>
+<a href="https://muhib-karim.github.io/humming-keyboard/privacy.html"><strong>Privacy</strong></a> ·
+<a href="https://buymeacoffee.com/muhib.karim"><strong>Support Humming</strong></a>
 </p>
 
 | Android: tap, talk, it types | iPhone: talk, clean text | Desktop: hold a shortcut anywhere |
@@ -509,6 +510,14 @@ Android lint, APKs),
 check), `codeql.yml`, `android-release.yml` (signed APK and AAB),
 `desktop.yml` (installers for every desktop platform), `ios.yml` (tests, screenshots, unsigned `.ipa`), `screens.yml`,
 `wer-bench.yml`, `release.yml` (a tagged release end to end) and `pages.yml` (website and update mirror).
+
+## Support Humming
+
+Humming is free and Apache-2.0 with no ads, accounts, or telemetry. If it saves you time—and you want to help fund official Apple and Microsoft code-signing certificates—you can support development on **[Buy Me a Coffee](https://buymeacoffee.com/muhib.karim)**:
+
+- **Buy a Coffee ($5+):** Help keep Humming independent and offline by default across all 5 platforms.
+- **Pro Vocabulary Packs ($19):** 628 verified `spoken -> written` rules across 12 specialist domains (Kubernetes/Docker, AWS/GCP/Azure, Python/AI/ML, TypeScript/Web, Rust/Go, SQL, Git/Linux, AppSec, Product, Finance, Medical, Legal) packaged for 1-click Desktop v2.0 CSV import + Android custom words.
+- **Supporter + Custom Domain Pack ($49):** All 12 Pro Packs + priority GitHub issue triage + a custom domain vocabulary CSV tailored to your stack within 24 hours.
 
 ## Documentation
 
