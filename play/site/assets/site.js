@@ -155,4 +155,23 @@
       }
     });
   }
+
+  Promise.all([
+    fetch("https://api.github.com/repos/muhib-karim/humming-keyboard", { headers: { Accept: "application/vnd.github+json" } }),
+    fetch("https://api.github.com/repos/muhib-karim/humming-keyboard/releases?per_page=100", { headers: { Accept: "application/vnd.github+json" } })
+  ]).then(function (rs) {
+    if (!rs[0].ok || !rs[1].ok) return null;
+    return Promise.all([rs[0].json(), rs[1].json()]);
+  }).then(function (pair) {
+    if (!pair) return;
+    var repo = pair[0], rels = Array.isArray(pair[1]) ? pair[1] : [];
+    var dl = rels.reduce(function (s, r) {
+      return s + (Array.isArray(r.assets) ? r.assets.reduce(function (a, x) { return a + (Number(x.download_count) || 0); }, 0) : 0);
+    }, 0);
+    var setTxt = function (id, v) { var el = document.getElementById(id); if (el && v !== undefined && v !== null) el.textContent = String(v); };
+    if (dl > 0) setTxt("hk-stat-downloads", dl.toLocaleString("en-US"));
+    if (rels[0] && rels[0].tag_name) setTxt("hk-stat-release", rels[0].tag_name);
+    setTxt("hk-stat-stars", Number(repo.stargazers_count || 0).toLocaleString("en-US"));
+    setTxt("hk-stat-forks", Number(repo.forks_count || 0).toLocaleString("en-US"));
+  }).catch(function () {});
 })();

@@ -259,3 +259,8 @@ table.compact { min-width: 0; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
 }
+
+.foot-badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: var(--s5); padding-top: var(--s4); border-top: 1px solid var(--line); }
+.gh-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface, rgba(255,255,255,0.04)); color: var(--fg); font-size: .8125rem; font-weight: 600; text-decoration: none; }
+.gh-pill:hover { border-color: var(--fg); }
+.gh-pill--bmc { background: #FFDD00; color: #0B1320 !important; border-color: #E5C100; font-weight: 700; }
