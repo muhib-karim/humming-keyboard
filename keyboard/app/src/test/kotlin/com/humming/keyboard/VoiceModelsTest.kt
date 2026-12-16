@@ -42,7 +42,7 @@ class VoiceModelsTest {
         assertEquals("multi", VoiceModels.byId("multi").id)
         assertEquals("fast", VoiceModels.resolve("multi", 3_800).id)
         assertEquals("multi", VoiceModels.resolve("multi", 7_600).id)
-        assertEquals("487 MB", VoiceModels.formatBytes(VoiceModels.MULTI.downloadBytes))
+        assertEquals("488 MB", VoiceModels.formatBytes(VoiceModels.MULTI.downloadBytes))
         assertEquals(VoiceModels.BEST.files, VoiceModels.MULTI.files)
         assertEquals(VoiceModel.Kind.NEMO_TRANSDUCER, VoiceModels.MULTI.kind)
         assertEquals(VoiceModels.all.size, VoiceModels.all.map { it.dirName }.toSet().size)

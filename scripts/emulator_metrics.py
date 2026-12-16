@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Startup and model-load numbers from the CI emulator run (android-emulator.yml, keyboard/ci/emulator_run.sh).
+"""Startup, PSS memory, voice E2E, and model-load numbers from the CI emulator run.
 
 usage: emulator_metrics.py <run dir> <out.json> --image <system image> --date YYYY-MM-DD [--run ID] [--commit SHA]
 
-<run dir> holds cold_start.txt (the output of repeated `am start -W`) and, when the model test ran,
-model_load.json (written by ModelLoadBenchTest). Only cold launches count. Nothing is estimated: a missing file is
-reported as "not measured".
+<run dir> holds cold_start.txt (the output of repeated `am start -W`) and optionally model_load.json,
+voice_e2e.json, meminfo_idle.txt, and meminfo_after_voice.txt. Only cold launches count. Nothing is estimated:
+a missing file is reported as None / "not measured".
 """
 import argparse
 import json
@@ -38,6 +38,18 @@ def cold_start(am_output):
     return {"n": len(values), "median": median(values), "min": min(values), "max": max(values), "values": values}
 
 
+def parse_pss_kb(meminfo_text):
+    """Parse TOTAL PSS (KB) from `adb shell dumpsys meminfo <pkg>` output."""
+    for line in meminfo_text.splitlines():
+        m = re.search(r"\bTOTAL\s+PSS:\s*(\d+)", line)
+        if m:
+            return int(m.group(1))
+        m = re.match(r"^\s*TOTAL\s+(\d+)\b", line)
+        if m:
+            return int(m.group(1))
+    return None
+
+
 def model_load(j):
     loads = j["load_ms"]
     return {
@@ -53,6 +65,14 @@ def model_load(j):
     }
 
 
+def _read_pss_mb(path):
+    if not os.path.isfile(path):
+        return None
+    with open(path, encoding="utf-8") as f:
+        kb = parse_pss_kb(f.read())
+    return round(kb / 1024.0, 1) if kb is not None else None
+
+
 def collect(run_dir, image, date, run=None, commit=None):
     with open(os.path.join(run_dir, "cold_start.txt"), encoding="utf-8") as f:
         cs = cold_start(f.read())
@@ -61,14 +81,36 @@ def collect(run_dir, image, date, run=None, commit=None):
     if os.path.isfile(mpath):
         with open(mpath, encoding="utf-8") as f:
             ml = model_load(json.load(f))
-    return {"image": image, "date": date, "run": run, "commit": commit,
-            "cold_start_build": "benchmark build type (release settings: R8, resource shrinking), debug-signed",
-            "cold_start_ms": cs, "model_load": ml}
+    vpath = os.path.join(run_dir, "voice_e2e.json")
+    ve = None
+    if os.path.isfile(vpath):
+        with open(vpath, encoding="utf-8") as f:
+            ve = json.load(f)
+    pss_idle_mb = _read_pss_mb(os.path.join(run_dir, "meminfo_idle.txt"))
+    pss_after_voice_mb = _read_pss_mb(os.path.join(run_dir, "meminfo_after_voice.txt"))
+    if pss_after_voice_mb is None and ve and ve.get("pss_kb") is not None:
+        pss_after_voice_mb = round(ve["pss_kb"] / 1024.0, 1)
+    return {
+        "image": image,
+        "date": date,
+        "run": run,
+        "commit": commit,
+        "cold_start_build": "benchmark build type (release settings: R8, resource shrinking), debug-signed",
+        "cold_start_ms": cs,
+        "model_load": ml,
+        "voice_e2e": ve,
+        "pss_idle_mb": pss_idle_mb,
+        "pss_after_voice_mb": pss_after_voice_mb,
+    }
 
 
 def markdown(j):
-    rows = ["Emulator `%s`, %s%s" % (j["image"], j["date"], (", run %s" % j["run"]) if j.get("run") else ""), "",
-            "| Measurement | Result |", "|---|---:|"]
+    rows = [
+        "Emulator `%s`, %s%s" % (j["image"], j["date"], (", run %s" % j["run"]) if j.get("run") else ""),
+        "",
+        "| Measurement | Result |",
+        "|---|---:|",
+    ]
     cs = j["cold_start_ms"]
     rows.append("| Cold start, median of %d | %d ms (min %d, max %d) |" % (cs["n"], cs["median"], cs["min"], cs["max"]))
     ml = j["model_load"]
@@ -80,6 +122,13 @@ def markdown(j):
             rows.append("| First decode (1 s of silence) | %d ms |" % ml["warmup_decode_ms"])
     else:
         rows.append("| Voice model load | not measured |")
+    ve = j.get("voice_e2e")
+    if ve:
+        rows.append("| Voice E2E fixture decode (%s) | %d ms |" % (ve.get("model", "fast"), ve["decode_ms"]))
+    if j.get("pss_idle_mb") is not None:
+        rows.append("| Process PSS (idle benchmark build) | %.1f MB |" % j["pss_idle_mb"])
+    if j.get("pss_after_voice_mb") is not None:
+        rows.append("| Process PSS (after voice E2E) | %.1f MB |" % j["pss_after_voice_mb"])
     return "\n".join(rows)
 
 

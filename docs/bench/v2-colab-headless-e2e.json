@@ -1,0 +1,57 @@
+{
+  "command_mode_offline": {
+    "action": "Replace { backspaces: 6, text: \"tomorrow.\" }",
+    "command": "change today to tomorrow",
+    "seed": "Let's deploy the release today."
+  },
+  "dictation": {
+    "history_stats": {
+      "avg_wpm": 137,
+      "median_latency_ms": 120,
+      "time_saved_secs": 8,
+      "total_audio_ms": 3505,
+      "total_dictations": 1,
+      "total_words": 8
+    },
+    "you_clean": "Concorde returned to its place amidst the tents.",
+    "you_raw": "Concorde returned to its place amidst the tents"
+  },
+  "engine": {
+    "load_ms": 1368,
+    "model": "fast",
+    "provider": "cpu"
+  },
+  "local_api_and_mcp": {
+    "health": {
+      "mcp": "/mcp",
+      "model": "fast",
+      "ok": true,
+      "provider": "cpu",
+      "status": "ready",
+      "version": "2.0.0"
+    },
+    "history_count": 1,
+    "mcp_cleanup_result": "Check merge the pull request.",
+    "mcp_get_meeting_has_speakers": true,
+    "mcp_protocol_version": "2024-11-05",
+    "mcp_tools_count": 5,
+    "meetings_count": 1
+  },
+  "loopback_devices_discovered": [
+    "humming_virtual_sink_monitor"
+  ],
+  "meeting": {
+    "digest": "# Colab Virtual-Audio E2E Meeting\n\n## Your Notes\n\n- verify headless PulseAudio null-sink\n\n## Key Moments\n\n- **[00:03 · You]** Concorde returned to its place amidst the tents.\n- **[00:11 · Remote]** And you have not found out anything, came in quick frightened tones.\n",
+    "markdown_preview": "# Colab Virtual-Audio E2E Meeting\n\n## Your Notes\n\n- verify headless PulseAudio null-sink\n\n## Key Moments\n\n- **[00:03 · You]** Concorde returned to its place amidst the tents.\n- **[00:11 · Remote]** And you have not found out anything, came in quick frightened tones.\n\n---\n\n## Transcript\n\n[00:03 · You] Concorde returned to its place amidst the tents.\n[00:11 · Remote] And you have not found out anything, came in quick frightened tones.\n",
+    "remote_clean": "And you have not found out anything, came in quick frightened tones.",
+    "remote_raw": "And and you have not found out anything, came in quick frightened tones",
+    "title": "Colab Virtual-Audio E2E Meeting"
+  },
+  "whisper_mode": {
+    "boosted_rms_dbfs": -21.938199996948242,
+    "boosted_transcript": "Concorde returned to its place amidst the tents",
+    "default_vad_kept_samples": 50160,
+    "input_rms_dbfs": -30.000045776367188,
+    "whisper_vad_kept_samples": 56080
+  }
+}
