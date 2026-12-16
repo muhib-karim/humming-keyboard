@@ -54,25 +54,21 @@ object BanglaPhonetic {
     private const val MAX_KEY = 3
 
     /** True for a word the keyboard should offer in Bangla: plain Latin letters only. */
-    fun isPhoneticInput(word: String): Boolean =
-        word.isNotEmpty() && word.all { it in 'a'..'z' || it in 'A'..'Z' }
+    fun isPhoneticInput(word: String): Boolean = word.isNotEmpty() && word.all { it in 'a'..'z' || it in 'A'..'Z' }
+
+    private fun keepUpperCase(input: String, index: Int, ch: Char): Boolean {
+        val isNg = ch == 'G' && index > 0 && input[index - 1] == 'N'
+        return ch !in 'A'..'Z' || ch in CAPITALS || isNg
+    }
 
     /** Capitals without a phonetic meaning are read as lowercase ("Ami" = "ami"); "NG" keeps its G. */
     private fun normalize(input: String): String {
-        var needsFold = false
-        for (i in input.indices) {
-            val c = input[i]
-            if (c in 'A'..'Z' && c !in CAPITALS && !(c == 'G' && i > 0 && input[i - 1] == 'N')) {
-                needsFold = true
-                break
-            }
-        }
+        val needsFold = input.indices.any { !keepUpperCase(input, it, input[it]) }
         if (!needsFold) return input
         val sb = StringBuilder(input.length)
         for (i in input.indices) {
             val c = input[i]
-            val keep = c !in 'A'..'Z' || c in CAPITALS || (c == 'G' && i > 0 && input[i - 1] == 'N')
-            sb.append(if (keep) c else c.lowercaseChar())
+            sb.append(if (keepUpperCase(input, i, c)) c else c.lowercaseChar())
         }
         return sb.toString()
     }
@@ -89,13 +85,17 @@ object BanglaPhonetic {
             val c = s[i]
             if (c in '0'..'9') {
                 out.append('০' + (c - '0'))
-                afterConsonant = false; joinable = false; wordStart = true
+                afterConsonant = false
+                joinable = false
+                wordStart = true
                 i++
                 continue
             }
             if (c !in 'a'..'z' && c !in 'A'..'Z') {
                 out.append(c)
-                afterConsonant = false; joinable = false; wordStart = true
+                afterConsonant = false
+                joinable = false
+                wordStart = true
                 i++
                 continue
             }
@@ -107,7 +107,9 @@ object BanglaPhonetic {
                 }
                 if (full != null) {
                     out.append(full)
-                    afterConsonant = false; joinable = false; wordStart = false
+                    afterConsonant = false
+                    joinable = false
+                    wordStart = false
                     i += 2
                     continue
                 }
@@ -118,10 +120,12 @@ object BanglaPhonetic {
                 if (next != null && next in VOWEL_LETTERS) {
                     if (joinable) out.append(HASANTA)
                     out.append("ঙ")
-                    afterConsonant = true; joinable = true
+                    afterConsonant = true
+                    joinable = true
                 } else {
                     out.append("ং")
-                    afterConsonant = false; joinable = false
+                    afterConsonant = false
+                    joinable = false
                 }
                 wordStart = false
                 i += 2
@@ -131,16 +135,20 @@ object BanglaPhonetic {
             if (c == 'y' || c == 'w') {
                 if (joinable) {
                     out.append(HASANTA).append(if (c == 'y') "য" else "ব")
-                    afterConsonant = true; joinable = false
+                    afterConsonant = true
+                    joinable = false
                 } else if (c == 'y') {
                     out.append("য়")
-                    afterConsonant = true; joinable = false
+                    afterConsonant = true
+                    joinable = false
                 } else if (s.getOrNull(i + 1)?.let { it in VOWEL_LETTERS } == true) {
                     out.append("ওয়")
-                    afterConsonant = true; joinable = false
+                    afterConsonant = true
+                    joinable = false
                 } else {
                     out.append("ও")
-                    afterConsonant = false; joinable = false
+                    afterConsonant = false
+                    joinable = false
                 }
                 wordStart = false
                 i++
@@ -152,13 +160,15 @@ object BanglaPhonetic {
                 val v = VOWELS[key]
                 if (v != null) {
                     out.append(if (afterConsonant) v.sign else v.full)
-                    afterConsonant = false; joinable = false
+                    afterConsonant = false
+                    joinable = false
                     matched = true
                 } else {
                     val k = CONSONANTS[key] ?: continue
                     if (joinable) out.append(HASANTA)
                     out.append(k.text)
-                    afterConsonant = true; joinable = true
+                    afterConsonant = true
+                    joinable = true
                     matched = true
                 }
                 wordStart = false
@@ -167,7 +177,9 @@ object BanglaPhonetic {
             }
             if (!matched) {
                 out.append(c)
-                afterConsonant = false; joinable = false; wordStart = false
+                afterConsonant = false
+                joinable = false
+                wordStart = false
                 i++
             }
         }

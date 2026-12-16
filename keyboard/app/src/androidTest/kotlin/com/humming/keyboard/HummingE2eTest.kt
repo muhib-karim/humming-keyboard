@@ -205,14 +205,16 @@ class HummingE2eTest {
     }
 
     private fun scrollAndFindText(label: String): UiObject2? {
-        device.wait(Until.findObject(By.text(label)), STEP_TIMEOUT)?.let { return it }
-        repeat(6) {
+        var found = device.wait(Until.findObject(By.text(label)), STEP_TIMEOUT)
+        var swipes = 0
+        while (found == null && swipes < 6) {
             val w = device.displayWidth
             val h = device.displayHeight
             device.swipe(w / 2, (h * 0.75).toInt(), w / 2, (h * 0.25).toInt(), 12)
-            device.wait(Until.findObject(By.text(label)), STEP_TIMEOUT)?.let { return it }
+            found = device.wait(Until.findObject(By.text(label)), STEP_TIMEOUT)
+            swipes++
         }
-        return null
+        return found
     }
 
     private fun dismissSystemDialogs(): Boolean {
