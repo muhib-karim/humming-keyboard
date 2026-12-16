@@ -35,7 +35,7 @@ and Linux apps and the website, all built from this repository.</p>
 <br>
 <a href="#install"><img alt="Platforms: Android, iOS, Windows, macOS, Linux" src="https://img.shields.io/badge/platforms-Android%20%C2%B7%20iOS%20%C2%B7%20Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-18181f"></a>
 <a href="#benchmarks"><img alt="WER 1.77% Best, 2.24% Multilingual, 2.72% Fast (LibriSpeech test-clean, first 200 clips)" src="https://img.shields.io/badge/WER%20test--clean%20(200%20clips)-1.77%25%20Best%20%C2%B7%202.72%25%20Fast-2a2a33"></a>
-<a href="LICENSE"><img alt="Licence: Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-2a2a33"></a>
+<a href="LICENSE"><img src="https://img.shields.io/github/license/muhib-karim/humming-keyboard?style=for-the-badge&color=A78BFA&label=License" alt="License"></a>
 <a href="https://github.com/muhib-karim/humming-keyboard/releases"><img src="https://img.shields.io/github/downloads/muhib-karim/humming-keyboard/total?style=for-the-badge&color=22C55E&label=Total%20Downloads" alt="Total Downloads"></a>
 <a href="https://github.com/muhib-karim/humming-keyboard/stargazers"><img src="https://img.shields.io/github/stars/muhib-karim/humming-keyboard?style=for-the-badge&color=FBBF24&label=Stars" alt="GitHub Stars"></a>
 <a href="https://github.com/muhib-karim/humming-keyboard/network/members"><img src="https://img.shields.io/github/forks/muhib-karim/humming-keyboard?style=for-the-badge&color=38BDF8&label=Forks" alt="GitHub Forks"></a>
