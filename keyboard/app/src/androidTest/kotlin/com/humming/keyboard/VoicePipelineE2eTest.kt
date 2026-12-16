@@ -43,10 +43,15 @@ class VoicePipelineE2eTest {
         assertEquals("", silentResult.text)
         assertEquals("no speech heard", silentResult.skippedReason)
 
-        // 2. Real WAV fixture injected by emulator_run.sh (or optional test-arg path).
-        val fixturePath = args.getString("humming.voiceFixture") ?: DEFAULT_FIXTURE
+        // 2. Real WAV fixture injected into app filesDir (or optional test-arg path) by emulator_run.sh.
+        val appFixture = File(ctx.filesDir, "ci/voice_fixture.wav")
+        val fixturePath = args.getString("humming.voiceFixture")
+            ?: if (appFixture.isFile && appFixture.length() > WAV_HEADER) appFixture.absolutePath else DEFAULT_FIXTURE
         val fixtureFile = File(fixturePath)
-        assertTrue("voice fixture missing at $fixturePath", fixtureFile.isFile && fixtureFile.length() > WAV_HEADER)
+        assertTrue(
+            "voice fixture missing or unreadable at $fixturePath (len=${fixtureFile.length()})",
+            fixtureFile.isFile && fixtureFile.length() > WAV_HEADER,
+        )
         val clip = readPcm16MonoWav(fixtureFile.readBytes())
         assertTrue("fixture duration >= 0.5 s", clip.durationSeconds >= 0.5)
 

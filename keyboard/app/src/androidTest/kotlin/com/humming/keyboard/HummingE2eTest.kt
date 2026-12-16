@@ -70,6 +70,23 @@ class HummingE2eTest {
         assertNotNull("Settings home preview field visible", field)
         shot("03_settings_home")
 
+        // Navigate to Typing screen first (above Privacy on Home) and verify PR #36 autocorrect undo preference.
+        val typingTitle = ctx.getString(R.string.settings__typing__title)
+        val typingRow = scrollAndFindText(typingTitle)
+        assertNotNull("Typing row on Settings Home", typingRow)
+        typingRow!!.click()
+        assertNotNull(
+            "Undo autocorrect on backspace toggle visible on Typing screen",
+            scrollAndFindText("Undo autocorrect on backspace"),
+        )
+        shot("07_settings_typing")
+
+        device.pressBack()
+        assertNotNull(
+            "Returned to Settings Home",
+            device.wait(Until.findObject(By.text(typingTitle)), TIMEOUT),
+        )
+
         // Navigate to Privacy screen and verify offline-first privacy switches.
         val privacyRow = scrollAndFindText("Privacy")
         assertNotNull("Privacy row on Settings Home", privacyRow)
@@ -83,23 +100,6 @@ class HummingE2eTest {
             scrollAndFindText("Online GIF search"),
         )
         shot("06_settings_privacy")
-
-        device.pressBack()
-        assertNotNull(
-            "Returned to Settings Home",
-            device.wait(Until.findObject(By.text("Privacy")), TIMEOUT),
-        )
-
-        // Navigate to Typing screen and verify PR #36 autocorrect undo preference is wired.
-        val typingTitle = ctx.getString(R.string.settings__typing__title)
-        val typingRow = scrollAndFindText(typingTitle)
-        assertNotNull("Typing row on Settings Home", typingRow)
-        typingRow!!.click()
-        assertNotNull(
-            "Undo autocorrect on backspace toggle visible on Typing screen",
-            scrollAndFindText("Undo autocorrect on backspace"),
-        )
-        shot("07_settings_typing")
     }
 
     @Test
@@ -207,10 +207,18 @@ class HummingE2eTest {
     private fun scrollAndFindText(label: String): UiObject2? {
         var found = device.wait(Until.findObject(By.text(label)), STEP_TIMEOUT)
         var swipes = 0
-        while (found == null && swipes < 6) {
+        while (found == null && swipes < 5) {
             val w = device.displayWidth
             val h = device.displayHeight
             device.swipe(w / 2, (h * 0.75).toInt(), w / 2, (h * 0.25).toInt(), 12)
+            found = device.wait(Until.findObject(By.text(label)), STEP_TIMEOUT)
+            swipes++
+        }
+        swipes = 0
+        while (found == null && swipes < 6) {
+            val w = device.displayWidth
+            val h = device.displayHeight
+            device.swipe(w / 2, (h * 0.25).toInt(), w / 2, (h * 0.75).toInt(), 12)
             found = device.wait(Until.findObject(By.text(label)), STEP_TIMEOUT)
             swipes++
         }

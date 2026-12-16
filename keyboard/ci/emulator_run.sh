@@ -31,16 +31,21 @@ adb install -r -g "$(ls $APKS/debug/*.apk | head -1)" > /dev/null
 adb install -r -g "$(ls $APKS/androidTest/debug/*.apk | head -1)" > /dev/null
 adb install -r -g "$(ls $APKS/benchmark/*.apk | head -1)" > /dev/null
 
-# Prepare a real 16 kHz mono WAV fixture for VoicePipelineE2eTest so -noaudio never skips voice E2E.
+# Prepare a real 16 kHz mono WAV fixture inside app-private filesDir/ci (avoids Android 14 SELinux blocks on /data/local/tmp).
 if [ ! -f "$OUT/voice_fixture.wav" ]; then
+  mkdir -p "$OUT/fixture_tmp"
   curl -sSL --retry 3 --retry-delay 5 "$FIXTURE_URL" \
-    | tar xjf - -C "$OUT" --wildcards '*/test_wavs/0.wav' --strip-components=2 || true
-  if [ -f "$OUT/0.wav" ]; then
-    mv "$OUT/0.wav" "$OUT/voice_fixture.wav"
+    | tar xjf - -C "$OUT/fixture_tmp" --wildcards '*/test_wavs/*' || true
+  WAV=$(find "$OUT/fixture_tmp" -name '*.wav' | sort | head -1 || true)
+  if [ -n "$WAV" ] && [ -f "$WAV" ]; then
+    cp "$WAV" "$OUT/voice_fixture.wav"
   fi
+  rm -rf "$OUT/fixture_tmp"
 fi
 if [ -f "$OUT/voice_fixture.wav" ]; then
   adb push "$OUT/voice_fixture.wav" /data/local/tmp/humming/voice_fixture.wav > /dev/null
+  adb shell "cat /data/local/tmp/humming/voice_fixture.wav | run-as $PKG sh -c 'mkdir -p files/ci && cat > files/ci/voice_fixture.wav'"
+  [ "$(adb shell "run-as $PKG test -s files/ci/voice_fixture.wav && echo ok" | tr -d '\r')" = ok ] || { echo "failed to stage voice_fixture.wav"; exit 1; }
 fi
 
 instrument() { # name, am instrument arguments...
