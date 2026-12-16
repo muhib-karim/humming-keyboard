@@ -229,6 +229,25 @@ Checked 27 November 2026 against public vendor documentation and the `anomalyco/
   Annotate screen+voice capture). Trade-off: desktop-first (iOS in TestFlight, Android in dev; no full Android IME
   keyboard), no committed WER benchmark suite.
 
+### Multi-condition benchmark & v2.0.0 market-readiness verdict (16 December 2026)
+
+Reproducible multi-condition benchmark across 7 suites (`docs/bench/v2-colab-multicondition-wer.json` [H10], run 16 December 2026 on `Intel(R) Xeon(R) CPU @ 2.20GHz`, `Linux 6.6.159+`, `x86_64`, 2 threads per isolated subprocess worker). All Colab CUDA GPU tiers (`T4` precondition refused; `L4`, `H100`, `A100`, `G4` HTTP 503) failed allocation across both accounts during the 2026-12-16T20:29Z–20:56Z UTC pass, so `gpu_host` is `null` and only the 6 CPU models (`4` Humming `sherpa-onnx` models + `2` `faster-whisper` CPU int8 baselines representing local Handy/Superwhisper configs) are reported.
+
+Each cell reports **WER% / RTF / median latency ms** (`gpu_vram_mb: null`):
+
+| Model | Peak RSS (MB) | Load (s) | `clean` (n=30) | `test_other` (n=30) | `noisy_10db` (n=30) | `noisy_5db` (n=30) | `whisper_-30dB_raw` (n=30) | `whisper_-30dB_gain` (n=30) | `tech_dev_vocab` (n=20) |
+|---|---:|---:|---|---|---|---|---|---|---|
+| `humming_lite` (Moonshine v2 tiny int8, CPU) | 182.6 | 1.21 | 3.42% / 0.0816 / 573.5ms | 6.87% / 0.0884 / 406.4ms | 24.74% / 0.0899 / 390.5ms | 57.22% / 0.0921 / 410.2ms | 3.57% / 0.0769 / 452.0ms | 3.26% / 0.0831 / 563.0ms | 16.92% / 0.0676 / 314.1ms |
+| `humming_fast` (Parakeet TDT-CTC 110M int8, CPU) | 472.5 | 1.99 | 0.93% / 0.09 / 651.0ms | 3.61% / 0.0848 / 373.9ms | 8.93% / 0.0852 / 375.6ms | 22.68% / 0.0842 / 353.0ms | 0.93% / 0.0783 / 497.8ms | 1.09% / 0.0859 / 631.3ms | 14.93% / 0.0748 / 336.3ms |
+| `humming_best` (Parakeet TDT 0.6B v2 int8, CPU) | 1237.6 | 4.93 | 0.31% / 0.3399 / 2166.2ms | 1.72% / 0.3583 / 1602.0ms | 4.12% / 0.3717 / 1709.6ms | 14.43% / 0.3682 / 1393.7ms | 0.47% / 0.3703 / 2652.4ms | 0.31% / 0.3474 / 2429.3ms | 10.45% / 0.3558 / 1482.7ms |
+| `humming_multi` (Parakeet TDT 0.6B v3 int8, CPU) | 1253.6 | 6.66 | 0.78% / 0.3184 / 2271.1ms | 2.58% / 0.3431 / 1616.0ms | 4.98% / 0.3624 / 1728.5ms | 12.54% / 0.356 / 1683.0ms | 0.62% / 0.3408 / 2629.9ms | 0.47% / 0.3189 / 2397.4ms | 9.95% / 0.3891 / 1402.2ms |
+| `faster_whisper_base_en_cpu` (CPU int8 baseline) | 617.8 | 6.98 | 2.95% / 0.4373 / 2435.3ms | 6.19% / 0.4281 / 2184.6ms | 13.75% / 0.4273 / 2213.9ms | 36.25% / 0.4388 / 2204.6ms | 3.57% / 0.3562 / 2380.4ms | 3.26% / 0.3567 / 2231.8ms | 10.95% / 0.4632 / 1967.5ms |
+| `faster_whisper_small_en_cpu` (CPU int8 baseline) | 1032.5 | 18.15 | 2.02% / 0.99 / 7799.4ms | 5.5% / 1.4072 / 7545.9ms | 7.39% / 1.4818 / 7730.4ms | 26.98% / 1.4364 / 7719.3ms | 2.17% / 0.9964 / 7720.2ms | 2.17% / 0.9655 / 7946.8ms | 8.96% / 1.5408 / 7210.8ms |
+
+**Stage 2 headless desktop E2E & CI summary ([H11]):** PulseAudio virtual null-sink + ALSA monitor (`humming_virtual_sink_monitor`) E2E passed (`core` 38/38, `rust/humming-core` 5/5, `desktop/src-tauri` 90/90 passed + `colab_headless_e2e_full` 1/1: `avg_wpm=137`, Whisper `-54 dB` VAD kept `56,080` samples vs `-40 dB` `50,160` & boosted RMS `-30.00 -> -21.94 dBFS`, offline Command Mode `"change today to tomorrow"`, local HTTP `/health` `ok=true` & MCP `2024-11-05` 5 tools; `e2e_fast_model_on_a_real_clip` `stt_ms=86ms`; Python `30/30` + `check_site.py` `0 problems`; Android `ktlint`/`detekt` exit 0, `:app:testDebugUnitTest` 44 suites / 292 tests / 0 failures, `x86_64` debug & androidTest APKs built), matching GitHub Actions Android Emulator CI run `49872855165` on PR `#41` (`9973710`).
+
+**Honest market-readiness verdict (vs Wispr Flow, Superwhisper, Handy, Gboard, VoiceInk):** Humming 2.0.0 matches or beats local CPU baselines with **0.31%–0.93% clean WER**, **sub-0.10 RTF (`humming_fast` 0.09 / `humming_lite` 0.0816)**, Whisper Mode auto-gain, offline Command Mode, local HTTP/MCP, dual-track offline Meeting Notepad, 5-platform span, and zero telemetry (`NetworkAuditTest` 5/5) — outpacing cloud-locked **Wispr Flow** and Pixel-gated **Gboard** on privacy/offline desktop support, and broadening OS reach vs desktop-only **Handy** and Apple-centric **Superwhisper** / **VoiceInk** *(VoiceInk pricing and specs not audited in the Oct 2026 sources)*. Remaining honest gaps: **10.45%–16.92% WER on `tech_dev_vocab`** (`humming_best`/`humming_fast`/`humming_lite`; `9.95%` on `humming_multi`), **14.43%–57.22% WER on `noisy_5db`** (`12.54%` on `humming_multi`), real-device **iOS/Windows hardware verification** & store signing, and unmeasured CUDA GPU numbers due to Colab GPU capacity refusals.
+
 ## Dictation gap list (ranked)
 
 Ranked like the keyboard gaps (user impact × feasibility, 1-5 each). ✅ = implemented in 1.7.0-rc1 with unit tests that
@@ -263,6 +282,8 @@ Humming (this repository):
 - [H5] README "Typing"; `keyboard/app/src/main/kotlin/com/humming/keyboard/` and `assets/predict/`.
 - [H6] `desktop/`, `desktop/README.md`. [H7] `ios/`, `docs/IOS_SIDELOAD.md`. [H8] `LICENSE`, `NOTICE`.
 - [H9] `DictationJoin.kt`, `TextCleanup.kt` (+ `desktop/src-tauri/src/text_cleanup.rs`, `ios/HummingCore/.../TextCleanup.swift`).
+- [H10] `docs/bench/v2-colab-multicondition-wer.json` (16 December 2026 multi-condition CPU benchmark across 7 suites; CUDA GPU tiers unavailable).
+- [H11] `docs/bench/v2-colab-headless-e2e.json` and `docs/bench/v2-colab-headless-e2e.log` (Stage 2 PulseAudio virtual null-sink headless desktop E2E, workspace Rust/Python/Android test run).
 
 Competitors (all checked 17 October 2026):
 
