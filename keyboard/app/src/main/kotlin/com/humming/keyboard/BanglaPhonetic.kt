@@ -49,9 +49,6 @@ object BanglaPhonetic {
         "O" to Vowel("ও", "ো"), "o" to Vowel("অ", ""),
     )
 
-    /** At the start of a word only: "oi" / "ou" are the full letters (after a consonant they read as "o" + "i"). */
-    private val WORD_START = mapOf("oi" to "ঐ", "ou" to "ঔ")
-
     private const val CAPITALS = "OIUTDNRS"
     private const val VOWEL_LETTERS = "aeiouAEIOU"
     private const val MAX_KEY = 3

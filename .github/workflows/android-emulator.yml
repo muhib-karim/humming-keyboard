@@ -1,10 +1,12 @@
 name: android-emulator
 
-# Humming 1.7.1: the keyboard on a real Android emulator (keyboard/ci/emulator_run.sh):
-#   - ImeSmokeTest: Humming enabled as the keyboard, Android's keyboard settings and Humming's settings opened, "hello"
-#     typed with Humming's keys; screenshots of each step;
+# Humming 2.x: the keyboard on a real Android emulator (keyboard/ci/emulator_run.sh):
 #   - ModelLoadBenchTest: the Fast voice model downloaded through the app and its load time measured;
-#   - cold start of the release-like "benchmark" build (R8, resource shrinking) with `am start -W`.
+#   - VoicePipelineE2eTest: injected 16 kHz PCM WAV voice-pipeline E2E (bypassing -noaudio missing mic hardware) +
+#     silence rejection + post-decode PSS RAM;
+#   - ImeSmokeTest + HummingE2eTest: onboarding, Settings > Privacy & Typing navigation (including PR #36 undo toggle),
+#     Bangla phonetic + AutoCorrectUndo on ART, typing "hello" & Delete key smoke, screenshots of each step;
+#   - cold start + idle PSS of the release-like "benchmark" build (R8, resource shrinking) with `am start -W`.
 # The numbers are labelled with the system image and the date (scripts/emulator_metrics.py). Artifacts only.
 on:
   push:
@@ -23,7 +25,7 @@ concurrency:
 
 jobs:
   emulator:
-    name: smoke test + measurements (API 34 x86_64)
+    name: v2.x e2e + measurements (API 34 x86_64)
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:

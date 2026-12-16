@@ -16,6 +16,8 @@ mod stt;
 mod text_cleanup;
 mod updater;
 mod voice_edit;
+#[cfg(test)]
+mod headless_e2e;
 
 use stt::SherpaEngine;
 use serde::Serialize;

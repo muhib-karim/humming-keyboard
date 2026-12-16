@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# Humming 1.7.1: everything the CI emulator does (android-emulator.yml), from the repository root, with the APKs built:
+# Humming 2.x: everything the CI emulator does (android-emulator.yml), from the repository root, with the APKs built:
 #   bash keyboard/ci/emulator_run.sh <out dir>
 # 1. ModelLoadBenchTest: downloads the Fast voice model through the app and times three loads (model_load.json).
-# 2. ImeSmokeTest: makes Humming the keyboard, opens the keyboard settings, types "hello" with Humming's keys
-#    (screenshots in screens/; on failure also failure_hierarchy.xml).
-# 3. Cold start of the release-like "benchmark" build: one launch after install that is not counted, then ten
-#    `am start -W` launches, each after a force-stop (cold_start.txt).
+# 2. VoicePipelineE2eTest: pushes a real 16 kHz speech WAV fixture to /data/local/tmp/humming/voice_fixture.wav
+#    (bypassing -noaudio missing emulator mic hardware), verifies silence gate + Parakeet decode + cleanup, and
+#    captures post-voice PSS memory (voice_e2e.json + meminfo_after_voice.txt).
+# 3. ImeSmokeTest + HummingE2eTest: enables Humming, completes onboarding, navigates Privacy & Typing settings,
+#    verifies Bangla phonetic & AutoCorrectUndo on ART, and exercises typing + Delete key (screenshots in screens/).
+# 4. Cold start & idle PSS of the release-like "benchmark" build: one warmup launch, then ten `am start -W`
+#    cold launches after force-stop (cold_start.txt + meminfo_idle.txt).
 # Exits non-zero when a test fails; the measurements and screenshots are kept either way.
 set -euo pipefail
 
@@ -17,14 +20,28 @@ RUNNER=$PKG.test/androidx.test.runner.AndroidJUnitRunner
 BENCH_PKG=com.humming.keyboard
 LAUNCHER=$BENCH_PKG/dev.patrickgold.florisboard.SettingsLauncherAlias
 COLD_RUNS=10
+FIXTURE_URL="https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet_tdt_ctc_110m-en-36000-int8.tar.bz2"
 
 adb wait-for-device
 adb shell settings put secure anr_show_background 0 || true
+adb shell mkdir -p /data/local/tmp/humming
 adb shell getprop ro.build.fingerprint > "$OUT/device.txt"
 echo "device: $(cat "$OUT/device.txt")"
 adb install -r -g "$(ls $APKS/debug/*.apk | head -1)" > /dev/null
 adb install -r -g "$(ls $APKS/androidTest/debug/*.apk | head -1)" > /dev/null
 adb install -r -g "$(ls $APKS/benchmark/*.apk | head -1)" > /dev/null
+
+# Prepare a real 16 kHz mono WAV fixture for VoicePipelineE2eTest so -noaudio never skips voice E2E.
+if [ ! -f "$OUT/voice_fixture.wav" ]; then
+  curl -sSL --retry 3 --retry-delay 5 "$FIXTURE_URL" \
+    | tar xjf - -C "$OUT" --wildcards '*/test_wavs/0.wav' --strip-components=2 || true
+  if [ -f "$OUT/0.wav" ]; then
+    mv "$OUT/0.wav" "$OUT/voice_fixture.wav"
+  fi
+fi
+if [ -f "$OUT/voice_fixture.wav" ]; then
+  adb push "$OUT/voice_fixture.wav" /data/local/tmp/humming/voice_fixture.wav > /dev/null
+fi
 
 instrument() { # name, am instrument arguments...
   local name=$1; shift
@@ -47,12 +64,19 @@ private_file() { # path inside the debug app's files dir, destination (exec-out 
 status=0
 instrument model_load -e humming.modelBench true -e class com.humming.keyboard.ModelLoadBenchTest || status=1
 private_file ci/model_load.json "$OUT/model_load.json"
+
+instrument voice_e2e -e humming.voiceE2e true -e class com.humming.keyboard.VoicePipelineE2eTest || status=1
+private_file ci/voice_e2e.json "$OUT/voice_e2e.json"
+adb shell dumpsys meminfo "$PKG" > "$OUT/meminfo_after_voice.txt" || true
+
 instrument smoke -e class com.humming.keyboard.ImeSmokeTest || status=1
+instrument humming_e2e -e class com.humming.keyboard.HummingE2eTest || status=1
 private_file ci/failure_hierarchy.xml "$OUT/failure_hierarchy.xml"
 adb pull /data/local/tmp/humming "$OUT/screens" > /dev/null || status=1
 
 adb shell am start -W -n "$LAUNCHER" > /dev/null
 sleep 5
+adb shell dumpsys meminfo "$BENCH_PKG" > "$OUT/meminfo_idle.txt" || true
 : > "$OUT/cold_start.txt"
 for i in $(seq 1 "$COLD_RUNS"); do
   adb shell am force-stop "$BENCH_PKG"

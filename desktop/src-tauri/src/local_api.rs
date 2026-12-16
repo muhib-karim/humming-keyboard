@@ -272,14 +272,18 @@ where
                         }
                         let h = handler.clone();
                         let active_ref = active.clone();
-                        if std::thread::spawn(move || {
-                            let resp = match read_request(&mut stream) {
-                                Ok(req) => h(req),
-                                Err(e) => HttpResponse::err(400, e),
-                            };
-                            write_response(&mut stream, resp);
-                            active_ref.fetch_sub(1, Ordering::AcqRel);
-                        }).is_err() {
+                        if std::thread::Builder::new()
+                            .name("humming-local-api-conn".into())
+                            .spawn(move || {
+                                let resp = match read_request(&mut stream) {
+                                    Ok(req) => h(req),
+                                    Err(e) => HttpResponse::err(400, e),
+                                };
+                                write_response(&mut stream, resp);
+                                active_ref.fetch_sub(1, Ordering::AcqRel);
+                            })
+                            .is_err()
+                        {
                             active.fetch_sub(1, Ordering::AcqRel);
                         }
                     }
