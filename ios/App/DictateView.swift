@@ -17,14 +17,13 @@ struct DictateView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    modes
-                    captureCard
-                    transcriptCard
+                VStack(alignment: .leading, spacing: 22) {
+                    recordingStatus
+                    transcriptSurface
                 }
                 .frame(maxWidth: 600)
                 .padding(.horizontal, 16)
-                .padding(.vertical, 12)
+                .padding(.vertical, 18)
                 .frame(maxWidth: .infinity)
             }
             .background(palette.canvas)
@@ -32,7 +31,7 @@ struct DictateView: View {
                 primaryAction
                     .frame(maxWidth: 600)
                     .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
+                    .padding(.vertical, 10)
                     .frame(maxWidth: .infinity)
                     .background(palette.canvas)
                     .overlay(alignment: .top) {
@@ -48,60 +47,57 @@ struct DictateView: View {
         }
     }
 
-    @ViewBuilder private var modes: some View {
+    private var recordingStatus: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            modeLabels
+            Text(stateTitle)
+                .font(.title2.weight(.semibold))
+                .foregroundColor(dictation.phase == .listening ? palette.accent : palette.ink)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("dictation-status")
+            Text(stateDetail)
+                .font(.subheadline)
+                .foregroundColor(palette.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            if dictation.phase == .listening {
+                MeasuredInputLevel(tint: palette.accent, track: palette.line,
+                                   takeLevel: dictation.takeMicrophoneLevel)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private var modeLabels: some View {
         if settings.accuracyMode {
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) {
-                    offlineChip
-                    accuracyChip
+                HStack(spacing: 16) {
+                    offlineLabel
+                    accuracyLabel
                 }
                 .fixedSize(horizontal: true, vertical: false)
-                VStack(alignment: .leading, spacing: 8) {
-                    offlineChip
-                    accuracyChip
+                VStack(alignment: .leading, spacing: 6) {
+                    offlineLabel
+                    accuracyLabel
                 }
             }
         } else {
-            offlineChip
+            offlineLabel
         }
     }
 
-    private var offlineChip: some View {
-        Chip(text: "\(Dictation.languageName) · On-device", systemImage: "lock.shield", palette: palette)
+    private var offlineLabel: some View {
+        Label("\(Dictation.languageName) · On-device", systemImage: "lock")
+            .font(.footnote.weight(.medium))
+            .foregroundColor(palette.muted)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(Dictation.languageName), on-device")
             .accessibilityIdentifier("dictation-language")
     }
-    private var accuracyChip: some View { Chip(text: "Accuracy mode", systemImage: "scope", palette: palette) }
 
-    private var surface: some View {
-        RoundedRectangle(cornerRadius: 16, style: .continuous)
-            .fill(palette.surface)
-            .overlay {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(palette.line, lineWidth: 1)
-                    .allowsHitTesting(false)
-            }
-    }
-
-    private var captureCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 5) {
-                Label(stateTitle, systemImage: stateIcon)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundColor(dictation.phase == .listening ? palette.accent : palette.ink)
-                    .accessibilityAddTraits(.isHeader)
-                Text(stateDetail)
-                    .font(.footnote)
-                    .foregroundColor(palette.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            DictationWaveform(listening: dictation.phase == .listening, palette: palette,
-                              takeLevel: dictation.takeMicrophoneLevel)
-        }
-        .padding(16)
-        .background(surface)
+    private var accuracyLabel: some View {
+        Text("Accuracy mode")
+            .font(.footnote.weight(.medium))
+            .foregroundColor(palette.muted)
     }
 
     private var primaryAction: some View {
@@ -112,40 +108,54 @@ struct DictateView: View {
                 .font(.headline)
                 .fixedSize(horizontal: false, vertical: true)
                 .foregroundColor(palette.onAccent)
-                .frame(maxWidth: .infinity, minHeight: 44)
+                .frame(maxWidth: .infinity, minHeight: 48)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 4)
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(palette.accent))
         }
         .buttonStyle(.plain)
+        .disabled(dictation.phase == .finishing)
         .accessibilityIdentifier("mic")
     }
 
-    private var transcriptCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
+    private var transcriptSurface: some View {
+        VStack(alignment: .leading, spacing: 14) {
             Text("Transcript")
-                .font(.title3.weight(.semibold))
+                .font(.headline)
                 .foregroundColor(palette.ink)
                 .accessibilityAddTraits(.isHeader)
             transcript
                 .font(.body)
-                .lineSpacing(4)
-                .frame(maxWidth: .infinity, minHeight: 72, alignment: .topLeading)
+                .lineSpacing(5)
+                .frame(maxWidth: .infinity, minHeight: 106, alignment: .topLeading)
+
+            Rectangle()
+                .fill(palette.line)
+                .frame(height: 1)
+                .accessibilityHidden(true)
 
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) {
+                HStack(spacing: 14) {
                     copyButton
                     clearButton
                 }
                 .fixedSize(horizontal: true, vertical: false)
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 4) {
                     copyButton
                     clearButton
                 }
             }
         }
         .padding(16)
-        .background(surface)
+        .background {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(palette.surface)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(palette.line, lineWidth: 1)
+                }
+                .accessibilityHidden(true)
+        }
     }
 
     private var copyButton: some View {
@@ -158,10 +168,10 @@ struct DictateView: View {
             Label(copied ? "Copied" : "Copy text", systemImage: copied ? "checkmark" : "doc.on.doc")
                 .frame(minHeight: 44)
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.borderless)
         .tint(palette.accent)
-        .accessibilityHint("Copies the transcript so you can paste it elsewhere.")
-        .disabled(dictation.committed.isEmpty)
+        .accessibilityHint("Copies the transcript so you can paste it into another app.")
+        .disabled(dictation.committed.isEmpty || dictation.phase == .finishing)
     }
 
     private var clearButton: some View {
@@ -172,7 +182,7 @@ struct DictateView: View {
             Label("Clear", systemImage: "trash")
                 .frame(minHeight: 44)
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.borderless)
         .disabled(!dictation.canClear)
     }
 
@@ -193,24 +203,17 @@ struct DictateView: View {
         case .idle: return "Ready to dictate"
         case .preparing: return "Checking access"
         case .listening: return "Listening"
+        case .finishing: return "Microphone off"
         case .unavailable: return "Dictation unavailable"
-        }
-    }
-
-    private var stateIcon: String {
-        switch dictation.phase {
-        case .idle: return "mic"
-        case .preparing: return "hourglass"
-        case .listening: return "waveform"
-        case .unavailable: return "exclamationmark.circle"
         }
     }
 
     private var stateDetail: String {
         switch dictation.phase {
-        case .idle: return "Your voice stays on this device."
+        case .idle: return "Tap Start to turn speech into text on this device."
         case .preparing: return "Humming is checking speech and microphone permissions."
-        case .listening: return "Speak naturally. Tap Stop when you’re done."
+        case .listening: return "Tap Stop when you’re done. Your words stay on this device."
+        case .finishing: return "Finishing the last words on this device."
         case .unavailable(let message): return message
         }
     }
@@ -220,6 +223,7 @@ struct DictateView: View {
         case .idle: return "Start dictation"
         case .preparing: return "Cancel"
         case .listening: return "Stop dictation"
+        case .finishing: return "Finishing dictation"
         case .unavailable: return "Try again"
         }
     }
@@ -229,6 +233,7 @@ struct DictateView: View {
         case .idle: return "mic.fill"
         case .preparing: return "xmark"
         case .listening: return "stop.fill"
+        case .finishing: return "hourglass"
         case .unavailable: return "arrow.clockwise"
         }
     }
@@ -261,73 +266,30 @@ private struct DictatePalette {
     }
 }
 
-private struct Chip: View {
-    var text: String
-    var systemImage: String
-    var palette: DictatePalette
-
-    var body: some View {
-        Label(text, systemImage: systemImage)
-            .font(.caption.weight(.semibold))
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 10).padding(.vertical, 5)
-            .background(Capsule().fill(palette.surface))
-            .overlay {
-                Capsule().strokeBorder(palette.line, lineWidth: 1)
-                    .allowsHitTesting(false)
-            }
-            .foregroundColor(palette.ink)
-    }
-}
-
-private struct DictationWaveform: View {
+/// A restrained visual level indicator. No sample means no mark; idle and simulator fixtures do not animate.
+private struct MeasuredInputLevel: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    let listening: Bool
-    let palette: DictatePalette
-    let takeLevel: () -> Float
-
-    var body: some View {
-        Group {
-            if listening && !reduceMotion {
-                LiveDictationWaveform(tint: palette.accent, takeLevel: takeLevel)
-            } else {
-                WaveformBars(levels: Array(repeating: 0, count: 15), tint: listening ? palette.accent : palette.muted)
-            }
-        }
-        .frame(height: 38)
-        .frame(maxWidth: .infinity)
-        .background(Capsule().fill(palette.canvas))
-        .accessibilityHidden(true)
-    }
-}
-
-private struct LiveDictationWaveform: View {
+    @State private var peak: Float?
     let tint: Color
-    let takeLevel: () -> Float
-    @State private var levels = Array(repeating: Float(0), count: 15)
-    private let timer = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
+    let track: Color
+    let takeLevel: () -> Float?
+    private let timer = Timer.publish(every: 0.12, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        WaveformBars(levels: levels, tint: tint)
-            .onAppear { _ = takeLevel() }
+        if !reduceMotion {
+            GeometryReader { geometry in
+                if let peak {
+                    Capsule().fill(track)
+                        .overlay(alignment: .leading) {
+                            Capsule().fill(tint)
+                                .frame(width: geometry.size.width * CGFloat(peak))
+                        }
+                }
+            }
+            .frame(width: 92, height: 4)
+            .accessibilityHidden(true)
             .onReceive(timer) { _ in
-                levels.removeFirst()
-                levels.append(takeLevel())
-            }
-    }
-}
-
-private struct WaveformBars: View {
-    let levels: [Float]
-    let tint: Color
-
-    var body: some View {
-        HStack(spacing: 4) {
-            ForEach(levels.indices, id: \.self) { i in
-                Capsule()
-                    .fill(tint)
-                    .frame(width: 4, height: 3 + 22 * CGFloat(levels[i]))
+                peak = takeLevel()
             }
         }
     }

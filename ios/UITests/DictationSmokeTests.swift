@@ -29,6 +29,35 @@ final class DictationSmokeTests: XCTestCase {
     }
 
     @MainActor
+    func testStopShowsFinishingThenPublishesOnlyTheDelayedFinalText() {
+        let app = launch(demo: "delayed-final")
+        let mic = app.buttons["mic"]
+        assertLabel(mic, "Stop dictation")
+        mic.tap()
+        assertLabel(mic, "Finishing dictation")
+        assertLabel(mic, "Start dictation")
+
+        let final = "Meet at 4pm on Friday."
+        assertLabel(app.staticTexts[final], final)
+        XCTAssertFalse(app.staticTexts["Meet at four"].exists)
+        XCTAssertTrue(app.buttons["Copy text"].isEnabled)
+    }
+
+    @MainActor
+    func testRecoveryShowsReasonKeepsTextAndOffersRetry() {
+        let app = launch(demo: "recovery")
+        let status = app.staticTexts["dictation-status"]
+        assertLabel(status, "Dictation unavailable")
+        assertLabel(app.buttons["mic"], "Try again")
+        let reason = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@", "Microphone access is off")
+        ).firstMatch
+        XCTAssertTrue(reason.exists)
+        XCTAssertTrue(app.staticTexts["Meet at 4pm on Friday."].exists)
+        XCTAssertTrue(app.buttons["Copy text"].isEnabled)
+    }
+
+    @MainActor
     func testKeyboardPreviewInsertsFixtureAndDeletesACharacter() {
         let app = launch(demo: "keyboard")
         let insert = app.buttons["Insert your latest dictation"]

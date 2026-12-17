@@ -66,6 +66,55 @@ final class DictationSessionTests: XCTestCase {
         XCTAssertEqual(session.utterance, "")
     }
 
+    func testStopAcceptsTheFinalChunkInsteadOfItsPartialAndRejectsDuplicates() throws {
+        var session = DictationSession()
+        XCTAssertNil(session.beginFinishing())
+        let permission = try XCTUnwrap(session.prepare())
+        XCTAssertNil(session.beginFinishing())
+        let first = try XCTUnwrap(session.nextChunk())
+        session.append("First sentence.")
+        let current = try XCTUnwrap(session.nextChunk())
+        XCTAssertEqual(session.beginFinishing(), current)
+        XCTAssertEqual(session.phase, .finishing)
+        XCTAssertNil(session.beginFinishing())
+        XCTAssertNil(session.nextChunk())
+        XCTAssertNil(session.prepare())
+        XCTAssertFalse(session.accepts(permission))
+        XCTAssertNil(session.finishingText(for: first, final: "Old chunk.", partial: "Old"))
+
+        let final = try XCTUnwrap(session.finishingText(for: current, final: "Meet at four.", partial: "Meet"))
+        XCTAssertEqual(final, "Meet at four.")
+        session.append(final)
+        session.end()
+        XCTAssertEqual(session.utterance, "First sentence. Meet at four.")
+        XCTAssertNil(session.finishingText(for: current, final: final, partial: "Meet"))
+    }
+
+    func testStopKeepsLatestHypothesisOnTimeoutOrEmptyFinal() throws {
+        var session = DictationSession()
+        _ = session.prepare()
+        let current = try XCTUnwrap(session.nextChunk())
+        _ = session.beginFinishing()
+        XCTAssertEqual(session.finishingText(for: current, final: nil, partial: "Latest words"), "Latest words")
+        XCTAssertEqual(session.finishingText(for: current, final: " \n", partial: "Latest words"), "Latest words")
+        XCTAssertEqual(session.finishingText(for: current, final: nil, partial: ""), "")
+    }
+
+    func testClearAndNewRecordingRejectTheOldStopTimerAndFinal() throws {
+        var session = DictationSession()
+        _ = session.prepare()
+        let old = try XCTUnwrap(session.nextChunk())
+        _ = session.beginFinishing()
+        session.end(discard: true)
+        XCTAssertNil(session.finishingText(for: old, final: "Discarded text.", partial: "Discarded"))
+        _ = session.prepare()
+        let current = try XCTUnwrap(session.nextChunk())
+        _ = session.beginFinishing()
+        XCTAssertNil(session.finishingText(for: old, final: nil, partial: "Old timeout"))
+        XCTAssertNil(session.finishingText(for: old, final: "Old final", partial: "Old hypothesis"))
+        XCTAssertEqual(session.finishingText(for: current, final: "New final", partial: ""), "New final")
+    }
+
     func testDisabledOrInvalidMicrophoneFormatIsNotTappable() {
         XCTAssertFalse(DictationSession.validInput(sampleRate: 0, channels: 1))
         XCTAssertFalse(DictationSession.validInput(sampleRate: .nan, channels: 1))

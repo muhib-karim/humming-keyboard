@@ -10,21 +10,26 @@ struct HummingApp: App {
             RootView()
                 .environmentObject(settings)
                 .environmentObject(dictation)
-                .tint(Brand.accent)
+                .tint(Brand.accentText)
                 .onAppear { dictation.settings = settings }
         }
     }
 }
 
+#if DEBUG && targetEnvironment(simulator)
 /// Launch arguments used only by CI to take screenshots on the simulator (it has no microphone):
-/// `-demo dictate|listening|keyboard|settings|walkthrough`.
+/// `-demo dictate|listening|keyboard|settings|walkthrough|delayed-final|finishing|recovery`.
 enum Demo {
     static var mode: String? { UserDefaults.standard.string(forKey: "demo") }
     static let sample = "Please send the quarterly report to the whole team by Friday afternoon."
 }
 
+#endif
+
 struct RootView: View {
+    #if DEBUG && targetEnvironment(simulator)
     @EnvironmentObject var dictation: Dictation
+    #endif
     @State private var tab = 0
 
     var body: some View {
@@ -36,15 +41,20 @@ struct RootView: View {
             SettingsView()
                 .tabItem { Label("Settings", systemImage: "gearshape") }.tag(2)
         }
+        #if DEBUG && targetEnvironment(simulator)
         .onAppear {
             switch Demo.mode {
             case "dictate": dictation.demo(committed: Demo.sample, partial: "")
             case "listening": dictation.demo(committed: "Meet at 4pm on Friday.", partial: "and bring the slides", listening: true)
+            case "delayed-final": dictation.demoDelayedFinal()
+            case "finishing": dictation.demoFinishingScreen()
+            case "recovery": dictation.demoRecoveryScreen()
             case "walkthrough": dictation.demoWalkthrough()
             case "keyboard": dictation.demo(committed: Demo.sample, partial: ""); tab = 1
             case "settings": tab = 2
             default: break
             }
         }
+        #endif
     }
 }

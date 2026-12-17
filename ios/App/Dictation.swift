@@ -11,6 +11,7 @@ import Speech
 final class Dictation: ObservableObject {
     static let languageName = "English (US)"
     private static let speechLocale = Locale(identifier: "en-US")
+    private static let finishGrace: TimeInterval = 2
 
     @Published private var session = DictationSession()
     var phase: DictationSession.Phase { session.phase }
@@ -31,17 +32,21 @@ final class Dictation: ObservableObject {
     private var hasTap = false
     private var activatedAudio = false
     private var failures = 0
+    private var finishTimeout: DispatchWorkItem?
+    #if DEBUG && targetEnvironment(simulator)
     private var demoTimer: Timer?
+    private var demoFinalOnStop: String?
+    #endif
 
     // The audio tap publishes just a scalar. SwiftUI consumes it on its own short timer;
     // it never runs UI work or retains the live buffer on the audio thread.
     private let levelLock = NSLock()
-    private var peakLevel: Float = 0
+    private var peakLevel: Float?
 
-    func takeMicrophoneLevel() -> Float {
+    func takeMicrophoneLevel() -> Float? {
         levelLock.lock()
         defer {
-            peakLevel = 0
+            peakLevel = nil
             levelLock.unlock()
         }
         return peakLevel
@@ -55,11 +60,18 @@ final class Dictation: ObservableObject {
         let samples = UnsafeBufferPointer(start: channel, count: count)
         let level = MicrophoneLevel.displayValue(samples, sampleStride: stride)
         guard levelLock.try() else { return }
-        peakLevel = max(peakLevel, level)
+        peakLevel = max(peakLevel ?? 0, level)
         levelLock.unlock()
     }
 
-    func toggle() { session.isActive ? stop() : start() }
+    func toggle() {
+        switch phase {
+        case .preparing: stop()
+        case .listening: finish()
+        case .finishing: break
+        case .idle, .unavailable: start()
+        }
+    }
 
     func clear() {
         // The recognizer reports cumulative text. Merely blanking the view would bring
@@ -162,6 +174,18 @@ final class Dictation: ObservableObject {
         task = rec.recognitionTask(with: req) { [weak self] result, error in
             DispatchQueue.main.async {
                 guard let self = self, self.session.accepts(ticket) else { return }
+                if self.phase == .finishing {
+                    // Finalize this chunk exactly once; no new recognition task after Stop.
+                    if result?.isFinal == true {
+                        self.finishRecording(ticket: ticket, final: result?.bestTranscription.formattedString)
+                    } else {
+                        if let latest = result?.bestTranscription.formattedString, !latest.isEmpty {
+                            self.partial = latest
+                        }
+                        if error != nil { self.finishRecording(ticket: ticket) }
+                    }
+                    return
+                }
                 if let r = result {
                     heard = true
                     let s = r.bestTranscription.formattedString
@@ -180,12 +204,55 @@ final class Dictation: ObservableObject {
         }
     }
 
-    private func stop(error: String? = nil, discard: Bool = false) {
+    private func finish() {
+        guard let ticket = session.beginFinishing() else { return }
+        releaseMicrophone()
+        #if DEBUG && targetEnvironment(simulator)
         demoTimer?.invalidate()
         demoTimer = nil
+        if let final = demoFinalOnStop {
+            demoFinalOnStop = nil
+            scheduleFinish(ticket: ticket, delay: Self.finishGrace, final: final)
+            return
+        }
+        #endif
+        guard let task else {
+            finishRecording(ticket: ticket)
+            return
+        }
+        scheduleFinish(ticket: ticket, delay: Self.finishGrace)
+        task.finish()
+    }
+
+    private func scheduleFinish(ticket: Int, delay: TimeInterval, final: String? = nil) {
+        let work = DispatchWorkItem { [weak self] in self?.finishRecording(ticket: ticket, final: final) }
+        finishTimeout = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+    }
+
+    private func finishRecording(ticket: Int, final: String? = nil) {
+        guard let text = session.finishingText(for: ticket, final: final, partial: partial) else { return }
+        partial = text
+        stop()
+    }
+
+    private func stop(error: String? = nil, discard: Bool = false) {
+        finishTimeout?.cancel()
+        finishTimeout = nil
+        #if DEBUG && targetEnvironment(simulator)
+        demoTimer?.invalidate()
+        demoTimer = nil
+        demoFinalOnStop = nil
+        #endif
         if !discard, !partial.isEmpty { commit(partial) }
         partial = ""
         session.end(error: error, discard: discard)
+        releaseMicrophone()
+        task?.cancel()
+        task = nil
+    }
+
+    private func releaseMicrophone() {
         if hasTap {
             engine.stop()
             engine.inputNode.removeTap(onBus: 0)
@@ -197,8 +264,6 @@ final class Dictation: ObservableObject {
         lock.unlock()
         _ = takeMicrophoneLevel()
         previous?.endAudio()
-        if discard { task?.cancel() } else { task?.finish() }
-        task = nil
         if activatedAudio {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
             activatedAudio = false
@@ -216,6 +281,7 @@ final class Dictation: ObservableObject {
         SharedStore.latestUtterance = session.utterance
     }
 
+    #if DEBUG && targetEnvironment(simulator)
     // MARK: CI screenshots (the simulator has no microphone)
 
     func demo(committed: String, partial: String, listening: Bool = false) {
@@ -227,6 +293,21 @@ final class Dictation: ObservableObject {
             _ = session.prepare()
             _ = session.nextChunk()
         }
+    }
+
+    func demoDelayedFinal() {
+        demo(committed: "", partial: "Meet at four", listening: true)
+        demoFinalOnStop = "Meet at 4pm on Friday."
+    }
+
+    func demoFinishingScreen() {
+        demo(committed: "", partial: "Meet at 4pm on Friday", listening: true)
+        _ = session.beginFinishing()
+    }
+
+    func demoRecoveryScreen() {
+        demo(committed: "Meet at 4pm on Friday.", partial: "")
+        session.end(error: "Microphone access is off for Humming. Turn it on in Settings > Privacy & Security > Microphone.")
     }
 
     /// Plays a spoken sentence word by word, then the cleaned result, for the walkthrough recording.
@@ -254,4 +335,5 @@ final class Dictation: ObservableObject {
             i += 1
         }
     }
+    #endif
 }
