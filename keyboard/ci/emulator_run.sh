@@ -86,22 +86,15 @@ instrument mic_permission -e humming.micPermission true \
 # The stage uses the real IME and Fast model; only the microphone is replaced with the staged public PCM.
 # Refuse to switch networking on a physical/owned device if this emulator-only script is ever reused.
 offline_editor() (
-  [ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = "1" ] || exit 1
-  trap 'adb shell cmd connectivity airplane-mode disable >/dev/null && adb shell svc wifi enable && adb shell svc data enable' EXIT
-  adb shell cmd connectivity airplane-mode enable || exit 1
-  adb shell svc wifi disable || exit 1
-  adb shell svc data disable || exit 1
-  adb shell settings get global airplane_mode_on | tr -d '\r' | grep -qx 1 || exit 1
-  adb shell pm grant "$PKG" "$MIC_PERMISSION" || exit 1
-  if ! instrument offline_editor -e humming.editorFixture true \
-    -e class com.humming.keyboard.VoiceEditorIntegrationTest; then
-    adb logcat -d -s ActivityTaskManager:I AndroidRuntime:E > "$OUT/offline_editor_android_log.txt" || true
-    adb shell dumpsys activity activities \
-      | grep -E 'VoiceFixtureEditorActivity|[Rr]esumedActivity' > "$OUT/offline_editor_foreground.txt" || true
-    exit 1
-  fi
-  # JUnit can report OK when assumptions skipped; require both native cases to report actual success.
-  [ "$(tr -d '\r' < "$OUT/offline_editor.txt" | grep -c '^INSTRUMENTATION_STATUS_CODE: 0$')" = 2 ]
+  control() { timeout --kill-after=3s 15s adb "$@"; }
+  [ "$(control shell getprop ro.kernel.qemu | tr -d '\r')" = "1" ] || exit 1
+  trap 'control shell cmd connectivity airplane-mode disable >/dev/null && control shell svc wifi enable && control shell svc data enable' EXIT
+  control shell cmd connectivity airplane-mode enable || exit 1
+  control shell svc wifi disable || exit 1
+  control shell svc data disable || exit 1
+  control shell settings get global airplane_mode_on | tr -d '\r' | grep -qx 1 || exit 1
+  control shell pm grant "$PKG" "$MIC_PERMISSION" || exit 1
+  bash keyboard/ci/offline_editor_gate.sh "$OUT" || exit 1
 )
 offline_editor || status=1
 for case in localAudioReachesOnlyOriginalEditorExactlyOnce switchedEditorNeedsExplicitInsertAndProtectedEditorCannotRecover; do

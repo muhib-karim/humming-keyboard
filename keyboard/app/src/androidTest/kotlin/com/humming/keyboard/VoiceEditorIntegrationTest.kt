@@ -24,6 +24,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TestName
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 import org.junit.runner.RunWith
@@ -46,9 +47,13 @@ class VoiceEditorIntegrationTest {
     private val harnessEnabled = InstrumentationRegistry.getArguments().getString("humming.editorFixture") == "true"
 
     @get:Rule
+    val caseName = TestName()
+
+    @get:Rule
     val failureEvidence = object : TestWatcher() {
         override fun failed(e: Throwable, description: Description) {
             if (!harnessEnabled) return
+            phase("evidence: collecting test window")
             val directory = File(ctx.filesDir, "ci").apply { mkdirs() }
             val base = File(directory, "offline_editor_${description.methodName}")
             runCatching { device.dumpWindowHierarchy(File("${base.path}.xml")) }
@@ -61,6 +66,11 @@ class VoiceEditorIntegrationTest {
         }
     }
 
+    // Only fixed test milestones, never dictated text or an editor's contents.
+    private fun phase(label: String) {
+        android.util.Log.i("HummingEditorTest", "case=${caseName.methodName} $label")
+    }
+
     @Before
     fun prepare() {
         assumeTrue("Run from the dedicated offline editor harness", harnessEnabled)
@@ -68,6 +78,16 @@ class VoiceEditorIntegrationTest {
         assertTrue("Canonical 16kHz mono PCM fixture staged", fixture.isFile && fixture.length() > Wav.HEADER_BYTES)
         assertTrue("Fast model was set up before networking was disabled", ModelStore.ready(ctx, VoiceModels.FAST))
         assertEquals(PackageManager.PERMISSION_GRANTED, ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO))
+        phase("prepare: select debug IME")
+        val ime = "${ctx.packageName}/dev.patrickgold.florisboard.FlorisImeService"
+        device.executeShellCommand("ime enable $ime")
+        device.executeShellCommand("ime set $ime")
+        assertEquals(
+            "Fixture selected its own debug IME",
+            ime,
+            Settings.Secure.getString(ctx.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD),
+        )
+        phase("prepare: verify offline")
         assertOffline()
         Prefs.setMode(ctx, Prefs.MODE_DEVICE)
         Prefs.set(ctx, Prefs.KEY_ENGINE, Prefs.ENGINE_OFFLINE)
@@ -79,11 +99,13 @@ class VoiceEditorIntegrationTest {
         val flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         // The emulator shell starts the explicit test component and returns why a launch failed.
         // No dependency on whichever app was foreground after the previous instrumentation case.
+        phase("prepare: launch external fixture")
         launchResult = device.executeShellCommand("am start -W -f $flags -n $fixtureComponent").trim()
         assertTrue(
             "External fixture launch command: $launchResult",
             launchResult.lineSequence().any { it.trim() == "Status: ok" },
         )
+        phase("prepare: wait for external view")
         waitFor(focusButton("First"), "External fixture screen launched: $fixtureComponent")
         assertCounts("First", 0)
     }
@@ -91,8 +113,10 @@ class VoiceEditorIntegrationTest {
     @After
     fun stopFixture() {
         if (harnessEnabled && BuildConfig.DEBUG && Build.HARDWARE in setOf("ranchu", "goldfish")) {
+            phase("teardown: cancel on main")
             TestAudio.set(null)
             inst.runOnMainSync { HummingVoice.cancel() }
+            phase("teardown: complete")
         }
     }
 
@@ -177,11 +201,13 @@ class VoiceEditorIntegrationTest {
     }
 
     private fun waitForAllSamples() {
+        phase("recording: awaiting fixture samples")
         val durationMs = (fixture.length() - Wav.HEADER_BYTES) * 1_000 / (WavRecorder.SAMPLE_RATE * 2)
         SystemClock.sleep(durationMs + FINAL_MARGIN_MS)
     }
 
     private fun tap(selector: BySelector, description: String) {
+        phase("tap: $description")
         val target = device.wait(Until.findObject(selector), WAIT_MS)
         assertNotNull(description, target)
         target!!.click()
@@ -194,6 +220,7 @@ class VoiceEditorIntegrationTest {
         By.pkg(fixturePackage).desc(VoiceFixtureEditorActivity.focusAction(label))
 
     private fun assertCounts(label: String, commits: Int) {
+        phase("assert: $label commit count $commits")
         val counts = VoiceFixtureEditorActivity.countsLine(label, commits, 0, 0)
         waitFor(By.pkg(fixturePackage).text(counts), counts)
     }
