@@ -225,4 +225,18 @@ class TextCleanupTest {
             clean("push git hub changes with type script and post gres"),
         )
     }
+
+    @Test
+    fun snippetVariablesExpandDateAndTime() {
+        assertEquals(
+            "Log 2026-04-17 at 09:30",
+            TextCleanup.expandSnippets("Log {date} at {time}", date = "2026-04-17", time = "09:30"),
+        )
+        assertEquals("plain text", TextCleanup.expandSnippets("plain text", date = "2026-04-17", time = "09:30"))
+        val expanded = TextCleanup.replacePhrases("stamp today", listOf("stamp today" to "On {date}"))
+        assertTrue(
+            "Expected yyyy-MM-dd date expansion, got: $expanded",
+            Regex("""On \d{4}-\d{2}-\d{2}""").matches(expanded),
+        )
+    }
 }

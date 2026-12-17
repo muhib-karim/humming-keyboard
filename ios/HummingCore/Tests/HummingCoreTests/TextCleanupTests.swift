@@ -1,3 +1,4 @@
+import Foundation
 import XCTest
 @testable import HummingCore
 
@@ -237,5 +238,72 @@ final class TextCleanupTests: XCTestCase {
         XCTAssertEqual("Cat.", TextCleanup.appendChunk("fox", to: &transcript, replacements: pairs))
         XCTAssertEqual("Cat. Um, hello.", TextCleanup.appendChunk("um, hello", to: &transcript, fillers: false, replacements: pairs))
         XCTAssertEqual("Cat. Um, hello.", TextCleanup.appendChunk("Thank you for watching!", to: &transcript))
+    }
+
+    func testExpandSnippetsDeterministic() {
+        var cal = Calendar(identifier: .gregorian)
+        let utc = TimeZone(secondsFromGMT: 0)!
+        cal.timeZone = utc
+        let fixedDate = cal.date(from: DateComponents(year: 2026, month: 4, day: 7, hour: 9, minute: 5))!
+        XCTAssertEqual(
+            "Report 2026-04-07 at 09:05",
+            TextCleanup.expandSnippets("Report {date} at {time}", now: fixedDate, timeZone: utc)
+        )
+        XCTAssertEqual(
+            "2026-12-17 / 22:30",
+            TextCleanup.expandSnippets("{date} / {time}", dateString: "2026-12-17", timeString: "22:30")
+        )
+    }
+
+    func testExpandSnippetsNoOpAndUnknownPlaceholders() {
+        XCTAssertEqual("Plain text", TextCleanup.expandSnippets("Plain text"))
+        XCTAssertEqual(
+            "Keep {custom} on 2026-01-02",
+            TextCleanup.expandSnippets("Keep {custom} on {date}", dateString: "2026-01-02", timeString: "08:15")
+        )
+    }
+
+    func testSharedSnippetVectors() throws {
+        var dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        var vectorData: Data?
+        for _ in 0..<8 {
+            let file = dir.appendingPathComponent("core/testdata/snippet_vectors.json")
+            if FileManager.default.fileExists(atPath: file.path) {
+                vectorData = try? Data(contentsOf: file)
+                break
+            }
+            dir = dir.deletingLastPathComponent()
+        }
+        guard let data = vectorData else {
+            // Inline fallback check when core/testdata/snippet_vectors.json is absent.
+            XCTAssertEqual(
+                "Note [2026-05-01 14:09]",
+                TextCleanup.expandSnippets("Note [{date} {time}]", dateString: "2026-05-01", timeString: "14:09")
+            )
+            return
+        }
+        let raw = try JSONSerialization.jsonObject(with: data)
+        let items: [[String: Any]]
+        if let arr = raw as? [[String: Any]] {
+            items = arr
+        } else if let dict = raw as? [String: Any],
+                  let arr = (dict["vectors"] as? [[String: Any]]) ?? (dict["cases"] as? [[String: Any]]) {
+            items = arr
+        } else {
+            XCTFail("Unexpected snippet_vectors.json schema")
+            return
+        }
+        for item in items {
+            let input = (item["input"] as? String) ?? ""
+            let expect = (item["expect"] as? String) ?? (item["expected"] as? String) ?? ""
+            let dateStr = (item["date"] as? String) ?? "2026-01-01"
+            let timeStr = (item["time"] as? String) ?? "09:00"
+            let clip = item["clipboard"] as? String
+            XCTAssertEqual(
+                TextCleanup.expandSnippets(input, dateString: dateStr, timeString: timeStr, clipboard: clip),
+                expect,
+                "snippet_vectors mismatch for input=\(input)"
+            )
+        }
     }
 }

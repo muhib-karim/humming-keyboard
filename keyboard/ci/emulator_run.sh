@@ -32,21 +32,48 @@ adb install -r -g "$(ls $APKS/androidTest/debug/*.apk | head -1)" > /dev/null
 adb install -r -g "$(ls $APKS/benchmark/*.apk | head -1)" > /dev/null
 
 # Prepare a real 16 kHz mono WAV fixture inside app-private filesDir/ci (avoids Android 14 SELinux blocks on /data/local/tmp).
-if [ ! -f "$OUT/voice_fixture.wav" ]; then
-  mkdir -p "$OUT/fixture_tmp"
-  curl -sSL --retry 3 --retry-delay 5 "$FIXTURE_URL" \
-    | tar xjf - -C "$OUT/fixture_tmp" --wildcards '*/test_wavs/*' || true
-  WAV=$(find "$OUT/fixture_tmp" -name '*.wav' | sort | head -1 || true)
-  if [ -n "$WAV" ] && [ -f "$WAV" ]; then
-    cp "$WAV" "$OUT/voice_fixture.wav"
-  fi
-  rm -rf "$OUT/fixture_tmp"
+valid_wav() {
+  local wav=$1
+  [ -s "$wav" ] || return 1
+  local size
+  size=$(wc -c < "$wav" | tr -d '[:space:]')
+  [ "$size" -gt 44 ] || return 1
+  local magic
+  magic=$(dd if="$wav" bs=4 count=1 2>/dev/null || true)
+  [ "$magic" = "RIFF" ]
+}
+
+if ! valid_wav "$OUT/voice_fixture.wav"; then
+  rm -f "$OUT/voice_fixture.wav"
+  for attempt in 1 2 3; do
+    echo "voice_fixture: fetching archive (attempt $attempt/3)"
+    rm -rf "$OUT/fixture_tmp"
+    mkdir -p "$OUT/fixture_tmp"
+    if curl -fsSL --retry 3 --retry-delay 5 --connect-timeout 20 --max-time 180 \
+      -o "$OUT/fixture_tmp/model.tar.bz2" "$FIXTURE_URL" \
+      && tar xjf "$OUT/fixture_tmp/model.tar.bz2" -C "$OUT/fixture_tmp" --wildcards '*/test_wavs/*'; then
+      WAV=$(find "$OUT/fixture_tmp" -name '*.wav' | sort | head -1 || true)
+      if [ -n "$WAV" ] && valid_wav "$WAV"; then
+        cp "$WAV" "$OUT/voice_fixture.wav"
+        rm -rf "$OUT/fixture_tmp"
+        break
+      fi
+      echo "voice_fixture: extracted WAV missing or invalid on attempt $attempt" >&2
+    else
+      echo "voice_fixture: download/extract failed on attempt $attempt" >&2
+    fi
+    rm -rf "$OUT/fixture_tmp"
+    [ "$attempt" -lt 3 ] && sleep 5
+  done
 fi
-if [ -f "$OUT/voice_fixture.wav" ]; then
-  adb push "$OUT/voice_fixture.wav" /data/local/tmp/humming/voice_fixture.wav > /dev/null
-  adb shell "cat /data/local/tmp/humming/voice_fixture.wav | run-as $PKG sh -c 'mkdir -p files/ci && cat > files/ci/voice_fixture.wav'"
-  [ "$(adb shell "run-as $PKG test -s files/ci/voice_fixture.wav && echo ok" | tr -d '\r')" = ok ] || { echo "failed to stage voice_fixture.wav"; exit 1; }
+if ! valid_wav "$OUT/voice_fixture.wav"; then
+  echo "failed to fetch or validate voice_fixture.wav from $FIXTURE_URL" >&2
+  exit 1
 fi
+echo "voice_fixture: validated $(wc -c < "$OUT/voice_fixture.wav" | tr -d '[:space:]') bytes"
+adb push "$OUT/voice_fixture.wav" /data/local/tmp/humming/voice_fixture.wav > /dev/null
+adb shell "cat /data/local/tmp/humming/voice_fixture.wav | run-as $PKG sh -c 'mkdir -p files/ci && cat > files/ci/voice_fixture.wav'"
+[ "$(adb shell "run-as $PKG test -s files/ci/voice_fixture.wav && echo ok" | tr -d '\r')" = ok ] || { echo "failed to stage voice_fixture.wav"; exit 1; }
 
 instrument() { # name, am instrument arguments...
   local name=$1; shift

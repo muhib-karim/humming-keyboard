@@ -2,6 +2,17 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { describeCapture } from "./overlay-model";
 import { makeLevelMeter } from "./level-meter";
+import { banglaTransliterateJs } from "./humming-core-bridge";
+import { initTheme } from "./theme";
+import {
+  catchupDigestFallback,
+  filterSegmentsBySpeaker,
+  isGenericMeetingTitle,
+  suggestMeetingTitle,
+  type SpeakerFilter,
+} from "./meeting-helpers";
+
+initTheme();
 
 type Dict = { spoken: string; written: string; apps?: string[] };
 type ToneRule = { apps: string[]; tone: string; instructions: string };
@@ -20,6 +31,7 @@ type Settings = {
   llm_provider: string; llm_endpoint: string; llm_model: string; llm_api_key: string; llm_polish_dictation: boolean;
   local_api_enabled: boolean; local_api_port: number; local_api_token: string;
   dev_vocab_pack: boolean; vocab_fuzzy_threshold: number; noise_suppression: boolean; model_unload_mins: number; audio_feedback: boolean;
+  auto_app_profiles?: boolean;
   schema: number; // settings file format; kept as received so one-time migrations do not run again
 };
 type UpdateStatus = { state: string; current: string; latest: string | null; notes: string | null; message: string; done: number; total: number; last_checked: number; can_install: boolean };
@@ -35,6 +47,8 @@ let history: Entry[] = [];
 let meetings: Meeting[] = [];
 let selectedMeetingId: number | null = null;
 let recordingMeetingId: number | null = null;
+let speakerFilter: SpeakerFilter = "all";
+let liveCatchup: { meetingId: number; text: string } | null = null;
 let downloading: string | null = null;
 let downloadError = "";
 let lastPackError = "";
@@ -76,12 +90,12 @@ async function loadStats() {
 
 // ---------------- navigation ----------------
 function show(tab: string) {
-  document.querySelectorAll<HTMLButtonElement>("nav.side button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+  document.querySelectorAll<HTMLButtonElement>("nav.side button[data-tab]").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
   document.querySelectorAll<HTMLElement>(".tab").forEach((s) => s.classList.toggle("active", s.id === `tab-${tab}`));
   if (tab === "history") loadHistory();
   if (tab === "meetings") loadMeetings();
 }
-document.querySelectorAll<HTMLButtonElement>("nav.side button").forEach((b) => b.addEventListener("click", () => show(b.dataset.tab!)));
+document.querySelectorAll<HTMLButtonElement>("nav.side button[data-tab]").forEach((b) => b.addEventListener("click", () => show(b.dataset.tab!)));
 
 // ---------------- status ----------------
 const tryMeter = makeLevelMeter($("#try-meter"));
@@ -353,6 +367,44 @@ $("#clean-btn").addEventListener("click", async () => {
   $("#clean-out").textContent = await invoke<string>("preview_cleanup", { text: $<HTMLTextAreaElement>("#clean-in").value });
 });
 
+// ---------------- offline Avro Bangla phonetic utility ----------------
+let banglaReqSeq = 0;
+const banglaIn = $<HTMLInputElement>("#bangla-in");
+const banglaOut = $<HTMLOutputElement>("#bangla-out");
+const banglaBadge = $("#bangla-engine-badge");
+const banglaCopyBtn = $<HTMLButtonElement>("#bangla-copy");
+
+async function updateBanglaPreview() {
+  const raw = banglaIn.value;
+  const seq = ++banglaReqSeq;
+  if (!raw) {
+    banglaOut.textContent = "";
+    banglaBadge.textContent = "offline";
+    return;
+  }
+  const instant = banglaTransliterateJs(raw);
+  banglaOut.textContent = instant;
+  banglaBadge.textContent = "offline · bridge";
+  try {
+    const nativeOut = await invoke<string>("transliterate_bangla", { text: raw });
+    if (seq !== banglaReqSeq) return;
+    if (typeof nativeOut === "string" && nativeOut.length > 0) {
+      banglaOut.textContent = nativeOut;
+      banglaBadge.textContent = "offline · native";
+    }
+  } catch {
+    // Bridge fallback already rendered synchronously.
+  }
+}
+banglaIn.addEventListener("input", () => void updateBanglaPreview());
+banglaCopyBtn.addEventListener("click", async () => {
+  const text = banglaOut.textContent?.trim() || "";
+  if (!text) return;
+  await invoke("copy_text", { text }).catch(() => navigator.clipboard?.writeText(text));
+  banglaCopyBtn.textContent = "Copied";
+  window.setTimeout(() => (banglaCopyBtn.textContent = "Copy Bangla"), 1400);
+});
+
 // ---------------- CSV dictionary import/export & per-app tone rules ----------------
 function renderTones() {
   const rules = settings.tone_rules ?? [];
@@ -457,25 +509,56 @@ function renderMeetings() {
   const notesEl = $<HTMLTextAreaElement>("#mtg-notes");
   const txEl = $("#mtg-transcript");
   const sumEl = $("#mtg-summary");
+  const autoTitleBtn = $<HTMLButtonElement>("#mtg-autotitle");
+  const catchupPanel = $("#mtg-catchup-panel");
+  const catchupOut = $("#mtg-catchup-out");
   if (!cur) {
     notesEl.value = "";
     notesEl.disabled = true;
+    autoTitleBtn.hidden = true;
+    catchupPanel.hidden = true;
+    catchupOut.textContent = "";
     txEl.innerHTML = `<div class="muted small">Start a meeting to record and transcribe locally. Choose your mic and optional system audio loopback (WASAPI on Windows; monitor/BlackHole on Linux/Mac) above.</div>`;
     $("#mtg-seg-count").textContent = "0 segments";
     sumEl.textContent = "";
     return;
   }
   notesEl.disabled = false;
+  autoTitleBtn.hidden = !isGenericMeetingTitle(cur.title);
   if (document.activeElement !== notesEl) notesEl.value = cur.notes;
   $<HTMLSelectElement>("#mtg-template").value = cur.template || "summary";
-  $("#mtg-seg-count").textContent = `${cur.segments.length} segment${cur.segments.length === 1 ? "" : "s"}`;
-  txEl.innerHTML = cur.segments.map((s) => {
+  const visibleSegs = filterSegmentsBySpeaker(cur.segments, speakerFilter);
+  $("#mtg-seg-count").textContent = speakerFilter === "all"
+    ? `${cur.segments.length} segment${cur.segments.length === 1 ? "" : "s"}`
+    : `${visibleSegs.length} of ${cur.segments.length} segment${cur.segments.length === 1 ? "" : "s"}`;
+  const emptyTxMsg = cur.segments.length === 0
+    ? "Listening… transcript chunks land here automatically every 12 seconds."
+    : `No ${speakerFilter === "you" ? "[You]" : "[Remote]"} segments in this meeting yet.`;
+  txEl.innerHTML = visibleSegs.map((s) => {
     const spk = s.speaker?.trim();
     const badge = spk ? `<span class="spk ${spk.toLowerCase() === "you" ? "you" : "remote"}">${esc(spk)}</span>` : "";
     return `<div class="mtg-seg"><span class="ts">[${fmtElapsed(s.elapsed_s)}]</span>${badge}${esc(s.text)}</div>`;
-  }).join("") || `<div class="muted small">Listening… transcript chunks land here automatically every 12 seconds.</div>`;
+  }).join("") || `<div class="muted small">${emptyTxMsg}</div>`;
+  if (liveCatchup && liveCatchup.meetingId === cur.id) {
+    catchupPanel.hidden = false;
+    catchupOut.textContent = liveCatchup.text;
+  } else {
+    catchupPanel.hidden = true;
+    catchupOut.textContent = "";
+  }
   sumEl.textContent = cur.summary || "Click Synthesize to merge your notes and transcript into structured Markdown (uses local Ollama / BYOK AI if configured, or deterministic offline digest).";
 }
+document.querySelectorAll<HTMLButtonElement>("[data-speaker-filter]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    speakerFilter = (btn.dataset.speakerFilter as SpeakerFilter) || "all";
+    document.querySelectorAll<HTMLButtonElement>("[data-speaker-filter]").forEach((b) => {
+      const active = b === btn;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+    renderMeetings();
+  });
+});
 let notesTimer: number | null = null;
 $<HTMLTextAreaElement>("#mtg-notes").addEventListener("input", () => {
   if (selectedMeetingId == null) return;
@@ -522,6 +605,56 @@ $("#mtg-synth").addEventListener("click", async () => {
   } catch (e) { alert(String(e)); }
   finally { btn.disabled = false; btn.textContent = "Synthesize"; }
 });
+$("#mtg-catchup").addEventListener("click", async () => {
+  if (selectedMeetingId == null) return;
+  const cur = meetings.find((m) => m.id === selectedMeetingId);
+  if (!cur) return;
+  const btn = $<HTMLButtonElement>("#mtg-catchup");
+  btn.disabled = true; btn.textContent = "Catching up…";
+  try {
+    const digest = await invoke<string>("catchup_meeting", { id: cur.id, windowMinutes: 10 }).catch(() => "");
+    const text = digest && digest.trim() ? digest : catchupDigestFallback(cur, 10);
+    liveCatchup = { meetingId: cur.id, text };
+    renderMeetings();
+  } finally {
+    btn.disabled = false; btn.textContent = "Catch Me Up (last 10m)";
+  }
+});
+$("#mtg-catchup-copy").addEventListener("click", async () => {
+  const text = $("#mtg-catchup-out").textContent?.trim() || "";
+  if (!text) return;
+  await invoke("copy_text", { text }).catch(() => navigator.clipboard?.writeText(text));
+  const btn = $<HTMLButtonElement>("#mtg-catchup-copy");
+  btn.textContent = "Copied";
+  window.setTimeout(() => (btn.textContent = "Copy"), 1400);
+});
+$("#mtg-catchup-close").addEventListener("click", () => {
+  liveCatchup = null;
+  renderMeetings();
+});
+$("#mtg-autotitle").addEventListener("click", async () => {
+  if (selectedMeetingId == null) return;
+  const cur = meetings.find((m) => m.id === selectedMeetingId);
+  if (!cur) return;
+  const btn = $<HTMLButtonElement>("#mtg-autotitle");
+  btn.disabled = true;
+  try {
+    const remoteTitle = await invoke<string>("suggest_meeting_title", { id: cur.id }).catch(() => "");
+    const candidate = remoteTitle && remoteTitle.trim() ? remoteTitle.trim() : suggestMeetingTitle(cur);
+    if (!candidate || isGenericMeetingTitle(candidate)) {
+      $("#mtg-save-state").textContent = "Add notes or transcript first";
+      return;
+    }
+    const updated = await invoke<Meeting | null>("update_meeting_notes", { id: cur.id, title: candidate, notes: cur.notes });
+    if (updated) {
+      meetings = meetings.map((m) => (m.id === updated.id ? updated : m));
+      $("#mtg-save-state").textContent = "Title updated";
+      renderMeetings();
+    }
+  } finally {
+    btn.disabled = false;
+  }
+});
 $("#mtg-export").addEventListener("click", async () => {
   if (selectedMeetingId == null) return;
   const md = await invoke<string>("export_meeting_markdown", { id: selectedMeetingId });
@@ -536,6 +669,15 @@ $("#mtg-download").addEventListener("click", async () => {
   const md = await invoke<string>("export_meeting_markdown", { id: selectedMeetingId });
   const slug = (cur?.title || "meeting").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "meeting";
   downloadText(`${slug}.md`, md, "text/markdown;charset=utf-8");
+});
+$("#mtg-download-json").addEventListener("click", async () => {
+  if (selectedMeetingId == null) return;
+  const cur = meetings.find((m) => m.id === selectedMeetingId);
+  if (!cur) return;
+  const remoteJson = await invoke<string>("export_meeting_json", { id: selectedMeetingId }).catch(() => "");
+  const json = remoteJson && remoteJson.trim() ? remoteJson : JSON.stringify(cur, null, 2);
+  const slug = (cur.title || "meeting").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "meeting";
+  downloadText(`${slug}.json`, json, "application/json;charset=utf-8");
 });
 $("#mtg-del").addEventListener("click", async () => {
   if (selectedMeetingId == null || !confirm("Delete this meeting?")) return;

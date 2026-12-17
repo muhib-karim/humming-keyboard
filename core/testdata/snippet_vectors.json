@@ -1,0 +1,86 @@
+[
+  {
+    "input": "Today is {date}.",
+    "date": "2026-12-17",
+    "time": "22:30",
+    "clipboard": null,
+    "expected": "Today is 2026-12-17."
+  },
+  {
+    "input": "Meeting started at {time} on {date}.",
+    "date": "2026-12-17",
+    "time": "09:05",
+    "clipboard": null,
+    "expected": "Meeting started at 09:05 on 2026-12-17."
+  },
+  {
+    "input": "See {clipboard}.",
+    "date": "2026-12-17",
+    "time": "09:05",
+    "clipboard": "https://example.com/pr/42",
+    "expected": "See https://example.com/pr/42."
+  },
+  {
+    "input": "Keep literal {clipboard} when unset.",
+    "date": "2026-12-17",
+    "time": "09:05",
+    "clipboard": null,
+    "expected": "Keep literal {clipboard} when unset."
+  },
+  {
+    "input": "Empty [{clipboard}] clears.",
+    "date": "2026-12-17",
+    "time": "09:05",
+    "clipboard": "",
+    "expected": "Empty [] clears."
+  },
+  {
+    "input": "{DATE} {Time} {Clipboard}",
+    "date": "2026-01-02",
+    "time": "14:15",
+    "clipboard": "notes",
+    "expected": "2026-01-02 14:15 notes"
+  },
+  {
+    "input": "Paste: {clipboard} at {time}",
+    "date": "2026-12-17",
+    "time": "18:00",
+    "clipboard": "{date} {time}",
+    "expected": "Paste: {date} {time} at 18:00"
+  },
+  {
+    "input": "{date} -> {date} ({unknown})",
+    "date": "2026-12-17",
+    "time": "18:00",
+    "clipboard": "ignored",
+    "expected": "2026-12-17 -> 2026-12-17 ({unknown})"
+  },
+  {
+    "input": "unclosed {date and valid {time}",
+    "date": "2026-12-17",
+    "time": "18:00",
+    "clipboard": null,
+    "expected": "unclosed {date and valid 18:00"
+  },
+  {
+    "input": "বাংলা {date} 🚀 {time}",
+    "date": "2026-12-17",
+    "time": "23:59",
+    "clipboard": null,
+    "expected": "বাংলা 2026-12-17 🚀 23:59"
+  },
+  {
+    "input": "plain text without braces",
+    "date": "2026-12-17",
+    "time": "23:59",
+    "clipboard": "x",
+    "expected": "plain text without braces"
+  },
+  {
+    "input": "",
+    "date": "2026-12-17",
+    "time": "23:59",
+    "clipboard": "x",
+    "expected": ""
+  }
+]

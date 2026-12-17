@@ -6,12 +6,11 @@ import UIKit
 struct DictateView: View {
     @EnvironmentObject var dictation: Dictation
     @EnvironmentObject var settings: AppSettings
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
     @State private var copiedText: String?
 
     private var palette: DictatePalette {
-        DictatePalette(dark: colorScheme == .dark, highContrast: contrast == .increased)
+        DictatePalette(highContrast: contrast == .increased)
     }
 
     var body: some View {
@@ -50,17 +49,25 @@ struct DictateView: View {
     private var recordingStatus: some View {
         VStack(alignment: .leading, spacing: 8) {
             modeLabels
-            Text(stateTitle)
-                .font(.title2.weight(.semibold))
-                .foregroundColor(dictation.phase == .listening ? palette.accent : palette.ink)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("dictation-status")
+            HStack(spacing: 8) {
+                if dictation.phase == .listening {
+                    Circle()
+                        .fill(Brand.rec)
+                        .frame(width: 8, height: 8)
+                        .accessibilityHidden(true)
+                }
+                Text(stateTitle)
+                    .font(.system(.title2, design: .serif).weight(.semibold))
+                    .foregroundColor(dictation.phase == .listening ? Brand.accentText : palette.ink)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("dictation-status")
+            }
             Text(stateDetail)
                 .font(.subheadline)
                 .foregroundColor(palette.muted)
                 .fixedSize(horizontal: false, vertical: true)
             if dictation.phase == .listening {
-                MeasuredInputLevel(tint: palette.accent, track: palette.line,
+                MeasuredInputLevel(tint: Brand.accent, track: palette.line,
                                    takeLevel: dictation.takeMicrophoneLevel)
             }
         }
@@ -86,12 +93,16 @@ struct DictateView: View {
     }
 
     private var offlineLabel: some View {
-        Label("\(Dictation.languageName) · On-device", systemImage: "lock")
-            .font(.footnote.weight(.medium))
-            .foregroundColor(palette.muted)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(Dictation.languageName), on-device")
-            .accessibilityIdentifier("dictation-language")
+        HStack(spacing: 5) {
+            Image(systemName: "lock")
+                .foregroundColor(Brand.ok)
+            Text("\(Dictation.languageName) · On-device")
+                .foregroundColor(palette.muted)
+        }
+        .font(.footnote.weight(.medium))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(Dictation.languageName), on-device")
+        .accessibilityIdentifier("dictation-language")
     }
 
     private var accuracyLabel: some View {
@@ -121,7 +132,7 @@ struct DictateView: View {
     private var transcriptSurface: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Transcript")
-                .font(.headline)
+                .font(.system(.headline, design: .serif).weight(.semibold))
                 .foregroundColor(palette.ink)
                 .accessibilityAddTraits(.isHeader)
             transcript
@@ -169,7 +180,7 @@ struct DictateView: View {
                 .frame(minHeight: 44)
         }
         .buttonStyle(.borderless)
-        .tint(palette.accent)
+        .tint(Brand.accentText)
         .accessibilityHint("Copies the transcript so you can paste it into another app.")
         .disabled(dictation.committed.isEmpty || dictation.phase == .finishing)
     }
@@ -239,7 +250,7 @@ struct DictateView: View {
     }
 }
 
-/// Shared Humming visual tones. Semantic foreground and accent-fill pairs retain contrast in each appearance.
+/// Shared Atelier Ink & Alabaster tokens with increased-contrast adjustments.
 private struct DictatePalette {
     let canvas: Color
     let surface: Color
@@ -249,20 +260,14 @@ private struct DictatePalette {
     let accent: Color
     let onAccent: Color
 
-    init(dark: Bool, highContrast: Bool) {
-        canvas = Self.color(dark ? 0x171519 : 0xF6F3EE)
-        surface = Self.color(dark ? 0x211F23 : 0xFFFCF8)
-        ink = Self.color(dark ? 0xF5F0E9 : 0x191719)
-        muted = highContrast ? ink : Self.color(dark ? 0xBDB2AE : 0x61585A)
-        line = highContrast ? ink.opacity(0.48) : Self.color(dark ? 0x3B343A : 0xDDD5CE)
-        accent = Self.color(dark ? 0xE8A3B3 : 0x963D56)
-        onAccent = Self.color(dark ? 0x211F23 : 0xFFFCF8)
-    }
-
-    private static func color(_ hex: UInt32) -> Color {
-        Color(red: Double((hex >> 16) & 0xFF) / 255,
-              green: Double((hex >> 8) & 0xFF) / 255,
-              blue: Double(hex & 0xFF) / 255)
+    init(highContrast: Bool) {
+        canvas = Brand.paper
+        surface = Brand.surface
+        ink = Brand.ink
+        muted = highContrast ? Brand.ink : Brand.muted
+        line = highContrast ? Brand.ink.opacity(0.48) : Brand.line
+        accent = Brand.accentStrong
+        onAccent = .white
     }
 }
 

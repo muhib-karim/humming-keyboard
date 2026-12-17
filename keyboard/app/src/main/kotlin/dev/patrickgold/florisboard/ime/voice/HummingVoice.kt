@@ -873,7 +873,8 @@ private fun decodeCapture(
  * UI
  * -------------------------------------------------------------------------------------------------------------- */
 
-/** Humming palette. The accent gradient is the brand; surfaces follow the keyboard theme's day/night. */
+/** Atelier Ink & Alabaster palette; surfaces follow the keyboard theme's day/night. */
+@Suppress("MagicNumber")
 data class HummingPalette(
     val background: Color,
     val surface: Color,
@@ -883,7 +884,7 @@ data class HummingPalette(
     val accentEnd: Color,
     val onAccent: Color,
     val rec: Color,
-    val ok: Color = Color(0xFF1E9E5A),
+    val ok: Color = Color(0xFF15693F),
     /** Accent for small text and icons on accent-tinted surfaces: meets 4.5:1 there (docs/BRAND.md tokens). */
     val accentText: Color = accentStart,
 ) {
@@ -891,15 +892,14 @@ data class HummingPalette(
 
     companion object {
         val Light = HummingPalette(
-            background = Color(0xFFEEF0F5), surface = Color(0xFFFFFFFF), onBackground = Color(0xFF11131A),
-            // 1.7 contrast pass: secondary and ok darkened so 12-13sp pill text meets 4.5:1 on its tinted pill.
-            secondary = Color(0xFF545A6A), accentStart = Color(0xFFE5486B), accentEnd = Color(0xFFCA349C),
-            onAccent = Color.White, rec = Color(0xFFFF3B5C), ok = Color(0xFF136B3D), accentText = Color(0xFFB03050),
+            background = Color(0xFFF2EFEA), surface = Color(0xFFFFFFFF), onBackground = Color(0xFF181715),
+            secondary = Color(0xFF5C5750), accentStart = Color(0xFFC83E67), accentEnd = Color(0xFF9E295E),
+            onAccent = Color.White, rec = Color(0xFFC42344), ok = Color(0xFF15693F), accentText = Color(0xFF9A2B4B),
         )
         val Dark = HummingPalette(
-            background = Color(0xFF121418), surface = Color(0xFF24272E), onBackground = Color(0xFFF3F4F8),
-            secondary = Color(0xFF9BA1AF), accentStart = Color(0xFFF0607F), accentEnd = Color(0xFFD9479F),
-            onAccent = Color.White, rec = Color(0xFFFF4D6A), ok = Color(0xFF3DD68C),
+            background = Color(0xFF0E0D0F), surface = Color(0xFF161518), onBackground = Color(0xFFF4F1EC),
+            secondary = Color(0xFFB5AFA7), accentStart = Color(0xFFE56B8A), accentEnd = Color(0xFFC23E61),
+            onAccent = Color.White, rec = Color(0xFFFF5270), ok = Color(0xFF56D496), accentText = Color(0xFFEE7D99),
         )
     }
 }

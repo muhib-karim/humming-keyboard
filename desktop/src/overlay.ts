@@ -2,7 +2,10 @@ import { listen } from "@tauri-apps/api/event";
 import { describeCapture, draftTail, formatElapsed } from "./overlay-model";
 import { makeLevelMeter } from "./level-meter";
 import { CaptureEventGate, recordingClock } from "./capture-events";
+import { initTheme } from "./theme";
 import type { CaptureState, Mode, OverlayStatus } from "./overlay-model";
+
+initTheme();
 
 const strip = document.querySelector<HTMLElement>(".bar")!;
 const meter = makeLevelMeter(document.getElementById("meter")!, onInput);

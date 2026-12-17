@@ -36,12 +36,19 @@ struct KeyboardView: View {
                 special(numbers ? "ABC" : "123", width: 52) { numbers.toggle() }
                 if showGlobe { special("\u{1F310}", width: 44, action: onNextKeyboard) }
                 key("space", wide: true) { onInsert(" ") }
-                special("return", width: 80) { onInsert("\n") }
+                special("return", width: 80, accented: true) { onInsert("\n") }
             }
         }
         .padding(.horizontal, 4)
         .padding(.vertical, 6)
-        .background(Color(.systemGray5))
+        .background(Brand.surfaceSecondary)
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(Brand.line)
+                .frame(height: 1)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
     }
 
     private var strip: some View {
@@ -60,12 +67,17 @@ struct KeyboardView: View {
                 .accessibilityLabel("Insert your latest dictation")
             } else {
                 Label("Dictate in the Humming app, then tap here to insert", systemImage: "mic")
-                    .font(.footnote).foregroundColor(.secondary).lineLimit(1)
+                    .font(.footnote)
+                    .foregroundColor(Brand.muted)
+                    .lineLimit(1)
             }
             Spacer(minLength: 0)
             if canPaste {
-                Button(action: onPaste) { Image(systemName: "doc.on.clipboard") }
-                    .accessibilityLabel("Paste")
+                Button(action: onPaste) {
+                    Image(systemName: "doc.on.clipboard")
+                        .foregroundColor(Brand.accentText)
+                }
+                .accessibilityLabel("Paste")
             }
         }
         .frame(height: 32)
@@ -88,22 +100,35 @@ struct KeyboardView: View {
         Button(action: action) {
             Text(label)
                 .font(.system(size: wide ? 16 : 22))
-                .foregroundColor(.primary)
+                .foregroundColor(Brand.ink)
                 .frame(maxWidth: .infinity, minHeight: 42)
-                .background(RoundedRectangle(cornerRadius: 6).fill(Color(.systemBackground)))
-                .shadow(color: .black.opacity(0.25), radius: 0, x: 0, y: 1)
+                .background {
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .fill(Brand.surface)
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .strokeBorder(Brand.lineStrong, lineWidth: 1)
+                        }
+                }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
     }
 
-    private func special(_ label: String, width: CGFloat, action: @escaping () -> Void) -> some View {
+    private func special(_ label: String, width: CGFloat, accented: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(label)
-                .font(.system(size: 16))
-                .foregroundColor(.primary)
+                .font(.system(size: 16, weight: accented ? .semibold : .regular))
+                .foregroundColor(accented ? .white : Brand.ink)
                 .frame(width: width, height: 42)
-                .background(RoundedRectangle(cornerRadius: 6).fill(Color(.systemGray3)))
+                .background {
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .fill(accented ? Brand.accentStrong : Brand.line)
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .strokeBorder(accented ? Brand.accentStrong : Brand.lineStrong, lineWidth: 1)
+                        }
+                }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)

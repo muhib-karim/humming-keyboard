@@ -8,7 +8,6 @@ import platform
 import resource
 import socket
 import statistics
-import sys
 import time
 import unicodedata
 

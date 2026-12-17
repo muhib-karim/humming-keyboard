@@ -275,7 +275,9 @@ final class Dictation: ObservableObject {
         let vocab = TextCleanup.vocabulary(settings?.customWords ?? [])
         committed = TextCleanup.appendChunk(raw, to: &transcript, clean: settings?.cleanMode ?? true,
                                             dictionary: vocab.terms, strict: settings?.accuracyMode ?? false,
-                                            fillers: settings?.removeFillers ?? true, replacements: vocab.replacements)
+                                            fillers: settings?.removeFillers ?? true, replacements: vocab.replacements,
+                                            devVocab: settings?.cleanMode ?? true,
+                                            locale: Self.speechLocale.identifier)
         SharedStore.latestDictation = committed
         session.append(raw)
         SharedStore.latestUtterance = session.utterance

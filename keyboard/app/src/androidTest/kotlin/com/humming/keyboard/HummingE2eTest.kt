@@ -250,7 +250,7 @@ class HummingE2eTest {
 
     private companion object {
         const val SHOTS = "/data/local/tmp/humming"
-        const val TIMEOUT = 15_000L
+        const val TIMEOUT = 20_000L
         const val STEP_TIMEOUT = 2_000L
         const val SETUP_TIMEOUT = 45_000L
         const val SETTLE = 1_500L

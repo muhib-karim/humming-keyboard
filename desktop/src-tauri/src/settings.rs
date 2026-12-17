@@ -1,6 +1,7 @@
 //! User settings, stored as JSON in the app config dir.
 
 use humming_core::DictionaryEntry;
+pub use humming_core::text_cleanup::{detect_app_profile, AppProfile};
 use serde::{Deserialize, Serialize};
 
 /// One personal-dictionary entry. `apps` (1.5) limits it to the apps named there, matched case-insensitively
@@ -132,6 +133,8 @@ pub struct Settings {
     pub model_unload_mins: u32,
     /// Play soft non-intrusive acoustic cues when recording starts/stops.
     pub audio_feedback: bool,
+    /// Deterministic offline per-app formatting profile (Code, Terminal, Chat, Formal).
+    pub auto_app_profiles: bool,
     /// Settings file format. Files written before 1.6.3 have none (0); the one-time migrations in `sanitized` run only
     /// for those, so a value the user picks later (for example a 300 s cap) is kept.
     #[serde(default)]
@@ -186,6 +189,7 @@ impl Default for Settings {
             noise_suppression: false,
             model_unload_mins: 15,
             audio_feedback: false,
+            auto_app_profiles: false,
             schema: SCHEMA,
         }
     }
@@ -268,6 +272,26 @@ impl Settings {
             self.model_unload_mins = self.model_unload_mins.clamp(1, 1440);
         }
         self
+    }
+
+    /// Resolves the deterministic offline formatting profile for `app`, honoring explicit `tone_rules`
+    /// first and falling back to `detect_app_profile(app)`.
+    pub fn resolve_app_profile(&self, app: Option<&str>) -> AppProfile {
+        let rule = self
+            .tone_rules
+            .iter()
+            .find(|r| !r.apps.is_empty() && r.applies_to(app))
+            .or_else(|| self.tone_rules.iter().find(|r| r.apps.is_empty()));
+        if let Some(r) = rule {
+            match r.tone.trim().to_lowercase().as_str() {
+                "code" => return AppProfile::Code,
+                "terminal" => return AppProfile::Terminal,
+                "casual" | "chat" => return AppProfile::Chat,
+                "formal" | "email" => return AppProfile::Formal,
+                _ => {}
+            }
+        }
+        detect_app_profile(app)
     }
 }
 
@@ -401,5 +425,21 @@ mod tests {
         assert!(!s.whisper_mode);
         assert!(s.live_preview);
         assert!(s.meeting_system_device.is_empty());
+        assert!(!s.auto_app_profiles);
+    }
+
+    #[test]
+    fn resolve_app_profile_honors_tone_rules_and_defaults() {
+        let mut s = Settings::default();
+        assert_eq!(s.resolve_app_profile(Some("VS Code")), AppProfile::Code);
+        assert_eq!(s.resolve_app_profile(Some("Terminal")), AppProfile::Terminal);
+        assert_eq!(s.resolve_app_profile(Some("Slack")), AppProfile::Chat);
+        assert_eq!(s.resolve_app_profile(Some("Outlook")), AppProfile::Formal);
+        s.tone_rules.push(ToneRule {
+            apps: vec!["Slack".into()],
+            tone: "formal".into(),
+            instructions: String::new(),
+        });
+        assert_eq!(s.resolve_app_profile(Some("Slack")), AppProfile::Formal);
     }
 }

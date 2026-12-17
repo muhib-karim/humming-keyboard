@@ -59,9 +59,46 @@ pub fn tools_schema() -> Value {
                 "type": "object",
                 "properties": {
                     "text": { "type": "string" },
-                    "app": { "type": "string" }
+                    "app": { "type": "string" },
+                    "clipboard": { "type": "string" }
                 },
                 "required": ["text"]
+            }
+        },
+        {
+            "name": "humming_transliterate_bangla",
+            "description": "Transliterate romanized Avro phonetic text into Bangla Unicode script.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "text": { "type": "string" }
+                },
+                "required": ["text"]
+            }
+        },
+        {
+            "name": "humming_autocorrect",
+            "description": "Suggest fuzzy Damerau-Levenshtein spelling corrections from Humming's developer and personal dictionary.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "word": { "type": "string" },
+                    "max_dist": { "type": "integer", "minimum": 1, "maximum": 3 },
+                    "limit": { "type": "integer", "minimum": 1, "maximum": 20 }
+                },
+                "required": ["word"]
+            }
+        },
+        {
+            "name": "humming_catchup_meeting",
+            "description": "Generate an offline catch-up digest over the most recent minutes of a meeting (decisions, open questions, action items, speaker breakdown).",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "id": { "type": "integer" },
+                    "window_minutes": { "type": "integer", "minimum": 0, "maximum": 240 }
+                },
+                "required": ["id"]
             }
         }
     ])
@@ -150,7 +187,21 @@ mod tests {
 
         let (st_l, list) = dispatch(br#"{"jsonrpc":"2.0","id":3,"method":"tools/list"}"#, |_, _| unreachable!());
         assert_eq!(st_l, 200);
-        assert_eq!(list["result"]["tools"].as_array().unwrap().len(), 5);
+        let tools = list["result"]["tools"].as_array().unwrap();
+        assert_eq!(tools.len(), 8);
+        let names: Vec<&str> = tools.iter().filter_map(|t| t["name"].as_str()).collect();
+        for expected in [
+            "humming_list_meetings",
+            "humming_get_meeting",
+            "humming_search_meetings",
+            "humming_list_history",
+            "humming_cleanup_text",
+            "humming_transliterate_bangla",
+            "humming_autocorrect",
+            "humming_catchup_meeting",
+        ] {
+            assert!(names.contains(&expected), "missing MCP tool {expected}");
+        }
 
         let (st_c, call) = dispatch(
             br#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"humming_search_meetings","arguments":{"query":"Android"}}}"#,

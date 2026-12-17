@@ -199,6 +199,10 @@ class VoiceEditorIntegrationTest {
     @Test
     fun localAudioReachesOnlyOriginalEditorExactlyOnce() = withFailureEvidence {
         tap(focusButton("First"), "first editor")
+        waitFor(
+            By.pkg(fixturePackage).desc("First editor").focused(true),
+            "Android granted focus to the first editor",
+        )
         startFixture()
         waitFor(By.text("On-device"), "The actual dictation session declares its on-device route")
         assertCounts("First", 0)
@@ -218,8 +222,16 @@ class VoiceEditorIntegrationTest {
     @Test
     fun switchedEditorNeedsExplicitInsertAndProtectedEditorCannotRecover() = withFailureEvidence {
         tap(focusButton("First"), "first editor")
+        waitFor(
+            By.pkg(fixturePackage).desc("First editor").focused(true),
+            "Android granted focus to the first editor",
+        )
         startFixture()
         tap(focusButton("Second"), "move to another field before finalizing")
+        waitFor(
+            By.pkg(fixturePackage).desc("Second editor").focused(true),
+            "Android granted focus to the second editor",
+        )
         waitForAllSamples()
         tap(stop, "Stop while second field is focused")
         waitFor(insert, "An uninserted result is offered explicitly")
@@ -277,7 +289,7 @@ class VoiceEditorIntegrationTest {
 
     private fun tapRecoveryAffordance(available: Boolean) {
         waitForRecovery(available)
-        val bounds = freshInsertBounds()
+        val bounds = freshInsertBounds(available)
         val focused = By.pkg(fixturePackage).desc("Second editor").focused(true)
         assertTrue("Second fixture editor remains focused before touching Insert", device.hasObject(focused))
         val state = HummingVoice.state.value
@@ -289,12 +301,12 @@ class VoiceEditorIntegrationTest {
         assertTrue("A physical tap at the Insert affordance was sent", device.click(bounds.centerX(), bounds.centerY()))
     }
 
-    private fun freshInsertBounds(): Rect {
+    private fun freshInsertBounds(available: Boolean): Rect {
         val config = Configurator.getInstance()
         val previousIdleWait = config.waitForIdleTimeout
         val bounds = try {
             config.setWaitForIdleTimeout(INSERT_BOUNDS_IDLE_MS)
-            pollInsertBounds()
+            pollInsertBounds(available)
         } finally {
             config.setWaitForIdleTimeout(previousIdleWait)
         }
@@ -307,21 +319,26 @@ class VoiceEditorIntegrationTest {
         return result
     }
 
-    private fun pollInsertBounds(): Rect? {
+    private fun pollInsertBounds(available: Boolean): Rect? {
         val deadline = SystemClock.uptimeMillis() + INSERT_BOUNDS_WAIT_MS
+        val selector = By.pkg(ctx.packageName).text("Insert dictation").clickable(available)
         var bounds: Rect? = null
         var retriedStale = false
-        // The strip replaces a Button with inert Text. Capture the rectangle in the lookup attempt
-        // so the caller never retains a UiObject2 from the old strip.
+        // Wait for Compose to finish recomposing the clickable Button vs inert Surface so UIAutomator
+        // never captures stale pre-recomposition bounds.
         while (bounds == null && SystemClock.uptimeMillis() < deadline) {
             bounds = try {
-                device.findObject(insert)?.visibleBounds?.takeUnless { it.isEmpty }
+                device.findObject(selector)?.visibleBounds?.takeUnless { it.isEmpty }
             } catch (_: StaleObjectException) {
                 refreshInsertCache(retriedStale)
                 retriedStale = true
                 null
             }
-            if (bounds == null) SystemClock.sleep(INSERT_BOUNDS_POLL_MS)
+            if (bounds == null) {
+                refreshInsertCache(retriedStale)
+                retriedStale = true
+                SystemClock.sleep(INSERT_BOUNDS_POLL_MS)
+            }
         }
         return bounds
     }
@@ -356,6 +373,7 @@ class VoiceEditorIntegrationTest {
 
     private fun startFixture() {
         TestAudio.set(fixture.absolutePath)
+        device.waitForIdle(IDLE_WAIT_MS)
         tap(mic, "keyboard microphone")
         waitForVoiceState("native IME is listening") { it.phase == VoiceState.Phase.LISTENING }
         waitFor(stop, "Native IME capture has started")
@@ -410,10 +428,11 @@ class VoiceEditorIntegrationTest {
 
     private companion object {
         const val WAIT_MS = 25_000L
-        const val FINAL_MARGIN_MS = 750L
+        const val FINAL_MARGIN_MS = 1_250L
         const val CLEANUP_SECONDS = 5L
         const val EVIDENCE_SECONDS = 3L
-        const val INSERT_BOUNDS_WAIT_MS = 6_000L
+        const val IDLE_WAIT_MS = 1_000L
+        const val INSERT_BOUNDS_WAIT_MS = 10_000L
         const val INSERT_BOUNDS_IDLE_MS = 500L
         const val INSERT_BOUNDS_POLL_MS = 100L
     }

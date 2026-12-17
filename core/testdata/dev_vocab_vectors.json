@@ -1,0 +1,122 @@
+[
+  {
+    "input": "push git hub changes via cube cuddle to post gres",
+    "expected": "push GitHub changes via kubectl to PostgreSQL",
+    "custom": []
+  },
+  {
+    "input": "open visual studio code and edit tailwind css",
+    "expected": "open VS Code and edit Tailwind CSS",
+    "custom": []
+  },
+  {
+    "input": "Migrate the post resQL schema and add an index.",
+    "expected": "Migrate the PostgreSQL schema and add an index.",
+    "custom": []
+  },
+  {
+    "input": "Compile the web assembly module with Fatlink Time optimization.",
+    "expected": "Compile the WebAssembly module with fat link time optimization.",
+    "custom": []
+  },
+  {
+    "input": "Start the local json rpc server for m c p tool discovery.",
+    "expected": "Start the local JSON-RPC server for MCP tool discovery.",
+    "custom": []
+  },
+  {
+    "input": "Authenticate the request using an OAuth 2 bearer token.",
+    "expected": "Authenticate the request using an OAuth2 bearer token.",
+    "custom": []
+  },
+  {
+    "input": "Trigger the git hub actions workflow on pull requests.",
+    "expected": "Trigger the GitHub Actions workflow on pull requests.",
+    "custom": []
+  },
+  {
+    "input": "Profile pie torch inference latency on CUDA with flloat sixteen precision.",
+    "expected": "Profile PyTorch inference latency on CUDA with float16 precision.",
+    "custom": []
+  },
+  {
+    "input": "Stream mono PCM audio over web RTC data channels.",
+    "expected": "Stream mono PCM audio over WebRTC data channels.",
+    "custom": []
+  },
+  {
+    "input": "Define the g r p c Protobuff service for transcription.",
+    "expected": "Define the gRPC Protobuf service for transcription.",
+    "custom": []
+  },
+  {
+    "input": "Launch the containers using Docker compompose and inspect the health check.",
+    "expected": "Launch the containers using Docker Compose and inspect the health check.",
+    "custom": []
+  },
+  {
+    "input": "Fix the Rust barrow checker lifetime error in the callback.",
+    "expected": "Fix the Rust borrow checker lifetime error in the callback.",
+    "custom": []
+  },
+  {
+    "input": "Load the Parakeet model through Sherpa Ang's runtime.",
+    "expected": "Load the Parakeet model through sherpa-onnx runtime.",
+    "custom": []
+  },
+  {
+    "input": "Load the Parakeet model through Sherpa Anx runtime.",
+    "expected": "Load the Parakeet model through sherpa-onnx runtime.",
+    "custom": []
+  },
+  {
+    "input": "Use SQLite right-ahead logging for local history storage.",
+    "expected": "Use SQLite write-ahead logging for local history storage.",
+    "custom": []
+  },
+  {
+    "input": "Using (kuberneties) and anthropik!",
+    "expected": "Using (Kubernetes) and Anthropic!",
+    "custom": ["Anthropic"]
+  },
+  {
+    "input": "Deploy Kuberentes with Typescirpt and PostrgeSQL.",
+    "expected": "Deploy Kubernetes with TypeScript and PostgreSQL.",
+    "custom": []
+  },
+  {
+    "input": "「huming」😀",
+    "expected": "「Humming」😀",
+    "custom": ["Humming"]
+  },
+  {
+    "input": "The doctor said the four rustic houses held swift flasks and transformed metal cargo near the helm.",
+    "expected": "The doctor said the four rustic houses held swift flasks and transformed metal cargo near the helm.",
+    "custom": []
+  },
+  {
+    "input": "dockers and terraforms stay plural",
+    "expected": "dockers and terraforms stay plural",
+    "custom": []
+  },
+  {
+    "input": "Run pytest with typescript and fastapi via cloud flare.",
+    "expected": "Run pytest with TypeScript and FastAPI via Cloudflare.",
+    "custom": []
+  },
+  {
+    "input": "Check graph q l, s q lite, and my s q l.",
+    "expected": "Check GraphQL, SQLite, and MySQL.",
+    "custom": []
+  },
+  {
+    "input": "Use next j s and node j s with dot env.",
+    "expected": "Use Next.js and Node.js with .env.",
+    "custom": []
+  },
+  {
+    "input": "Verify whisper c p p and hugging face on coreml.",
+    "expected": "Verify whisper.cpp and Hugging Face on CoreML.",
+    "custom": []
+  }
+]

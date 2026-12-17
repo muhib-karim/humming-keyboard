@@ -21,19 +21,38 @@ class ThemeContrastTest {
         return (hi + 0.05) / (lo + 0.05)
     }
 
+    private fun stylesheetFile(name: String): File {
+        val candidates = listOf(
+            File("src/main/assets/ime/theme/org.florisboard.themes/stylesheets/$name.json"),
+            File("app/src/main/assets/ime/theme/org.florisboard.themes/stylesheets/$name.json"),
+        )
+        return candidates.first { it.isFile }
+    }
+
     @Test fun hummingThemesMeetAA() {
         val varRe = Regex("\"(--[\\w-]+)\"\\s*:\\s*\"(#[0-9A-Fa-f]{6})\"")
         val ruleRe = Regex("\"([^\"]+)\"\\s*:\\s*\\{([^{}]*)\\}")
+        val fgRe = Regex("\"foreground\"\\s*:\\s*\"var\\((--[\\w-]+)\\)\"")
+        val bgRe = Regex("\"background\"\\s*:\\s*\"var\\((--[\\w-]+)\\)\"")
+        val themes = listOf(
+            "humming_light",
+            "humming_dark",
+            "humming_amoled",
+            "humming_atelier_light",
+            "humming_obsidian_dark",
+        )
         val failures = mutableListOf<String>()
-        for (name in listOf("humming_light", "humming_dark", "humming_amoled")) {
-            val text = File("src/main/assets/ime/theme/org.florisboard.themes/stylesheets/$name.json").readText()
+        for (name in themes) {
+            val text = stylesheetFile(name).readText()
             val vars = varRe.findAll(text).associate { it.groupValues[1] to it.groupValues[2] }
             for (m in ruleRe.findAll(text)) {
                 val body = m.groupValues[2]
-                val fg = Regex("\"foreground\"\\s*:\\s*\"var\\((--[\\w-]+)\\)\"").find(body)?.groupValues?.get(1)?.let { vars[it] } ?: continue
-                val bg = Regex("\"background\"\\s*:\\s*\"var\\((--[\\w-]+)\\)\"").find(body)?.groupValues?.get(1)?.let { vars[it] } ?: continue
-                val r = ratio(fg, bg)
-                if (r < 4.5) failures.add("$name ${m.groupValues[1]} %.2f".format(r))
+                val fg = fgRe.find(body)?.groupValues?.get(1)?.let { vars[it] }
+                val bg = bgRe.find(body)?.groupValues?.get(1)?.let { vars[it] }
+                if (fg != null && bg != null) {
+                    val r = ratio(fg, bg)
+                    if (r < 4.5) failures.add("$name ${m.groupValues[1]} %.2f".format(r))
+                }
             }
         }
         assertEquals(emptyList<String>(), failures)

@@ -58,8 +58,9 @@ public final class VoiceFixtureEditorActivity extends Activity {
         select.setText("Select text in second");
         select.setContentDescription(SELECT_SECOND_ACTION);
         select.setOnClickListener(view -> {
-            second.requestFocus();
+            if (!second.requestFocus()) return;
             second.setSelection(0, SECOND_SELECTION_END);
+            requestImeFor(second);
         });
         content.addView(select);
         setContentView(content);
@@ -84,23 +85,27 @@ public final class VoiceFixtureEditorActivity extends Activity {
         focus.setOnClickListener(view -> {
             if (!field.requestFocus()) return;
             field.setSelection(field.length());
-            // Focus can precede the IME connection. Schedule the show request for the focused editor.
-            field.post(() -> {
-                if (!field.isFocused()) return;
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    WindowInsetsController controller = field.getWindowInsetsController();
-                    if (controller != null) {
-                        controller.show(WindowInsets.Type.ime());
-                        return;
-                    }
-                }
-                if (!field.hasWindowFocus()) return;
-                InputMethodManager ime = getSystemService(InputMethodManager.class);
-                if (ime != null) ime.showSoftInput(field, 0);
-            });
+            requestImeFor(field);
         });
         choices.addView(focus, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         return field;
+    }
+
+    private void requestImeFor(EditText field) {
+        // Focus can precede the IME connection. Schedule the show request for the focused editor.
+        field.post(() -> {
+            if (!field.isFocused()) return;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                WindowInsetsController controller = field.getWindowInsetsController();
+                if (controller != null) {
+                    controller.show(WindowInsets.Type.ime());
+                    return;
+                }
+            }
+            if (!field.hasWindowFocus()) return;
+            InputMethodManager ime = getSystemService(InputMethodManager.class);
+            if (ime != null) ime.showSoftInput(field, 0);
+        });
     }
 
     private static final class FixtureEditor extends EditText {

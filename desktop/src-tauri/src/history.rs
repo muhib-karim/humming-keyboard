@@ -88,6 +88,25 @@ impl History {
         };
         UsageStats { total_dictations, total_words, total_audio_ms, avg_wpm, time_saved_secs, median_latency_ms }
     }
+
+    #[allow(dead_code)]
+    pub fn export_markdown(&self) -> String {
+        let mut md = String::from("# Humming Dictation History\n\n");
+        if self.entries.is_empty() {
+            md.push_str("_(No dictation history recorded yet.)_\n");
+            return md;
+        }
+        for e in &self.entries {
+            let secs = (e.audio_ms as f64) / 1000.0;
+            md.push_str(&format!("- **{}ms** ({secs:.1}s, {}): {}\n", e.ts, e.model, e.text.trim()));
+        }
+        md
+    }
+
+    #[allow(dead_code)]
+    pub fn export_json(&self) -> String {
+        serde_json::to_string_pretty(&self.entries).unwrap_or_else(|_| "[]".into())
+    }
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -147,6 +166,37 @@ mod tests {
         assert_eq!(s.avg_wpm, 150);
         assert_eq!(s.time_saved_secs, 22);
         assert_eq!(s.median_latency_ms, 400);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn export_markdown_and_json_round_trip() {
+        let dir = std::env::temp_dir().join(format!("humming-hist-export-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut h = History::load(dir.join("history.json"));
+        assert!(h.export_markdown().contains("No dictation history recorded yet."));
+        assert_eq!(h.export_json(), "[]");
+
+        h.add(
+            Entry {
+                id: 0,
+                ts: 1_700_000_000_000,
+                text: "Ship Atelier Ink & Alabaster.".into(),
+                raw: "ship atelier ink and alabaster".into(),
+                audio_ms: 2_500,
+                latency_ms: 140,
+                model: "fast".into(),
+                inserted: true,
+            },
+            50,
+        );
+        let md = h.export_markdown();
+        assert!(md.contains("# Humming Dictation History"));
+        assert!(md.contains("Ship Atelier Ink & Alabaster."));
+        let json = h.export_json();
+        let parsed: Vec<Entry> = serde_json::from_str(&json).expect("valid history json");
+        assert_eq!(parsed.len(), 1);
+        assert_eq!(parsed[0].text, "Ship Atelier Ink & Alabaster.");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

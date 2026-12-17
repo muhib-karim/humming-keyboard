@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
     <title>Humming</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
@@ -40,7 +41,14 @@
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M4.93 4.93l2.12 2.12m9.9 9.9 2.12 2.12M2 12h3m14 0h3M4.93 19.07l2.12-2.12m9.9-9.9 2.12-2.12"/></svg>
         <span>Settings</span>
       </button>
-      <div class="foot" id="version"></div>
+      <div class="side-footer">
+        <div class="theme-switch" id="theme-switcher" role="group" aria-label="Appearance theme">
+          <button type="button" data-theme-choice="system" aria-pressed="true">System</button>
+          <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+          <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+        </div>
+        <div class="foot" id="version"></div>
+      </div>
     </nav>
     <main>
       <section id="dictation-recovery" class="card" aria-labelledby="dictation-recovery-title" hidden>
@@ -122,6 +130,7 @@
         <div class="card mtg-controls">
           <div class="row between">
             <input id="mtg-title" class="flex-1-input" placeholder="Meeting title (e.g. Q4 Product Sync)" />
+            <button type="button" id="mtg-autotitle" hidden>Auto-title</button>
             <button type="button" id="mtg-toggle" class="primary">Start meeting</button>
           </div>
           <div class="mtg-devices">
@@ -149,6 +158,11 @@
                   <h2>Live Transcript</h2>
                   <span id="mtg-seg-count" class="muted small">0 segments</span>
                 </div>
+                <div class="mtg-speaker-filter" id="mtg-speaker-filter" role="group" aria-label="Filter transcript by speaker">
+                  <button type="button" class="seg-btn active" data-speaker-filter="all" aria-pressed="true">All</button>
+                  <button type="button" class="seg-btn" data-speaker-filter="you" aria-pressed="false">[You]</button>
+                  <button type="button" class="seg-btn" data-speaker-filter="remote" aria-pressed="false">[Remote]</button>
+                </div>
                 <div id="mtg-transcript" class="mtg-transcript"></div>
               </div>
             </div>
@@ -163,11 +177,23 @@
                       <option value="followup">1-on-1 Follow-up</option>
                     </select>
                     <button type="button" id="mtg-synth" class="primary">Synthesize</button>
+                    <button type="button" id="mtg-catchup">Catch Me Up (last 10m)</button>
                     <button type="button" id="mtg-export">Copy Markdown</button>
                     <button type="button" id="mtg-download">Download .md</button>
+                    <button type="button" id="mtg-download-json">Download JSON</button>
                     <button type="button" id="mtg-del" class="link danger">Delete</button>
                   </div>
                 </div>
+              <div id="mtg-catchup-panel" class="mtg-catchup-panel" hidden>
+                <div class="row between">
+                  <span class="clean-tag">Live Catch-up &middot; Last 10m</span>
+                  <div class="row">
+                    <button type="button" class="link" id="mtg-catchup-copy">Copy</button>
+                    <button type="button" class="link" id="mtg-catchup-close">Dismiss</button>
+                  </div>
+                </div>
+                <pre id="mtg-catchup-out" class="out mtg-summary"></pre>
+              </div>
               <pre id="mtg-summary" class="out mtg-summary"></pre>
             </div>
             <div class="card">
@@ -245,6 +271,21 @@
             <pre id="clean-out" class="out"></pre>
           </div>
         </div>
+        <section class="card bangla-card" aria-labelledby="bangla-util-title">
+          <div class="row between">
+            <h2 id="bangla-util-title">Avro Bangla Phonetic Utility (Offline)</h2>
+            <span id="bangla-engine-badge" class="mono-pill dictation-provider">offline</span>
+          </div>
+          <p class="muted small">Type phonetic Latin (Avro) — converts locally in real time without network access. Supports mixed casing like <code>ami bangla likhi</code>, <code>Tumi kemon acho?</code>, and <code>shOnar bangla 2026</code>.</p>
+          <div class="bangla-grid">
+            <input id="bangla-in" class="flex-1-input" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. ami bangla likhi, shOnar bangla 2026" />
+            <button type="button" id="bangla-copy">Copy Bangla</button>
+          </div>
+          <div class="clean-result">
+            <span class="clean-tag">Bangla output</span>
+            <output id="bangla-out" class="out bangla-out" for="bangla-in" lang="bn" dir="auto"></output>
+          </div>
+        </section>
       </section>
 
       <section id="tab-settings" class="tab">

@@ -304,6 +304,25 @@ pub fn finalize_text(raw: &str, s: &Settings) -> String {
 
 /// As `finalize_text`, with per-app dictionary entries applied only while `app` (the focused app) has focus.
 pub fn finalize_text_for(raw: &str, s: &Settings, app: Option<&str>) -> String {
+    let (date_str, time_str) = text_cleanup::format_utc_date_time(now_ms() / 1000);
+    finalize_text_with_context(raw, s, app, &date_str, &time_str, None)
+}
+
+/// Deterministic cleanup pipeline with explicit snippet context (`date_str`, `time_str`, `clipboard`)
+/// and optional offline per-app profile formatting (`auto_app_profiles`).
+pub fn finalize_text_with_context(
+    raw: &str,
+    s: &Settings,
+    app: Option<&str>,
+    date_str: &str,
+    time_str: &str,
+    clipboard: Option<&str>,
+) -> String {
+    let profile = if s.auto_app_profiles {
+        s.resolve_app_profile(app)
+    } else {
+        text_cleanup::AppProfile::Default
+    };
     let active: Vec<&settings::VocabEntry> = s.dictionary.iter().filter(|d| d.applies_to(app)).collect();
     let shadowed: Vec<String> = s
         .dictionary
@@ -318,10 +337,11 @@ pub fn finalize_text_for(raw: &str, s: &Settings, app: Option<&str>) -> String {
     let all_core_vocab: Vec<humming_core::DictionaryEntry> = active.iter().map(|d| d.to_core()).collect();
     let replaced = humming_core::cleanup::apply_dictionary(raw, &phrases);
     let english = models::english_cleanup(&s.model);
+    let dev_pack = english && (s.dev_vocab_pack || profile == text_cleanup::AppProfile::Code);
     let replaced = humming_core::vocab::apply_vocab_filtered(
         &replaced,
         &all_core_vocab,
-        english && s.dev_vocab_pack,
+        dev_pack,
         s.vocab_fuzzy_threshold,
         &shadowed_refs,
     );
@@ -330,6 +350,7 @@ pub fn finalize_text_for(raw: &str, s: &Settings, app: Option<&str>) -> String {
     // model the speech may be German, French, ...: keep the words and only normalise spacing (1.8).
     if !english {
         let mut text = text_cleanup::neutral(&replaced, &terms);
+        text = text_cleanup::expand_snippets(&text, date_str, time_str, clipboard);
         if s.trailing_space && !text.is_empty() && !text.ends_with('\n') {
             text.push(' ');
         }
@@ -355,10 +376,20 @@ pub fn finalize_text_for(raw: &str, s: &Settings, app: Option<&str>) -> String {
             text = list;
         }
     }
+    text = text_cleanup::expand_snippets(&text, date_str, time_str, clipboard);
+    if profile != text_cleanup::AppProfile::Default {
+        text = text_cleanup::apply_app_profile(&text, profile);
+    }
     if s.trailing_space && !text.is_empty() && !text.ends_with('\n') {
         text.push(' ');
     }
     text
+}
+
+fn contains_clipboard_var(text: &str) -> bool {
+    text.as_bytes()
+        .windows(11)
+        .any(|w| w.eq_ignore_ascii_case(b"{clipboard}"))
 }
 
 fn show_overlay(app: &AppHandle) {
@@ -621,7 +652,24 @@ fn stop_dictation(app: &AppHandle) {
                 }
             }
         } else {
-            let base_text = finalize_text_for(&raw, &s, focused.as_deref());
+            let needs_clipboard = contains_clipboard_var(&raw)
+                || s.dictionary
+                    .iter()
+                    .any(|d| d.applies_to(focused.as_deref()) && contains_clipboard_var(&d.written));
+            let clipboard = if needs_clipboard {
+                arboard::Clipboard::new().ok().and_then(|mut cb| cb.get_text().ok())
+            } else {
+                None
+            };
+            let (date_str, time_str) = text_cleanup::format_utc_date_time(now_ms() / 1000);
+            let base_text = finalize_text_with_context(
+                &raw,
+                &s,
+                focused.as_deref(),
+                &date_str,
+                &time_str,
+                clipboard.as_deref(),
+            );
             let mut polished = llm::polish_dictation_with_context(&base_text, &s, focused.as_deref(), title);
             if s.trailing_space && !polished.is_empty() && !polished.ends_with('\n') && !polished.ends_with(' ') {
                 polished.push(' ');
@@ -886,8 +934,37 @@ fn handle_local_api(app: &AppHandle, token: &str, req: local_api::HttpRequest) -
                         return Err("missing text string".into());
                     };
                     let app_name = args["app"].as_str();
-                    let cleaned = finalize_text_for(raw, &s, app_name);
+                    let clipboard = args["clipboard"].as_str();
+                    let (date_str, time_str) = text_cleanup::format_utc_date_time(now_ms() / 1000);
+                    let cleaned = finalize_text_with_context(raw, &s, app_name, &date_str, &time_str, clipboard);
                     Ok(llm::polish_dictation(&cleaned, &s, app_name).trim_end().to_string())
+                }
+                "humming_transliterate_bangla" => {
+                    let Some(raw) = args["text"].as_str() else {
+                        return Err("missing text string".into());
+                    };
+                    Ok(humming_core_fast::bangla::transliterate(raw))
+                }
+                "humming_autocorrect" => {
+                    let Some(word) = args["word"].as_str() else {
+                        return Err("missing word string".into());
+                    };
+                    let max_dist = args["max_dist"].as_u64().unwrap_or(2) as usize;
+                    let limit = args["limit"].as_u64().unwrap_or(5) as usize;
+                    let extra: Vec<String> = s.dictionary.iter().map(|d| d.written.clone()).collect();
+                    let suggs = local_api::autocorrect_words(word, max_dist, limit, &extra);
+                    serde_json::to_string_pretty(&suggs).map_err(|e| e.to_string())
+                }
+                "humming_catchup_meeting" => {
+                    let Some(id) = args["id"].as_u64() else {
+                        return Err("missing integer id".into());
+                    };
+                    let window_minutes = args["window_minutes"].as_u64().unwrap_or(5);
+                    let found = state.meetings.lock().ok().and_then(|m| m.get(id));
+                    match found {
+                        Some(m) => Ok(meetings::catchup_digest(&m, window_minutes)),
+                        None => Err(format!("meeting {id} not found")),
+                    }
                 }
                 other => Err(format!("unknown tool: {other}")),
             });
@@ -900,9 +977,16 @@ fn handle_local_api(app: &AppHandle, token: &str, req: local_api::HttpRequest) -
             };
             let raw = body["text"].as_str().unwrap_or("");
             let app_name = body["app"].as_str();
-            let cleaned = finalize_text_for(raw, &s, app_name);
+            let clipboard = body["clipboard"].as_str();
+            let (date_str, time_str) = text_cleanup::format_utc_date_time(now_ms() / 1000);
+            let cleaned = finalize_text_with_context(raw, &s, app_name, &date_str, &time_str, clipboard);
             let polished = llm::polish_dictation(&cleaned, &s, app_name);
             local_api::HttpResponse::json(200, &serde_json::json!({ "text": polished.trim_end() }))
+        }
+        ("POST", "/v1/bangla") => local_api::handle_bangla(&req.body),
+        ("POST", "/v1/autocorrect") => {
+            let extra: Vec<String> = s.dictionary.iter().map(|d| d.written.clone()).collect();
+            local_api::handle_autocorrect(&req.body, &extra)
         }
         ("POST", "/v1/transcribe") => {
             let Ok((engine, loaded_model)) = ensure_engine_sync(app) else {
@@ -1405,6 +1489,54 @@ fn export_meeting_markdown(state: State<'_, AppState>, id: u64) -> Result<String
 }
 
 #[tauri::command]
+fn export_meeting_json(state: State<'_, AppState>, id: u64) -> Result<String, String> {
+    let m = state
+        .meetings
+        .lock()
+        .ok()
+        .and_then(|s| s.get(id))
+        .ok_or_else(|| "meeting not found".to_string())?;
+    serde_json::to_string_pretty(&m).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn catchup_meeting(state: State<'_, AppState>, id: u64, window_minutes: Option<u64>) -> Result<String, String> {
+    let m = state
+        .meetings
+        .lock()
+        .ok()
+        .and_then(|s| s.get(id))
+        .ok_or_else(|| "meeting not found".to_string())?;
+    Ok(meetings::catchup_digest(&m, window_minutes.unwrap_or(5)))
+}
+
+#[tauri::command]
+fn suggest_meeting_title(state: State<'_, AppState>, id: u64) -> Result<String, String> {
+    let m = state
+        .meetings
+        .lock()
+        .ok()
+        .and_then(|s| s.get(id))
+        .ok_or_else(|| "meeting not found".to_string())?;
+    Ok(meetings::suggest_title(&m))
+}
+
+#[tauri::command]
+fn transliterate_bangla(text: String) -> String {
+    humming_core_fast::bangla::transliterate(&text)
+}
+
+#[tauri::command]
+fn autocorrect_suggest(state: State<'_, AppState>, word: String, max_dist: usize, limit: usize) -> Vec<String> {
+    let extra: Vec<String> = state
+        .settings
+        .lock()
+        .map(|s| s.dictionary.iter().map(|d| d.written.clone()).collect())
+        .unwrap_or_default();
+    local_api::autocorrect_words(&word, max_dist, limit, &extra)
+}
+
+#[tauri::command]
 fn delete_meeting(state: State<'_, AppState>, id: u64) {
     if let Ok(mut m) = state.meetings.lock() {
         m.delete(id);
@@ -1646,8 +1778,13 @@ pub fn run() {
             update_meeting_notes,
             synthesize_meeting,
             export_meeting_markdown,
+            export_meeting_json,
+            catchup_meeting,
+            suggest_meeting_title,
             delete_meeting,
             ask_meetings,
+            transliterate_bangla,
+            autocorrect_suggest,
             app_info,
             update_status,
             check_for_updates
@@ -1741,5 +1878,57 @@ mod tests {
             finalize_text("Groceries bullet point eggs. Bullet point milk. Delete that. Bullet point bread.", &s),
             "Groceries:\n- Eggs\n- Bread"
         );
+    }
+
+    #[test]
+    fn snippet_variables_expand_deterministically() {
+        let mut s = Settings { trailing_space: false, ..Settings::default() };
+        s.dictionary.push(settings::VocabEntry {
+            spoken: "my link".into(),
+            written: "{clipboard}".into(),
+            apps: vec![],
+        });
+        let out = finalize_text_with_context(
+            "logged on {date} at {time} via my link",
+            &s,
+            None,
+            "2026-12-17",
+            "22:30",
+            Some("https://example.com/issue/7"),
+        );
+        assert_eq!(out, "Logged on 2026-12-17 at 22:30 via https://example.com/issue/7.");
+    }
+
+    #[test]
+    fn auto_app_profiles_format_code_terminal_chat_and_formal() {
+        let s = Settings {
+            trailing_space: false,
+            auto_app_profiles: true,
+            dev_vocab_pack: false,
+            ..Settings::default()
+        };
+        assert_eq!(
+            finalize_text_with_context("push git hub changes", &s, Some("VS Code"), "2026-12-17", "10:00", None),
+            "Push GitHub changes."
+        );
+        assert_eq!(
+            finalize_text_with_context("run git status", &s, Some("Terminal"), "2026-12-17", "10:00", None),
+            "run git status"
+        );
+        assert_eq!(
+            finalize_text_with_context("sounds good to me", &s, Some("Slack"), "2026-12-17", "10:00", None),
+            "Sounds good to me"
+        );
+        assert_eq!(
+            finalize_text_with_context("see {clipboard}", &s, Some("Outlook"), "2026-12-17", "10:00", Some("https://example.com")),
+            "See https://example.com."
+        );
+    }
+
+    #[test]
+    fn bangla_and_autocorrect_helpers_work() {
+        assert_eq!(humming_core_fast::bangla::transliterate("ami bangla"), "আমি বাংলা");
+        let suggs = local_api::autocorrect_words("keybaord", 2, 3, &[]);
+        assert_eq!(suggs.first().map(String::as_str), Some("keyboard"));
     }
 }

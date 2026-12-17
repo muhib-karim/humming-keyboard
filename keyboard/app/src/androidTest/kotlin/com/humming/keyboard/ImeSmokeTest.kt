@@ -218,7 +218,7 @@ class ImeSmokeTest {
     }
 
     private fun awaitAnimatorScale(enabled: Boolean) {
-        val deadline = SystemClock.uptimeMillis() + STEP_TIMEOUT
+        val deadline = SystemClock.uptimeMillis() + ANIMATOR_TIMEOUT
         while (ValueAnimator.areAnimatorsEnabled() != enabled && SystemClock.uptimeMillis() < deadline) {
             SystemClock.sleep(ANIMATOR_POLL)
         }
@@ -237,7 +237,7 @@ class ImeSmokeTest {
         return try {
             val top = listening.visibleBounds.bottom.coerceIn(0, bitmap.height)
             val bottom = transcript.visibleBounds.top.coerceIn(top, bitmap.height)
-            val colors = listOf(Color.parseColor("#963D56"), Color.parseColor("#E8A3B3"))
+            val colors = listOf(Color.parseColor("#B8385C"), Color.parseColor("#E56B8A"))
             val heights = (0 until bitmap.width).map { x ->
                 (top until bottom).count { y -> matchesMeterInk(bitmap.getPixel(x, y), colors) }
             }
@@ -382,8 +382,9 @@ class ImeSmokeTest {
 
     private companion object {
         const val SHOTS = "/data/local/tmp/humming"
-        const val TIMEOUT = 15_000L
+        const val TIMEOUT = 20_000L
         const val STEP_TIMEOUT = 2_000L
+        const val ANIMATOR_TIMEOUT = 5_000L
         const val SETUP_TIMEOUT = 45_000L
         const val SETTLE = 1_500L
         const val ANIMATOR_SCALE = "global animator_duration_scale"

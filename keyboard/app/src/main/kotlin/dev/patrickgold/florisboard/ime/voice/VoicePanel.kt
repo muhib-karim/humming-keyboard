@@ -64,20 +64,20 @@ private data class StripAction(val name: String, val enabled: Boolean = true, va
 
 @Suppress("MagicNumber") // Color tokens shared with the app and site.
 private val LightVoiceStrip = VoiceStripColors(
-    surface = Color(0xFFF6F3EE),
-    ink = Color(0xFF191719),
-    muted = Color(0xFF61585A),
-    line = Color(0xFFDDD5CE),
-    accent = Color(0xFF963D56),
+    surface = Color(0xFFFAF8F5),
+    ink = Color(0xFF181715),
+    muted = Color(0xFF5C5750),
+    line = Color(0xFFE5E0D8),
+    accent = Color(0xFFB8385C),
 )
 
 @Suppress("MagicNumber") // Color tokens shared with the app and site.
 private val DarkVoiceStrip = VoiceStripColors(
-    surface = Color(0xFF171519),
-    ink = Color(0xFFF5F0E9),
-    muted = Color(0xFFBDB2AE),
-    line = Color(0xFF3B343A),
-    accent = Color(0xFFE8A3B3),
+    surface = Color(0xFF161518),
+    ink = Color(0xFFF4F1EC),
+    muted = Color(0xFFB5AFA7),
+    line = Color(0xFF2A2730),
+    accent = Color(0xFFE56B8A),
 )
 
 /** Keep the preceding keyboard height as a floor, with the ordinary keys still visible. */

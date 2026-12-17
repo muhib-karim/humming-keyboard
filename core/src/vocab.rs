@@ -1,26 +1,52 @@
 //! Developer vocabulary & fuzzy phonetic matcher.
 //!
 //! Combines multi-word spoken phrase fusion (e.g. `"git hub"` -> `"GitHub"`,
-//! `"cube cuddle"` -> `"kubectl"`), a curated ~140-term developer vocabulary pack,
-//! and bounded Soundex + weighted Levenshtein matching (adapted from SONU's custom-word
-//! matcher with strict stop-word and short-word safeguards so everyday speech stays untouched).
+//! `"cube cuddle"` -> `"kubectl"`), a curated developer vocabulary pack,
+//! and indexed Soundex + Damerau-Levenshtein matching (accelerated via `humming_core_fast::autocorrect`,
+//! with strict stop-word, short-word, and plural-inflection safeguards so everyday speech stays untouched).
 
 use crate::cleanup::DictionaryEntry;
-use std::collections::HashSet;
+use humming_core_fast::autocorrect::damerau_levenshtein as fast_damerau_levenshtein;
+use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 
 /// Curated spoken multi-word -> compound developer token rules.
 /// Matched longest-first at whole-word boundaries before fuzzy word-level correction.
 pub const DEV_PHRASE_RULES: &[(&str, &str)] = &[
     ("visual studio code", "VS Code"),
+    ("sherpa o n n x", "sherpa-onnx"),
     ("tailwind c s s", "Tailwind CSS"),
+    ("post gre s q l", "PostgreSQL"),
+    ("post res q l", "PostgreSQL"),
+    ("right-ahead logging", "write-ahead logging"),
+    ("right ahead logging", "write-ahead logging"),
+    ("rightite ahead logging", "write-ahead logging"),
+    ("git hub actions", "GitHub Actions"),
+    ("github actions", "GitHub Actions"),
+    ("sherpa on x", "sherpa-onnx"),
+    ("parakeet t d t", "Parakeet TDT"),
+    ("whisper c p p", "whisper.cpp"),
+    ("s u p a base", "Supabase"),
+    ("o auth two", "OAuth2"),
+    ("o auth 2", "OAuth2"),
+    ("fast a p i", "FastAPI"),
+    ("rest a p i", "REST API"),
+    ("chat g p t", "ChatGPT"),
+    ("web r t c", "WebRTC"),
+    ("web g p u", "WebGPU"),
+    ("g r p c", "gRPC"),
+    ("c i c d", "CI/CD"),
     ("tailwind css", "Tailwind CSS"),
     ("hugging face", "Hugging Face"),
     ("web assembly", "WebAssembly"),
-    ("sherpa o n n x", "sherpa-onnx"),
     ("sherpa onnx", "sherpa-onnx"),
-    ("parakeet t d t", "Parakeet TDT"),
-    ("whisper c p p", "whisper.cpp"),
+    ("sherpa ang's", "sherpa-onnx"),
+    ("sherpa anx", "sherpa-onnx"),
+    ("sherput as", "sherpa-onnx"),
+    ("docker compompose", "Docker Compose"),
+    ("docker compose", "Docker Compose"),
+    ("barrow checker", "borrow checker"),
+    ("fatlink time", "fat link time"),
     ("cube cuddle", "kubectl"),
     ("kube cuddle", "kubectl"),
     ("kube control", "kubectl"),
@@ -28,28 +54,34 @@ pub const DEV_PHRASE_RULES: &[(&str, &str)] = &[
     ("java script", "JavaScript"),
     ("post gres", "PostgreSQL"),
     ("post gress", "PostgreSQL"),
-    ("post gre s q l", "PostgreSQL"),
+    ("post resql", "PostgreSQL"),
     ("my s q l", "MySQL"),
     ("my sequel", "MySQL"),
     ("s q lite", "SQLite"),
     ("sequel lite", "SQLite"),
     ("graph q l", "GraphQL"),
     ("json rpc", "JSON-RPC"),
-    ("fast a p i", "FastAPI"),
+    ("json l", "JSONL"),
     ("tensor flow", "TensorFlow"),
     ("pie torch", "PyTorch"),
     ("p y torch", "PyTorch"),
     ("open a i", "OpenAI"),
     ("oauth 2", "OAuth2"),
-    ("o auth 2", "OAuth2"),
-    ("o auth two", "OAuth2"),
-    ("chat g p t", "ChatGPT"),
+    ("o auth", "OAuth"),
+    ("web rtc", "WebRTC"),
+    ("web gpu", "WebGPU"),
     ("web socket", "WebSocket"),
     ("web sockets", "WebSockets"),
+    ("flloat sixteen", "float16"),
+    ("float sixteen", "float16"),
+    ("float 16", "float16"),
+    ("float 32", "float32"),
+    ("bfloat 16", "bfloat16"),
+    ("proto buff", "Protobuf"),
+    ("proto buf", "Protobuf"),
     ("terra form", "Terraform"),
     ("tail wind", "Tailwind"),
     ("cloud flare", "Cloudflare"),
-    ("s u p a base", "Supabase"),
     ("super base", "Supabase"),
     ("git hub", "GitHub"),
     ("git lab", "GitLab"),
@@ -58,13 +90,15 @@ pub const DEV_PHRASE_RULES: &[(&str, &str)] = &[
     ("node j s", "Node.js"),
     ("p y o 3", "PyO3"),
     ("pie o 3", "PyO3"),
-    ("c i c d", "CI/CD"),
+    ("m c p", "MCP"),
+    ("dev ops", "DevOps"),
+    ("sha 256", "SHA256"),
     ("dot env", ".env"),
     ("humming keyboard", "Humming Keyboard"),
 ];
 
-/// Curated canonical developer & AI vocabulary pack (~140 terms).
-/// Fuzzy matching only triggers against distinctive terms (`alpha_len >= 5`) unless exact-cased,
+/// Curated canonical developer & AI vocabulary pack.
+/// Fuzzy matching only triggers against distinctive terms (`alpha_len >= 7`) unless exact-cased,
 /// and never overwrites everyday English stop words or common short homophones.
 pub const DEV_VOCAB_PACK: &[&str] = &[
     // Languages, runtimes & build tools (generic prose homophones omitted so literature stays untouched)
@@ -76,6 +110,8 @@ pub const DEV_VOCAB_PACK: &[&str] = &[
     "Cython",
     "WebAssembly",
     "Wasm",
+    "Wasmtime",
+    "Wasmer",
     "Node.js",
     "Deno",
     "rustc",
@@ -83,21 +119,28 @@ pub const DEV_VOCAB_PACK: &[&str] = &[
     "rustfmt",
     "maturin",
     "PyO3",
+    "PyPI",
     "pytest",
     "Gradle",
     "CMake",
     "Bazel",
     "Webpack",
     "Vite",
+    "Vitest",
     "esbuild",
     "Rollup",
     "Turborepo",
+    "Turbopack",
     "pnpm",
     // Frameworks & desktop/mobile stacks
     "Tauri",
     "Next.js",
     "Svelte",
+    "SvelteKit",
+    "SolidJS",
+    "HTMX",
     "Tailwind",
+    "TailwindCSS",
     "FastAPI",
     "Django",
     "Axum",
@@ -108,9 +151,15 @@ pub const DEV_VOCAB_PACK: &[&str] = &[
     "SwiftUI",
     "UIKit",
     "Ktor",
+    "Zustand",
+    "Prisma",
+    "tRPC",
+    "SQLAlchemy",
     // AI, speech & ML stack
     "PyTorch",
     "TensorFlow",
+    "TensorRT",
+    "FlashAttention",
     "ONNX",
     "sherpa-onnx",
     "whisper.cpp",
@@ -135,12 +184,26 @@ pub const DEV_VOCAB_PACK: &[&str] = &[
     "DirectML",
     "Vulkan",
     "NNAPI",
+    "WebGPU",
+    "WebGL",
+    "WebRTC",
+    "float16",
+    "float32",
+    "bfloat16",
+    "GGUF",
+    "Safetensors",
+    "Deepgram",
+    "LiveKit",
+    "NumPy",
+    "SciPy",
+    "Polars",
     // Cloud, Infra, DevOps & K8s
     "Kubernetes",
     "kubectl",
     "Terraform",
     "Pulumi",
     "Docker",
+    "Dockerfile",
     "Podman",
     "Cloudflare",
     "Vercel",
@@ -149,12 +212,17 @@ pub const DEV_VOCAB_PACK: &[&str] = &[
     "PostgreSQL",
     "SQLite",
     "MySQL",
+    "DuckDB",
+    "ClickHouse",
     "Redis",
+    "Valkey",
     "Kafka",
     "RabbitMQ",
     "Prometheus",
     "Grafana",
     "OpenTelemetry",
+    "Datadog",
+    "PagerDuty",
     "Nginx",
     "Tailscale",
     "WireGuard",
@@ -170,10 +238,12 @@ pub const DEV_VOCAB_PACK: &[&str] = &[
     "gRPC",
     "Protobuf",
     "WebSocket",
+    "OpenAPI",
     "JSONL",
     "YAML",
     "TOML",
     "OAuth",
+    "OAuth2",
     "OIDC",
     "HMAC",
     "SHA-256",
@@ -185,6 +255,8 @@ pub const DEV_VOCAB_PACK: &[&str] = &[
     "Asyncio",
     "Pydantic",
     "Uniffi",
+    "Figma",
+    "Twilio",
     "humming_core",
     "Humming",
 ];
@@ -247,8 +319,79 @@ fn ambiguous_common_english() -> &'static HashSet<&'static str> {
     })
 }
 
+struct DevCandidate {
+    written: &'static str,
+    lower: String,
+    char_len: usize,
+    first_char: Option<char>,
+    last_char: Option<char>,
+    soundex: [u8; 4],
+}
+
+struct StaticDevIndex {
+    exact: HashMap<String, &'static str>,
+    candidates: Vec<DevCandidate>,
+    by_soundex: HashMap<[u8; 4], Vec<usize>>,
+    by_first_char: HashMap<char, Vec<usize>>,
+}
+
+fn static_dev_index() -> &'static StaticDevIndex {
+    static INDEX: OnceLock<StaticDevIndex> = OnceLock::new();
+    INDEX.get_or_init(|| {
+        let stop = ambiguous_common_english();
+        let mut exact = HashMap::new();
+        let mut candidates = Vec::new();
+        let mut by_soundex: HashMap<[u8; 4], Vec<usize>> = HashMap::new();
+        let mut by_first_char: HashMap<char, Vec<usize>> = HashMap::new();
+        let mut seen = HashSet::new();
+
+        for &term in DEV_VOCAB_PACK {
+            let lower = term.to_lowercase();
+            let alpha_len = lower.chars().filter(|c| c.is_alphabetic()).count();
+            if lower.contains(' ') || alpha_len < 4 || stop.contains(lower.as_str()) {
+                continue;
+            }
+            if !seen.insert(lower.clone()) {
+                continue;
+            }
+            exact.insert(lower.clone(), term);
+            // Short 4..=6 char built-in dev tokens normalize on exact lowercase match only;
+            // fuzzy spelling correction is restricted to distinctive >= 7 char technical identifiers.
+            if alpha_len < 7 {
+                continue;
+            }
+            let sdx = soundex_code(&lower);
+            let first_char = lower.chars().next();
+            let last_char = lower.chars().last();
+            let char_len = lower.chars().count();
+            let idx = candidates.len();
+            candidates.push(DevCandidate {
+                written: term,
+                lower,
+                char_len,
+                first_char,
+                last_char,
+                soundex: sdx,
+            });
+            if sdx != [0; 4] {
+                by_soundex.entry(sdx).or_default().push(idx);
+            }
+            if let Some(fc) = first_char {
+                by_first_char.entry(fc).or_default().push(idx);
+            }
+        }
+
+        StaticDevIndex {
+            exact,
+            candidates,
+            by_soundex,
+            by_first_char,
+        }
+    })
+}
+
 /// Normalizes common ASCII/English spoken dev phrases + optional user dictionary +
-/// fuzzy phonetic word matching (bounded Levenshtein + Soundex).
+/// fuzzy phonetic word matching (indexed Soundex + Damerau-Levenshtein).
 pub fn apply_vocab(
     text: &str,
     user_entries: &[DictionaryEntry],
@@ -277,31 +420,33 @@ pub fn apply_vocab_filtered(
         text.to_string()
     };
 
-    let candidates = build_candidates(user_entries, dev_pack, excluded_lowercase);
-    if candidates.is_empty() || fuzzy_threshold <= 0.0 {
+    let (user_exact, user_candidates) = build_user_candidates(user_entries);
+    if (!dev_pack && user_candidates.is_empty()) || fuzzy_threshold <= 0.0 {
         return after_phrases;
     }
-    apply_fuzzy_words(&after_phrases, &candidates, fuzzy_threshold.clamp(0.0, 0.5))
+    let excluded: HashSet<&str> = excluded_lowercase.iter().copied().collect();
+    apply_fuzzy_words(
+        &after_phrases,
+        &user_exact,
+        &user_candidates,
+        dev_pack,
+        &excluded,
+        fuzzy_threshold.clamp(0.0, 0.5),
+    )
 }
 
-#[derive(Clone)]
-struct VocabCandidate<'a> {
+struct UserCandidate<'a> {
     written: &'a str,
     lower: String,
+    char_len: usize,
     soundex: [u8; 4],
-    from_user: bool,
-    fuzzy_eligible: bool,
 }
 
-fn build_candidates<'a>(
+fn build_user_candidates<'a>(
     user_entries: &'a [DictionaryEntry],
-    dev_pack: bool,
-    excluded_lowercase: &[&str],
-) -> Vec<VocabCandidate<'a>> {
-    let excluded: HashSet<&str> = excluded_lowercase.iter().copied().collect();
+) -> (HashMap<String, &'a str>, Vec<UserCandidate<'a>>) {
+    let mut exact = HashMap::new();
     let mut out = Vec::new();
-    let mut seen = HashSet::new();
-
     for entry in user_entries {
         let w = entry.written.trim();
         if w.is_empty() || w.contains(char::is_whitespace) {
@@ -312,43 +457,17 @@ fn build_candidates<'a>(
         if alpha_len < 4 {
             continue;
         }
-        if seen.insert(lower.clone()) {
-            out.push(VocabCandidate {
+        if !exact.contains_key(&lower) {
+            exact.insert(lower.clone(), w);
+            out.push(UserCandidate {
                 written: w,
                 soundex: soundex_code(&lower),
+                char_len: lower.chars().count(),
                 lower,
-                from_user: true,
-                fuzzy_eligible: true,
             });
         }
     }
-
-    if dev_pack {
-        let stop = ambiguous_common_english();
-        for &term in DEV_VOCAB_PACK {
-            let lower = term.to_lowercase();
-            let alpha_len = lower.chars().filter(|c| c.is_alphabetic()).count();
-            // Short 4..=6 char built-in dev tokens normalize on exact lowercase match only;
-            // fuzzy spelling correction is restricted to distinctive >= 7 char technical identifiers.
-            if lower.contains(' ')
-                || alpha_len < 4
-                || stop.contains(lower.as_str())
-                || excluded.contains(lower.as_str())
-            {
-                continue;
-            }
-            if seen.insert(lower.clone()) {
-                out.push(VocabCandidate {
-                    written: term,
-                    soundex: soundex_code(&lower),
-                    lower,
-                    from_user: false,
-                    fuzzy_eligible: alpha_len >= 7,
-                });
-            }
-        }
-    }
-    out
+    (exact, out)
 }
 
 fn apply_phrase_rules(
@@ -420,10 +539,58 @@ fn apply_phrase_rules(
     out
 }
 
-fn apply_fuzzy_words(text: &str, candidates: &[VocabCandidate<'_>], threshold: f32) -> String {
+fn score_dev_candidate(
+    core_lower: &str,
+    word_chars: &[char],
+    word_soundex: [u8; 4],
+    cand: &DevCandidate,
+    same_sdx: bool,
+    threshold: f32,
+    best_score: &mut f32,
+    best: &mut Option<&'static str>,
+) {
+    let max_len = word_chars.len().max(cand.char_len);
+    if max_len == 0 {
+        return;
+    }
+    let max_edits = ((max_len as f32) * 0.25).floor().max(1.0) as usize;
+    if word_chars.len().abs_diff(cand.char_len) > max_edits {
+        return;
+    }
+    if !same_sdx && word_chars.first().copied() != cand.first_char {
+        return;
+    }
+    let dist = osa_distance(core_lower, word_chars, &cand.lower);
+    if dist > max_edits {
+        return;
+    }
+    if word_chars.last().copied() == Some('s') && cand.last_char != Some('s') && dist == 1 {
+        return;
+    }
+    let raw_score = (dist as f32) / (max_len as f32);
+    if raw_score > 0.30 {
+        return;
+    }
+    let is_sdx = same_sdx && word_soundex != [0; 4];
+    let weighted = if is_sdx { raw_score * 0.55 } else { raw_score };
+    let limit = threshold.min(0.22);
+    if weighted < limit && weighted < *best_score {
+        *best_score = weighted;
+        *best = Some(cand.written);
+    }
+}
+
+fn apply_fuzzy_words(
+    text: &str,
+    user_exact: &HashMap<String, &str>,
+    user_candidates: &[UserCandidate<'_>],
+    dev_pack: bool,
+    excluded: &HashSet<&str>,
+    threshold: f32,
+) -> String {
     let stop = ambiguous_common_english();
+    let dev_idx = if dev_pack { Some(static_dev_index()) } else { None };
     let mut out = String::with_capacity(text.len() + 16);
-    let mut dp = Vec::new();
     let mut cur = 0;
 
     for (ws, tok) in tokenize_with_ws(text) {
@@ -445,68 +612,95 @@ fn apply_fuzzy_words(text: &str, candidates: &[VocabCandidate<'_>], threshold: f
             continue;
         }
 
-        // Exact lower match preserves canonical developer/user casing directly.
-        if let Some(exact) = candidates.iter().find(|c| c.lower == core_lower) {
+        // Exact lower match preserves canonical developer/user casing directly in O(1).
+        if let Some(&written) = user_exact.get(&core_lower).or_else(|| {
+            dev_idx.and_then(|idx| {
+                if excluded.contains(core_lower.as_str()) {
+                    None
+                } else {
+                    idx.exact.get(&core_lower)
+                }
+            })
+        }) {
             out.push_str(pre);
-            out.push_str(exact.written);
+            out.push_str(written);
             out.push_str(suf);
             cur += tok.len();
             continue;
         }
 
-        // Guard built-in dev fuzzy matching more tightly than explicit user entries.
         let word_soundex = soundex_code(&core_lower);
         let word_chars: Vec<char> = core_lower.chars().collect();
         let mut best: Option<&str> = None;
         let mut best_score = f32::MAX;
 
-        for cand in candidates {
-            if !cand.fuzzy_eligible || (!cand.from_user && alpha_count < 6) {
-                continue;
-            }
-            let cand_chars: Vec<char> = cand.lower.chars().collect();
-            let max_len = word_chars.len().max(cand_chars.len());
+        for cand in user_candidates {
+            let max_len = word_chars.len().max(cand.char_len);
             if max_len == 0 {
                 continue;
             }
-            let max_edits = if cand.from_user {
-                ((max_len as f32) * threshold).ceil() as usize + 1
-            } else {
-                ((max_len as f32) * 0.25).floor().max(1.0) as usize
-            };
-            if word_chars.len().abs_diff(cand_chars.len()) > max_edits {
+            let max_edits = ((max_len as f32) * threshold).ceil() as usize + 1;
+            if word_chars.len().abs_diff(cand.char_len) > max_edits {
                 continue;
             }
-            // Non-user dev candidates require matching first ASCII phonetic letter or close Soundex
-            // to prevent accidental collisions on unrelated words.
+            let dist = osa_distance(&core_lower, &word_chars, &cand.lower);
+            if dist > max_edits {
+                continue;
+            }
             let same_sdx = word_soundex != [0; 4] && word_soundex == cand.soundex;
-            if !cand.from_user && !same_sdx && word_chars.first() != cand_chars.first() {
-                continue;
-            }
-            let Some(dist) = levenshtein_bounded(&word_chars, &cand_chars, max_edits, &mut dp)
-            else {
-                continue;
-            };
-            if !cand.from_user
-                && word_chars.last() == Some(&'s')
-                && cand_chars.last() != Some(&'s')
-                && dist == 1
-            {
-                continue;
-            }
             let raw_score = (dist as f32) / (max_len as f32);
-            if !cand.from_user && raw_score > 0.30 {
-                continue;
-            }
             let weighted = if same_sdx { raw_score * 0.55 } else { raw_score };
-            let limit = if cand.from_user {
-                threshold
-            } else {
-                threshold.min(0.22)
-            };
-            if weighted < limit && weighted < best_score {
+            if weighted < threshold && weighted < best_score {
                 best_score = weighted;
                 best = Some(cand.written);
+            }
+        }
+
+        if let Some(idx) = dev_idx {
+            if alpha_count >= 6 {
+                if word_soundex != [0; 4] {
+                    if let Some(bucket) = idx.by_soundex.get(&word_soundex) {
+                        for &ci in bucket {
+                            let cand = &idx.candidates[ci];
+                            if excluded.contains(cand.lower.as_str()) || user_exact.contains_key(&cand.lower) {
+                                continue;
+                            }
+                            score_dev_candidate(
+                                &core_lower,
+                                &word_chars,
+                                word_soundex,
+                                cand,
+                                true,
+                                threshold,
+                                &mut best_score,
+                                &mut best,
+                            );
+                        }
+                    }
+                }
+                if let Some(fc) = word_chars.first() {
+                    if let Some(bucket) = idx.by_first_char.get(fc) {
+                        for &ci in bucket {
+                            let cand = &idx.candidates[ci];
+                            if (word_soundex != [0; 4] && cand.soundex == word_soundex)
+                                || excluded.contains(cand.lower.as_str())
+                                || user_exact.contains_key(&cand.lower)
+                            {
+                                continue;
+                            }
+                            score_dev_candidate(
+                                &core_lower,
+                                &word_chars,
+                                word_soundex,
+                                cand,
+                                false,
+                                threshold,
+                                &mut best_score,
+                                &mut best,
+                            );
+                        }
+                    }
+                }
             }
         }
 
@@ -520,6 +714,38 @@ fn apply_fuzzy_words(text: &str, candidates: &[VocabCandidate<'_>], threshold: f
         cur += tok.len();
     }
     out
+}
+
+fn osa_distance(a_lower: &str, a_chars: &[char], b_lower: &str) -> usize {
+    if a_lower.is_ascii() && b_lower.is_ascii() {
+        return fast_damerau_levenshtein(a_lower, b_lower) as usize;
+    }
+    let b_chars: Vec<char> = b_lower.chars().collect();
+    let m = a_chars.len();
+    let n = b_chars.len();
+    if m == 0 {
+        return n;
+    }
+    if n == 0 {
+        return m;
+    }
+    let mut prev2 = vec![0usize; n + 1];
+    let mut prev1: Vec<usize> = (0..=n).collect();
+    let mut curr = vec![0usize; n + 1];
+    for i in 1..=m {
+        curr[0] = i;
+        for j in 1..=n {
+            let cost = usize::from(a_chars[i - 1] != b_chars[j - 1]);
+            let mut v = (prev1[j] + 1).min(curr[j - 1] + 1).min(prev1[j - 1] + cost);
+            if i > 1 && j > 1 && a_chars[i - 1] == b_chars[j - 2] && a_chars[i - 2] == b_chars[j - 1] {
+                v = v.min(prev2[j - 2] + 1);
+            }
+            curr[j] = v;
+        }
+        prev2.copy_from_slice(&prev1);
+        prev1.copy_from_slice(&curr);
+    }
+    prev1[n]
 }
 
 fn tokenize_with_ws(text: &str) -> Vec<(&str, &str)> {
@@ -597,37 +823,6 @@ fn soundex_digit(b: u8) -> u8 {
     }
 }
 
-fn levenshtein_bounded(
-    a: &[char],
-    b: &[char],
-    max_dist: usize,
-    dp: &mut Vec<usize>,
-) -> Option<usize> {
-    if a.len().abs_diff(b.len()) > max_dist {
-        return None;
-    }
-    let m = b.len();
-    dp.clear();
-    dp.extend(0..=m);
-
-    for (i, &ac) in a.iter().enumerate() {
-        let mut prev = dp[0];
-        dp[0] = i + 1;
-        let mut row_min = dp[0];
-        for (j, &bc) in b.iter().enumerate() {
-            let cur = dp[j + 1];
-            let cost = usize::from(ac != bc);
-            dp[j + 1] = (prev + cost).min(dp[j] + 1).min(cur + 1);
-            row_min = row_min.min(dp[j + 1]);
-            prev = cur;
-        }
-        if row_min > max_dist {
-            return None;
-        }
-    }
-    (dp[m] <= max_dist).then_some(dp[m])
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -652,13 +847,17 @@ mod tests {
     }
 
     #[test]
-    fn fuzzy_vocab_fixes_misheard_terms_and_preserves_punctuation() {
+    fn fuzzy_vocab_fixes_misheard_terms_and_transpositions() {
         let entries = vec![DictionaryEntry {
             spoken: String::new(),
             written: "Anthropic".into(),
         }];
         let out = apply_vocab("Using (kuberneties) and anthropik!", &entries, true, 0.25);
         assert_eq!(out, "Using (Kubernetes) and Anthropic!");
+        assert_eq!(
+            apply_vocab("Deploy Kuberentes with Typescirpt and PostrgeSQL", &[], true, 0.25),
+            "Deploy Kubernetes with TypeScript and PostgreSQL"
+        );
     }
 
     #[test]
@@ -684,5 +883,31 @@ mod tests {
             apply_vocab("Authenticate using an OAuth 2 bearer token", &[], true, 0.25),
             "Authenticate using an OAuth2 bearer token"
         );
+    }
+
+    #[test]
+    fn shared_dev_vocab_vectors() {
+        #[derive(serde::Deserialize)]
+        struct VecRow {
+            input: String,
+            expected: String,
+            #[serde(default)]
+            custom: Vec<String>,
+        }
+        let raw = include_str!("../testdata/dev_vocab_vectors.json");
+        let rows: Vec<VecRow> = serde_json::from_str(raw).unwrap();
+        assert!(rows.len() >= 20);
+        for row in rows {
+            let entries: Vec<DictionaryEntry> = row
+                .custom
+                .into_iter()
+                .map(|w| DictionaryEntry {
+                    spoken: String::new(),
+                    written: w,
+                })
+                .collect();
+            let got = apply_vocab(&row.input, &entries, true, 0.25);
+            assert_eq!(got, row.expected, "vocab vector mismatch for {:?}", row.input);
+        }
     }
 }

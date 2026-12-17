@@ -225,7 +225,7 @@ fn headless_dual_track_meeting_and_mcp_http_e2e() {
     assert_eq!(init["result"]["protocolVersion"], mcp::PROTOCOL_VERSION);
 
     let tools = mcp_call(json!({"jsonrpc":"2.0","id":2,"method":"tools/list"}));
-    assert_eq!(tools["result"]["tools"].as_array().unwrap().len(), 5);
+    assert_eq!(tools["result"]["tools"].as_array().unwrap().len(), 8);
 
     let got_meeting = mcp_call(json!({"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"humming_get_meeting","arguments":{"id":m.id}}}));
     let md = got_meeting["result"]["content"][0]["text"].as_str().unwrap();

@@ -73,16 +73,13 @@ CI runs relevant checks on pull requests when platform code changes.
 - **Private, and checked in code.** No analytics, no ads. An Android source test checks app and library files for
   direct network APIs outside a short list. It is not a runtime network monitor ([Privacy](#privacy)).
 
-### In development for 2.1: developer vocabulary, audio processing and interface changes
+### New in 3.0: FastAnything Engine, 3-Way Parity, Meeting Notepad Pro & Atelier Design
 
-These changes describe the development branch. [GitHub Releases](https://github.com/muhib-karim/humming-keyboard/releases/latest) lists the current public build.
-
-- **Developer Vocabulary & Compound Fusion (`core/src/vocab.rs`, `DevVocab.kt`)**: fuses spoken multi-word developer terms (`"git hub"` → `GitHub`, `"cube cuddle"` → `kubectl`, `"oauth 2"` → `OAuth2`, `"json rpc"` → `JSON-RPC`) and applies Soundex + bounded Levenshtein dictionary matching with stop-word/plural guards (`-1.0%` to `-1.49%` WER on `tech_dev_vocab` with `0.0%` clean/other regression).
-- **Anti-Aliased Sinc DSP, 80 Hz HPF & Auto RAM Unload (`core/src/dsp.rs`, `stt.rs`, `audio.rs`)**: Hann-windowed sinc resampling, always-on 80 Hz high-pass filter, opt-in stationary noise suppression, configurable idle ONNX unload timer with auto-wake, and optional `cpal` start/stop chimes.
-- **Android recording strip:** the live preview stays in Humming rather than writing into the active text field
-  before you stop. See the [development dictation flow](#android-dictation-flow-in-development-for-21).
-- **Desktop and website design:** quieter recording controls, a persistent navigation rail, and device-specific setup guidance on the website.
-- **CPU + NVIDIA Tesla T4 GPU Multi-Condition Audit ([`AUDIT.md`](AUDIT.md))**: 8-model 7-condition benchmark (`v2-colab-multicondition-wer.json`) + DSP/Vocab A/B gate (`v2.1-ab-gate.json`), where `humming_best` (0.31% clean) and `humming_multi` (0.62% clean) beat `faster-whisper large-v3-turbo` on Tesla T4 GPU (`1.09%` clean).
+- **Unified Shared Core & FastAnything (`core/`, `rust/humming-core/`, `desktop/`)**: Consolidated text cleanup into `humming_core::text_cleanup`, wired `humming-core-fast` into `core/src/vocab.rs` (`OnceLock` buckets + Damerau-Levenshtein) and desktop runtime (`POST /v1/bangla`, `POST /v1/autocorrect`, 8-tool MCP `/mcp` server adding `humming_transliterate_bangla`, `humming_autocorrect`, and `humming_catchup_meeting`), and added single-pass `{date}`/`{time}`/`{clipboard}` snippets + per-app `AppProfile` formatting.
+- **3-Way Platform Parity & Shared Vectors (`core/testdata/`, `keyboard/`, `ios/HummingCore/`)**: Synchronized `DevVocab` (82 compound phrase rules, 153 dev terms, 432 stop-word guards, OSA transposition matching), Avro `BanglaPhonetic`, and `{date}`/`{time}`/`{clipboard}` snippets across Rust, Kotlin, and Swift (`core/testdata/{dev_vocab,bangla,snippet}_vectors.json`).
+- **Botless Meeting Notepad Pro & Offline Bangla Utilities (`desktop/`, `ios/`)**: Added speaker track filtering (`All`/`[You]`/`[Remote]`), **Catch Me Up** timed digests, smart title suggestions, `.json` + `.md` exports, an offline **Avro Bangla Phonetic Utility** card on Desktop, and a collapsible **Bangla Phonetic Quick Pad** on iOS.
+- **Atelier Ink & Alabaster (`DESIGN.md` v3.0, `play/site/`)**: Unified light/dark design tokens (`System`/`Light`/`Dark` toggle) across Desktop, matte floating Overlay pill, iOS, 5 WCAG-verified Android themes (adding `humming_atelier_light` & `humming_obsidian_dark`), regenerated brand graphics, and the 10-mode interactive GitHub Pages site.
+- **Signal Processing, Reliability & Multi-Condition Benchmark (`core/src/dsp.rs`, `docs/bench/`)**: Hann-windowed sinc resampling, always-on 80 Hz HPF, idle model RAM unload, `cpal` audio cues, hardened Android emulator Compose waiting & `AutoCorrectUndo` tests, plus the committed 8-model CPU + NVIDIA Tesla T4 GPU benchmark (`v2-colab-multicondition-wer.json`: `humming_best` **0.31% clean**, `humming_multi` **1.08% test-other**) and DSP/Vocab A/B gate (`v2.1-ab-gate.json`).
 
 ### New in 2.0: Dual-Track Botless Meetings, Built-in Local MCP, Live Drafts & Whisper Mode
 
@@ -187,7 +184,7 @@ ranked gap list are in **[COMPETITORS.md](COMPETITORS.md)**. Where Humming trail
 iPhone and with the default model (Multilingual adds 24 other European languages on Android and desktop), and
 Gboard and SwiftKey support far more typing languages and install from the stores.
 
-| Dictation apps | **Humming 2.1** | Wispr Flow | Typeless | Hex (Anomaly) | Granola | Superwhisper |
+| Dictation apps | **Humming 3.0** | Wispr Flow | Typeless | Hex (Anomaly) | Granola | Superwhisper |
 |---|---|---|---|---|---|---|
 | Works offline | **Yes** for dictation after setup (English; 25 total with Multilingual on Android/desktop) | No, cloud only | No, cloud only (zero retention) | **Yes**, local models (GPU & CPU) | No, cloud ASR + cloud LLM | Yes, local models |
 | Published accuracy | **1.77 % Best · 2.24 % Multi · 2.72 % Fast** (LibriSpeech test-clean, raw output committed) | Charts only; 8.7 % measured by Superwhisper | Not published | Not published | Not published | 6.6 % WER (own 8-set bench) |

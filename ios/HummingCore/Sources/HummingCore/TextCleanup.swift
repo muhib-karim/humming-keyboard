@@ -88,36 +88,114 @@ public enum TextCleanup {
         "like and subscribe", "you",
     ]
 
+    /// Returns true when `locale` has an English primary subtag (or is empty).
+    /// Keeps English-specific fillers, commands, casing, lists, and dev vocabulary disabled for non-English locales.
+    public static func isEnglishLocale(_ locale: String) -> Bool {
+        let trimmed = locale.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty { return true }
+        let primary = trimmed.lowercased().split { $0 == "-" || $0 == "_" }.first.map(String.init) ?? ""
+        return primary.isEmpty || primary == "en"
+    }
+
+    /// Deterministically expand `{date}` (`yyyy-MM-dd`), `{time}` (`HH:mm`), and optional `{clipboard}` placeholders.
+    public static func expandSnippets(
+        _ text: String,
+        now: Date = Date(),
+        timeZone: TimeZone = .current,
+        dateString: String? = nil,
+        timeString: String? = nil,
+        clipboard: String? = nil
+    ) -> String {
+        guard text.contains("{") else { return text }
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = timeZone
+        let comps = cal.dateComponents([.year, .month, .day, .hour, .minute], from: now)
+        let resolvedDate = dateString ?? "\(pad(comps.year ?? 0, 4))-\(pad(comps.month ?? 0, 2))-\(pad(comps.day ?? 0, 2))"
+        let resolvedTime = timeString ?? "\(pad(comps.hour ?? 0, 2)):\(pad(comps.minute ?? 0, 2))"
+        var out = ""
+        out.reserveCapacity(text.count)
+        var i = text.startIndex
+        while i < text.endIndex {
+            if text[i] == "{",
+               let next = text.index(i, offsetBy: 1, limitedBy: text.endIndex),
+               let close = text[next...].firstIndex(of: "}")
+            {
+                let tokenEnd = text.index(after: close)
+                let inner = text[next..<close]
+                if !inner.contains("{") {
+                    switch inner.lowercased() {
+                    case "date":
+                        out += resolvedDate
+                        i = tokenEnd
+                        continue
+                    case "time":
+                        out += resolvedTime
+                        i = tokenEnd
+                        continue
+                    case "clipboard":
+                        if let clip = clipboard {
+                            out += clip
+                            i = tokenEnd
+                            continue
+                        }
+                    default:
+                        break
+                    }
+                }
+            }
+            out.append(text[i])
+            i = text.index(after: i)
+        }
+        return out
+    }
+
+    private static func pad(_ value: Int, _ width: Int) -> String {
+        let s = String(max(0, value))
+        return s.count >= width ? s : String(repeating: "0", count: width - s.count) + s
+    }
+
     /// Clean one transcript. `strict` is accuracy mode: it also removes hedge fillers ("like", "basically",
     /// "you know") when they are set off by commas, so it never drops a "like" that carries meaning.
     /// `fillers` (Settings › "Remove filler words", default on): off keeps um, uh and ", you know,"; accuracy mode's
     /// extra filler rules need it on. `replacements` are the user's "spoken -> written" pairs, applied first.
+    /// When `locale` is non-English, English cleanup and `devVocab` are skipped and only user replacements/dictionary apply.
     public static func apply(_ raw: String, dictionary: [String] = [], strict: Bool = false, fillers: Bool = true,
-                             replacements: [(String, String)] = []) -> String {
-        ListFormat.apply(retractSentences(prepare(raw, dictionary: dictionary, strict: strict,
-                                                fillers: fillers, replacements: replacements)))
+                             replacements: [(String, String)] = [], devVocab: Bool = false,
+                             locale: String = "en") -> String {
+        guard isEnglishLocale(locale) else {
+            return applyDictionary(replacePhrases(raw, replacements), terms: dictionary)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        return ListFormat.apply(retractSentences(prepare(raw, dictionary: dictionary, strict: strict,
+                                                         fillers: fillers, replacements: replacements,
+                                                         devVocab: devVocab)))
     }
 
     /// Keep sentence punctuation and spoken list markers between recogniser chunks. Sentence edits operate on this
     /// accumulated text before formatting; replacements and filler settings apply only to the new chunk.
     public static func appendChunk(_ raw: String, to transcript: inout String, clean: Bool = true,
                                    dictionary: [String] = [], strict: Bool = false, fillers: Bool = true,
-                                   replacements: [(String, String)] = []) -> String {
-        let chunk = clean
-            ? prepare(raw, dictionary: dictionary, strict: strict, fillers: fillers, replacements: replacements)
+                                   replacements: [(String, String)] = [], devVocab: Bool = false,
+                                   locale: String = "en") -> String {
+        let english = isEnglishLocale(locale)
+        let englishClean = clean && english
+        let chunk = englishClean
+            ? prepare(raw, dictionary: dictionary, strict: strict, fillers: fillers, replacements: replacements,
+                      devVocab: devVocab)
             : applyDictionary(replacePhrases(raw, replacements), terms: dictionary)
         if !chunk.isEmpty {
-            let previous = clean ? ListFormat.apply(transcript) : transcript
-            let next = clean ? ListFormat.apply(chunk) : chunk
+            let previous = englishClean ? ListFormat.apply(transcript) : transcript
+            let next = englishClean ? ListFormat.apply(chunk) : chunk
             let lastLine = previous.components(separatedBy: "\n").last ?? ""
             let separator = transcript.isEmpty ? "" : (next.hasPrefix("- ") || lastLine.hasPrefix("- ") ? "\n" : " ")
-            transcript = retractSentences(transcript + separator + chunk)
+            let combined = transcript + separator + chunk
+            transcript = english ? retractSentences(combined) : combined
         }
-        return clean ? ListFormat.apply(transcript) : transcript
+        return englishClean ? ListFormat.apply(transcript) : transcript
     }
 
     private static func prepare(_ raw: String, dictionary: [String], strict: Bool, fillers: Bool,
-                                replacements: [(String, String)]) -> String {
+                                replacements: [(String, String)], devVocab: Bool = false) -> String {
         var t = sub(replacePhrases(raw, replacements), nonSpeech, "")
         if isHallucination(t) { return "" }
         let strictOn = strict && fillers
@@ -138,6 +216,11 @@ public enum TextCleanup {
         if fillers { t = sub(t, leading, "") }
         t = selfCorrect(t)
         t = removeRepeats(t)
+        if devVocab {
+            let excluded = replacements.flatMap { [$0.0.lowercased(), $0.1.lowercased()] }
+            let entries = dictionary.map { DictionaryEntry(written: $0) }
+            t = DevVocab.clean(t, userEntries: entries, devPack: true, excludedLowercase: excluded)
+        }
         t = applyDictionary(t, terms: dictionary)
         t = compactTimes(t)
         if strictOn { t = sub(t, doubled, "$2") }

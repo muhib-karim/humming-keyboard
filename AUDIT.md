@@ -1,6 +1,13 @@
-# Humming 2.1.0: Flagship E2E, Vocab/DSP A/B & CPU + Tesla T4 GPU Audit (17 December 2026)
+# Humming 3.0.0 & 2.1.0: Flagship E2E, Vocab/DSP A/B & CPU + Tesla T4 GPU Audit (17 December 2026)
 
-Current release readiness audit for **Humming 2.1.0** on branch `feat/v2.1-commercial-grade`, covering:
+### v3.0.0 Release Additions (Branch `feat/humming-v3-production`)
+- **Cross-Platform Shared Core & 8-Tool MCP:** Consolidated desktop `text_cleanup.rs` into `humming_core::text_cleanup`, wired `humming-core-fast` into `core/src/vocab.rs` (82 compound phrase rules, 153 dev terms, `OnceLock` Soundex/first-char buckets, bounded OSA Damerau-Levenshtein) and desktop HTTP/MCP (`POST /v1/bangla`, `POST /v1/autocorrect`, 8 MCP tools adding `humming_transliterate_bangla`, `humming_autocorrect`, `humming_catchup_meeting`), and added single-pass `{date}`/`{time}`/`{clipboard}` snippets + `AppProfile`.
+- **3-Way Vector Parity (`core/testdata/`):** Shared `dev_vocab_vectors.json` (`24`), `bangla_vectors.json` (`55`), and `snippet_vectors.json` (`12`) tested across Rust (`core`, `rust/humming-core`), Android Kotlin (`DevVocab.kt`, `TextCleanup.kt`), and iOS `HummingCore` (`DevVocab.swift`, `BanglaPhonetic.swift`, `TextCleanup.swift`).
+- **Botless Meeting Notepad Pro, Bangla UI, Android Reliability & Atelier Theme:** Added `catchup_digest`, `suggest_title`, speaker filtering, `.json` export, offline Avro Bangla panels on Desktop/iOS, `VoiceEditorIntegrationTest` Compose recomposition race fix, `AutoCorrectUndoTest` Issue #33 tests, and 5 WCAG-verified Android themes + **Atelier Ink & Alabaster** (`DESIGN.md` v3.0) across Desktop, Overlay, iOS, and `play/site/` (`check_site.py` 0 problems, `43/43` Python script tests, `9/9` desktop Node smoke tests passed locally; multi-OS builds/tests verified via PR CI).
+
+## Baseline 2.1.0 Audit Reference (`docs/bench/v2-colab-multicondition-wer.json`, `v2.1-ab-gate.json`)
+
+Committed multi-condition and headless E2E measurements below come from the v2.1.0 Colab baseline (`2026-12-17T00:20:24Z`), covering:
 1. **Multi-condition speech benchmark** ([`docs/bench/v2-colab-multicondition-wer.json`](docs/bench/v2-colab-multicondition-wer.json)) — 4 Humming `sherpa-onnx` CPU models vs 2 `faster-whisper` CPU baselines + 2 `faster-whisper` CUDA `float16` GPU baselines (`NVIDIA Tesla T4`) across 7 real/synthetic conditions (`n=30` per speech split, `n=20` synthetic neural TTS developer prompts).
 2. **Exact Rust `humming_core` DSP & Developer Vocabulary A/B gate** ([`docs/bench/v2.1-ab-gate.json`](docs/bench/v2.1-ab-gate.json)) — comparing raw vs `high_pass_80hz` vs `suppress_noise_floor`, measuring `vocab.rs` post-ASR WER delta across `clean`, `test_other`, and `tech_dev_vocab`, and probing `sherpa-onnx 2.0.4` hotword support.
 3. **Stage 2 headless desktop E2E (PulseAudio virtual null-sink + ALSA monitor) & workspace verification** ([`docs/bench/v2-colab-headless-e2e.json`](docs/bench/v2-colab-headless-e2e.json), [`docs/bench/v2-colab-headless-e2e.log`](docs/bench/v2-colab-headless-e2e.log)).
