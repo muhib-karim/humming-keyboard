@@ -451,6 +451,11 @@ fn apply_sentence_cap_and_punct(input: &str) -> String {
     t
 }
 
+/// Applies sentence-start capitalization and final sentence punctuation without disturbing URLs/times.
+pub fn ensure_sentence_end(input: &str) -> String {
+    apply_sentence_cap_and_punct(input)
+}
+
 /// Spacing around punctuation, standalone "i", sentence capitals, and a final mark when one is missing.
 pub fn finish(input: &str) -> String {
     let mut t = collapse_spaces(input);

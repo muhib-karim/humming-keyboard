@@ -449,7 +449,7 @@ fn build_user_candidates<'a>(
     let mut out = Vec::new();
     for entry in user_entries {
         let w = entry.written.trim();
-        if w.is_empty() || w.contains(char::is_whitespace) {
+        if w.is_empty() || w.contains(char::is_whitespace) || w.contains('{') || w.contains('}') {
             continue;
         }
         let lower = w.to_lowercase();

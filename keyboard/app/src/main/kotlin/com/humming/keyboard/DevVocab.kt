@@ -349,10 +349,9 @@ internal object DevVocab {
         for (rawTerm in userTerms) {
             val w = rawTerm.trim()
             val lower = w.lowercase()
-            val eligible = w.isNotEmpty() &&
-                w.none { it.isWhitespace() } &&
-                lower.count { it.isLetter() } >= MIN_TERM_ALPHA_LEN
-            if (eligible && !userExact.containsKey(lower)) {
+            val noBraces = '{' !in w && '}' !in w
+            val eligible = w.isNotEmpty() && noBraces && w.none { it.isWhitespace() }
+            if (eligible && lower.count { it.isLetter() } >= MIN_TERM_ALPHA_LEN && !userExact.containsKey(lower)) {
                 userExact[lower] = VocabCandidate(
                     index = userExact.size,
                     written = w,

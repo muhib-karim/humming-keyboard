@@ -419,7 +419,7 @@ public enum DevVocab {
 
         for entry in userEntries {
             let w = entry.written.trimmingCharacters(in: .whitespacesAndNewlines)
-            if w.isEmpty || w.unicodeScalars.contains(where: { $0.properties.isWhitespace }) {
+            if w.isEmpty || w.contains("{") || w.contains("}") || w.unicodeScalars.contains(where: { $0.properties.isWhitespace }) {
                 continue
             }
             let lower = w.lowercased()

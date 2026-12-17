@@ -345,7 +345,11 @@ pub fn finalize_text_with_context(
         s.vocab_fuzzy_threshold,
         &shadowed_refs,
     );
-    let terms: Vec<String> = active.iter().map(|d| d.written.clone()).collect();
+    let terms: Vec<String> = active
+        .iter()
+        .map(|d| d.written.clone())
+        .filter(|w| !w.contains('{') && !w.contains('}'))
+        .collect();
     // The clean-up rules are English (fillers, self-corrections, spoken commands, lists). With the Multilingual
     // model the speech may be German, French, ...: keep the words and only normalise spacing (1.8).
     if !english {
@@ -368,15 +372,22 @@ pub fn finalize_text_with_context(
     };
     let mut text = text_cleanup::apply(&replaced, &terms, opts);
     // "bullet point" items (1.7) first; otherwise a spoken "first, ... second, ..." list. Verbatim mode keeps the words.
+    let mut is_list = false;
     let bullets = if english && s.clean_mode && s.voice_commands { text_cleanup::bullet_list(&text) } else { None };
     if let Some(list) = bullets {
         text = list;
+        is_list = true;
     } else if english && s.clean_mode && s.format_lists {
         if let Some(list) = humming_core::cleanup::format_spoken_list(&text) {
             text = list;
+            is_list = true;
         }
     }
+    let pre_snippet = text.clone();
     text = text_cleanup::expand_snippets(&text, date_str, time_str, clipboard);
+    if english && s.clean_mode && !is_list && text != pre_snippet {
+        text = text_cleanup::ensure_sentence_end(&text);
+    }
     if profile != text_cleanup::AppProfile::Default {
         text = text_cleanup::apply_app_profile(&text, profile);
     }
