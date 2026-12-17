@@ -1,0 +1,246 @@
+{
+  "baseline": "legacy desktop Down16 linear at 48k\u219216k, no high pass",
+  "benchmark": "paired live desktop capture frontend; headless ASR, not finished app",
+  "common": "same desktop VAD and pinned Fast Parakeet 110M model, sherpa-onnx 1.13.8, CPU, 2 threads; no cleanup",
+  "conditions": {
+    "clean_48k": {
+      "baseline": {
+        "clips": 24,
+        "decode_ms_p50": 136.67,
+        "decode_ms_p95": 194.86,
+        "deletions": 1,
+        "duration_s": 228.14,
+        "insertions": 0,
+        "ref_words": 652,
+        "substitutions": 16,
+        "vad_skips": 0,
+        "wer_pct": 2.607
+      },
+      "current": {
+        "clips": 24,
+        "decode_ms_p50": 118.71,
+        "decode_ms_p95": 226.86,
+        "deletions": 2,
+        "duration_s": 228.14,
+        "insertions": 0,
+        "ref_words": 652,
+        "substitutions": 15,
+        "vad_skips": 0,
+        "wer_pct": 2.607
+      }
+    },
+    "synthetic_14khz_0db_snr": {
+      "baseline": {
+        "clips": 24,
+        "decode_ms_p50": 128.54,
+        "decode_ms_p95": 209.68,
+        "deletions": 1,
+        "duration_s": 228.14,
+        "insertions": 0,
+        "ref_words": 652,
+        "substitutions": 15,
+        "vad_skips": 0,
+        "wer_pct": 2.454
+      },
+      "current": {
+        "clips": 24,
+        "decode_ms_p50": 131.59,
+        "decode_ms_p95": 214.4,
+        "deletions": 1,
+        "duration_s": 228.14,
+        "insertions": 0,
+        "ref_words": 652,
+        "substitutions": 15,
+        "vad_skips": 0,
+        "wer_pct": 2.454
+      }
+    },
+    "synthetic_55hz_0db_snr": {
+      "baseline": {
+        "clips": 24,
+        "decode_ms_p50": 110.91,
+        "decode_ms_p95": 196.08,
+        "deletions": 2,
+        "duration_s": 228.14,
+        "insertions": 0,
+        "ref_words": 652,
+        "substitutions": 17,
+        "vad_skips": 0,
+        "wer_pct": 2.914
+      },
+      "current": {
+        "clips": 24,
+        "decode_ms_p50": 122.89,
+        "decode_ms_p95": 214.26,
+        "deletions": 1,
+        "duration_s": 228.14,
+        "insertions": 0,
+        "ref_words": 652,
+        "substitutions": 17,
+        "vad_skips": 0,
+        "wer_pct": 2.761
+      }
+    }
+  },
+  "current": "desktop SincResampler at 48k\u219216k + 80 Hz high pass; optional suppression off",
+  "fixture": "OpenSLR LibriSpeech test-clean; 6 utterances per speaker, 4 distinct speakers, first complete chapters in official archive order",
+  "host": {
+    "cpu": "AMD EPYC 9V45 96-Core Processor",
+    "load_ms": 1168.0,
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python": "3.12.16"
+  },
+  "input": "common resampling to simulated 48 kHz capture; extra high tone or rumble only in labeled synthetic scenarios",
+  "manifest": [
+    {
+      "chapter": "75918",
+      "clip": "6930-75918-0000",
+      "flac_sha256": "9ce35224156f071ab58eb7feb8a5ceae600f6f9f353da2a6cbf797b6b1ac8a23",
+      "speaker": "6930"
+    },
+    {
+      "chapter": "75918",
+      "clip": "6930-75918-0001",
+      "flac_sha256": "3dfad7eb0793eddd5040d04f1f2f3046ceeee39e0ec461794856a350e1bd728e",
+      "speaker": "6930"
+    },
+    {
+      "chapter": "75918",
+      "clip": "6930-75918-0002",
+      "flac_sha256": "74ecfd628f49dca71995972c075fcc9904df804d49a4eb5b11fb712b3584f789",
+      "speaker": "6930"
+    },
+    {
+      "chapter": "75918",
+      "clip": "6930-75918-0003",
+      "flac_sha256": "0ec415739efc00adcbe70838f6c207ee4ae8b31639bad534138c3d26d890f58b",
+      "speaker": "6930"
+    },
+    {
+      "chapter": "75918",
+      "clip": "6930-75918-0004",
+      "flac_sha256": "e1c4755c2febfc6b77fde418821c57e2e980d84d4c79a73ff60c6e6dfc794eac",
+      "speaker": "6930"
+    },
+    {
+      "chapter": "75918",
+      "clip": "6930-75918-0005",
+      "flac_sha256": "ccc0da025ef4f4596a4e70fbde291527d140364166d19d9bb516a48407b3491e",
+      "speaker": "6930"
+    },
+    {
+      "chapter": "122617",
+      "clip": "1320-122617-0001",
+      "flac_sha256": "58ce003d42fef7fcb3ddecb28071ce6ec8adff7039a7846d0347a814bf467f2d",
+      "speaker": "1320"
+    },
+    {
+      "chapter": "122617",
+      "clip": "1320-122617-0002",
+      "flac_sha256": "c567f708d614c54f20e4727cdcb3cf81aaf434277bb180e878edc2118f5e4abc",
+      "speaker": "1320"
+    },
+    {
+      "chapter": "122617",
+      "clip": "1320-122617-0003",
+      "flac_sha256": "bbe9ef85bbe228c73a414f064c9bd992c94135d73f9900b33104ad93c07d0594",
+      "speaker": "1320"
+    },
+    {
+      "chapter": "122617",
+      "clip": "1320-122617-0004",
+      "flac_sha256": "4eb51f81b50ca75b49624b368cd4d968ecb7f140b7b1a1710295014182d8258a",
+      "speaker": "1320"
+    },
+    {
+      "chapter": "122617",
+      "clip": "1320-122617-0005",
+      "flac_sha256": "4042ebefc5c7fc9173dc68bd52377dc4d2c17b68b5c5f1c9c5b7f9d04c305a51",
+      "speaker": "1320"
+    },
+    {
+      "chapter": "122617",
+      "clip": "1320-122617-0006",
+      "flac_sha256": "38c4ad9f4e7e6d5e211b02c4fb35568b53b137ef64b0216311e74d5f37304da4",
+      "speaker": "1320"
+    },
+    {
+      "chapter": "40744",
+      "clip": "5639-40744-0000",
+      "flac_sha256": "5f25c4ad283ffb96549c83498dd4255ec20fd1470c7e4041d5c5b3ac86e62606",
+      "speaker": "5639"
+    },
+    {
+      "chapter": "40744",
+      "clip": "5639-40744-0001",
+      "flac_sha256": "1ebdee7e694543ec03aaee954ce90a7b27911c24423b1a67f872cd82a426f59d",
+      "speaker": "5639"
+    },
+    {
+      "chapter": "40744",
+      "clip": "5639-40744-0002",
+      "flac_sha256": "111c6b8b19d093736570bced344035b48f75c770aacc60103da9d9a20f904fb2",
+      "speaker": "5639"
+    },
+    {
+      "chapter": "40744",
+      "clip": "5639-40744-0004",
+      "flac_sha256": "344d90ee2f0dbe3e155fe6914472e21e68dc6dad99d7fb59169553cfb88fad95",
+      "speaker": "5639"
+    },
+    {
+      "chapter": "40744",
+      "clip": "5639-40744-0005",
+      "flac_sha256": "c3cb833d025ef4d1c585833afa150c3b360e8a58303d50e0e8e66bc0cab1673a",
+      "speaker": "5639"
+    },
+    {
+      "chapter": "40744",
+      "clip": "5639-40744-0006",
+      "flac_sha256": "b86cd03e54050695735317538396e5c8dc6b7bca8fbf10f4b7483425b7dcd304",
+      "speaker": "5639"
+    },
+    {
+      "chapter": "123440",
+      "clip": "260-123440-0001",
+      "flac_sha256": "449a66d0f644eb6ff82a52fc4c45b3dbf96daf10d4cef97877e7789b46f42346",
+      "speaker": "260"
+    },
+    {
+      "chapter": "123440",
+      "clip": "260-123440-0002",
+      "flac_sha256": "f5497179cc011bb2d0a131789b68d322ef332a5c2da600df679873e7d981430e",
+      "speaker": "260"
+    },
+    {
+      "chapter": "123440",
+      "clip": "260-123440-0004",
+      "flac_sha256": "288d22f60ab2527ac2e4035a16c9095438c71deed8becde769d91a964234d139",
+      "speaker": "260"
+    },
+    {
+      "chapter": "123440",
+      "clip": "260-123440-0006",
+      "flac_sha256": "2f3da7ce72594375ef4aa623e444fe3fa6c04b0b51a1b2acfd9f6a98c3d13392",
+      "speaker": "260"
+    },
+    {
+      "chapter": "123440",
+      "clip": "260-123440-0007",
+      "flac_sha256": "87cb8fbcddb28a25deeb6ce7a889312eaede1ef07d26ebfdafe86c2a400ab493",
+      "speaker": "260"
+    },
+    {
+      "chapter": "123440",
+      "clip": "260-123440-0008",
+      "flac_sha256": "5d72083fbfb180e03ff11c5f2a30c7bd6805b684277984ded8b285bedb89286e",
+      "speaker": "260"
+    }
+  ],
+  "model_archive_sha256": "17f945007b52ccd8b7200ffc7c5652e9e8e961dfdf479cefcabd06cf5703630b",
+  "revisions": {
+    "baseline": "dadbfeb063a8fc5d6ae3d8316fe0ffb55f9adc80",
+    "candidate": "6164a27795750571dfe42ce91757483e95003cb6"
+  },
+  "timing": "in-memory warm model decode only, alternating path order; excludes audio IO, DSP subprocess, VAD, application and paste"
+}
