@@ -22,7 +22,10 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TestWatcher
+import org.junit.runner.Description
 import org.junit.runner.RunWith
 import java.io.File
 import java.util.regex.Pattern
@@ -34,10 +37,29 @@ class VoiceEditorIntegrationTest {
     private val ctx = inst.targetContext
     private val device = UiDevice.getInstance(inst)
     private val fixture = File(ctx.filesDir, "ci/voice_fixture.wav")
+    private val fixturePackage = inst.context.packageName
+    private val fixtureComponent = "$fixturePackage/${VoiceFixtureEditorActivity::class.java.name}"
+    private var launchResult = "Activity launch was not requested"
     private val mic = By.desc(Pattern.compile("^Dictate with Humming\\..*"))
     private val stop = By.text("Stop")
     private val insert = By.text("Insert dictation")
     private val harnessEnabled = InstrumentationRegistry.getArguments().getString("humming.editorFixture") == "true"
+
+    @get:Rule
+    val failureEvidence = object : TestWatcher() {
+        override fun failed(e: Throwable, description: Description) {
+            if (!harnessEnabled) return
+            val directory = File(ctx.filesDir, "ci").apply { mkdirs() }
+            val base = File(directory, "offline_editor_${description.methodName}")
+            runCatching { device.dumpWindowHierarchy(File("${base.path}.xml")) }
+            runCatching { device.takeScreenshot(File("${base.path}.png")) }
+            runCatching {
+                File("${base.path}.txt").writeText(
+                    "component=$fixtureComponent\nforeground=${device.currentPackageName}\n$launchResult\n",
+                )
+            }
+        }
+    }
 
     @Before
     fun prepare() {
@@ -53,11 +75,17 @@ class VoiceEditorIntegrationTest {
         Prefs.set(ctx, Prefs.KEY_LIVE_TYPING, true)
         Prefs.set(ctx, Prefs.KEY_VOICE_EDIT, false)
         Prefs.set(ctx, Prefs.KEY_INCOGNITO, false)
-        val launch = Intent()
-            .setClassName(inst.context.packageName, VoiceFixtureEditorActivity::class.java.name)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-        inst.context.startActivity(launch)
-        waitFor(By.text("First"), "External fixture screen launched")
+        assertFalse("Fixture host must be external to Humming", fixturePackage == ctx.packageName)
+        val flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        // The emulator shell starts the explicit test component and returns why a launch failed.
+        // No dependency on whichever app was foreground after the previous instrumentation case.
+        launchResult = device.executeShellCommand("am start -W -f $flags -n $fixtureComponent").trim()
+        assertTrue(
+            "External fixture launch command: $launchResult",
+            launchResult.lineSequence().any { it.trim() == "Status: ok" },
+        )
+        waitFor(focusButton("First"), "External fixture screen launched: $fixtureComponent")
+        assertCounts("First", 0)
     }
 
     @After
@@ -70,7 +98,7 @@ class VoiceEditorIntegrationTest {
 
     @Test
     fun localAudioReachesOnlyOriginalEditorExactlyOnce() {
-        tap(By.text("First"), "first editor")
+        tap(focusButton("First"), "first editor")
         startFixture()
         waitFor(By.text("On-device"), "The actual dictation session declares its on-device route")
         assertCounts("First", 0)
@@ -89,18 +117,21 @@ class VoiceEditorIntegrationTest {
 
     @Test
     fun switchedEditorNeedsExplicitInsertAndProtectedEditorCannotRecover() {
-        tap(By.text("First"), "first editor")
+        tap(focusButton("First"), "first editor")
         startFixture()
-        tap(By.text("Second"), "move to another field before finalizing")
+        tap(focusButton("Second"), "move to another field before finalizing")
         waitForAllSamples()
         tap(stop, "Stop while second field is focused")
         waitFor(insert, "An uninserted result is offered explicitly")
         assertCounts("First", 0)
         assertCounts("Second", 0)
-        tap(By.text("Select text in second"), "create a non-collapsed selection in the chosen destination")
+        tap(
+            By.pkg(fixturePackage).desc(VoiceFixtureEditorActivity.SELECT_SECOND_ACTION),
+            "create a non-collapsed selection in the chosen destination",
+        )
         waitFor(By.text("Insert dictation").enabled(false), "Recovery cannot overwrite an active selection")
         assertCounts("Second", 0)
-        tap(By.text("Second"), "collapse the selection in the same editor")
+        tap(focusButton("Second"), "collapse the selection in the same editor")
         waitFor(By.text("Insert dictation").enabled(true), "Recovery re-enables once the caret is collapsed")
         tap(insert, "Insert dictation only after choosing a destination")
         assertCounts("Second", 1)
@@ -108,13 +139,19 @@ class VoiceEditorIntegrationTest {
         assertCounts("First", 0)
 
         startFixture()
-        tap(By.text("Protected"), "move to a password field during capture")
-        waitFor(By.desc("Protected editor").focused(true), "Android granted focus to the password editor")
+        tap(focusButton("Protected"), "move to a password field during capture")
+        waitFor(
+            By.pkg(fixturePackage).desc("Protected editor").focused(true),
+            "Android granted focus to the password editor",
+        )
         assertTrue("Capture stops in a protected editor", device.wait(Until.gone(stop), WAIT_MS))
         assertFalse("Protected field never offers recovery", device.hasObject(insert))
         assertCounts("Protected", 0)
-        tap(By.text("First"), "return to a normal field")
-        waitFor(By.desc("First editor").focused(true), "Android granted focus to the ordinary editor")
+        tap(focusButton("First"), "return to a normal field")
+        waitFor(
+            By.pkg(fixturePackage).desc("First editor").focused(true),
+            "Android granted focus to the ordinary editor",
+        )
         waitFor(mic, "The ordinary Humming keyboard returned")
         assertFalse("Returning to an ordinary editor never resumes the canceled capture", device.hasObject(stop))
         assertFalse("Entering the protected field discarded the draft", device.hasObject(insert))
@@ -153,9 +190,12 @@ class VoiceEditorIntegrationTest {
     private fun waitFor(selector: BySelector, description: String) =
         assertTrue(description, device.wait(Until.hasObject(selector), WAIT_MS))
 
+    private fun focusButton(label: String): BySelector =
+        By.pkg(fixturePackage).desc(VoiceFixtureEditorActivity.focusAction(label))
+
     private fun assertCounts(label: String, commits: Int) {
         val counts = VoiceFixtureEditorActivity.countsLine(label, commits, composing = 0, deletes = 0)
-        waitFor(By.text(counts), counts)
+        waitFor(By.pkg(fixturePackage).text(counts), counts)
     }
 
     private fun assertTranscriptIn(label: String, prefix: String) {
@@ -163,7 +203,10 @@ class VoiceEditorIntegrationTest {
             "^" + Pattern.quote(prefix) + ".*wish to see it any more.*$",
             Pattern.CASE_INSENSITIVE or Pattern.DOTALL,
         )
-        waitFor(By.desc("$label editor").text(expectedText), "Delimited speech added to $label and prefix preserved")
+        waitFor(
+            By.pkg(fixturePackage).desc("$label editor").text(expectedText),
+            "Delimited speech added to $label and prefix preserved",
+        )
     }
 
     private companion object {

@@ -93,12 +93,23 @@ offline_editor() (
   adb shell svc data disable || exit 1
   adb shell settings get global airplane_mode_on | tr -d '\r' | grep -qx 1 || exit 1
   adb shell pm grant "$PKG" "$MIC_PERMISSION" || exit 1
-  instrument offline_editor -e humming.editorFixture true \
-    -e class com.humming.keyboard.VoiceEditorIntegrationTest || exit 1
+  if ! instrument offline_editor -e humming.editorFixture true \
+    -e class com.humming.keyboard.VoiceEditorIntegrationTest; then
+    adb logcat -d -s ActivityTaskManager:I AndroidRuntime:E > "$OUT/offline_editor_android_log.txt" || true
+    adb shell dumpsys activity activities \
+      | grep -E 'VoiceFixtureEditorActivity|[Rr]esumedActivity' > "$OUT/offline_editor_foreground.txt" || true
+    exit 1
+  fi
   # JUnit can report OK when assumptions skipped; require both native cases to report actual success.
   [ "$(tr -d '\r' < "$OUT/offline_editor.txt" | grep -c '^INSTRUMENTATION_STATUS_CODE: 0$')" = 2 ]
 )
 offline_editor || status=1
+for case in localAudioReachesOnlyOriginalEditorExactlyOnce switchedEditorNeedsExplicitInsertAndProtectedEditorCannotRecover; do
+  for suffix in txt xml png; do
+    evidence=offline_editor_${case}.${suffix}
+    private_file "ci/$evidence" "$OUT/$evidence"
+  done
+done
 
 private_file ci/failure_hierarchy.xml "$OUT/failure_hierarchy.xml"
 adb pull /data/local/tmp/humming "$OUT/screens" > /dev/null || status=1

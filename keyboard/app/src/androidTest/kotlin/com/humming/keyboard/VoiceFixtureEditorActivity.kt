@@ -34,6 +34,7 @@ class VoiceFixtureEditorActivity : Activity() {
         content.addView(
             Button(this).apply {
                 text = "Select text in second"
+                contentDescription = SELECT_SECOND_ACTION
                 setOnClickListener {
                     second.requestFocus()
                     second.setSelection(0, 4)
@@ -64,6 +65,7 @@ class VoiceFixtureEditorActivity : Activity() {
         choices.addView(
             Button(this).apply {
                 this.text = label
+                contentDescription = focusAction(label)
                 setOnClickListener {
                     field.requestFocus()
                     field.setSelection(field.length())
@@ -139,9 +141,12 @@ class VoiceFixtureEditorActivity : Activity() {
     internal companion object {
         const val FIRST_TEXT = "First fixture prefix."
         const val SECOND_TEXT = "Second fixture prefix."
+        const val SELECT_SECOND_ACTION = "Select text in second editor"
         private const val COMMIT = 0
         private const val COMPOSING = 1
         private const val DELETE = 2
+
+        fun focusAction(label: String) = "Focus $label editor"
 
         fun countsLine(label: String, commits: Int, composing: Int, deletes: Int) =
             "$label commits=$commits composing=$composing deletes=$deletes"
