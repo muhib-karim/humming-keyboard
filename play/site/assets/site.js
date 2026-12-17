@@ -131,7 +131,7 @@
 
   var demoTabs = Array.from(document.querySelectorAll("[data-demo]"));
   if (demoTabs.length) {
-    function showDemo(btn) {
+    function showDemo(btn, scrollTab) {
       var key = btn.getAttribute("data-demo");
       var d = DEMOS[key];
       if (!d) return;
@@ -147,13 +147,13 @@
       setTxt("demo-badge", d.badge);
       setTxt("demo-out-text", d.outText);
       setTxt("demo-meta", d.meta);
-      btn.scrollIntoView({ block: "nearest", inline: "nearest" });
+      if (scrollTab) btn.scrollIntoView({ block: "nearest", inline: "nearest" });
     }
     demoTabs.forEach(function (t) {
-      t.addEventListener("click", function () { showDemo(t); });
+      t.addEventListener("click", function () { showDemo(t, true); });
     });
-    setupArrowKeyNav(demoTabs, showDemo);
-    showDemo(demoTabs[0]);
+    setupArrowKeyNav(demoTabs, function (btn) { showDemo(btn, true); });
+    showDemo(demoTabs[0], false);
   }
 
   var platTabs = Array.from(document.querySelectorAll("[data-plat]"));
