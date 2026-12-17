@@ -50,12 +50,20 @@ fi
 
 instrument() { # name, am instrument arguments...
   local name=$1; shift
-  adb shell am instrument -w -r "$@" "$RUNNER" > "$OUT/$name.txt" 2>&1 || true
-  if grep -q '^OK (' "$OUT/$name.txt" && ! grep -q 'FAILURES!!!' "$OUT/$name.txt"; then
-    echo "$name: OK ($(grep '^OK (' "$OUT/$name.txt" | head -1))"
+  local rc=0
+  local -a run=(adb shell am instrument -w -r "$@" "$RUNNER")
+  if [ -n "${INSTRUMENT_TIMEOUT:-}" ]; then
+    run=(timeout --kill-after=5s "$INSTRUMENT_TIMEOUT" "${run[@]}")
+  fi
+  "${run[@]}" > "$OUT/$name.txt" 2>&1 || rc=$?
+  local verdict
+  verdict=$(grep '^OK (' "$OUT/$name.txt" | head -1 | tr -d '\r') || verdict=
+  if [ "$rc" = 0 ] && [ -n "$verdict" ] && [ "$verdict" = "${INSTRUMENT_EXPECTED_OK:-$verdict}" ] \
+    && ! grep -q 'FAILURES!!!' "$OUT/$name.txt"; then
+    echo "$name: OK ($verdict)"
     return 0
   else
-    echo "$name: FAILED (log: $OUT/$name.txt)"
+    echo "$name: FAILED (adb/timeout exit $rc; log: $OUT/$name.txt)"
     tail -n 30 "$OUT/$name.txt" || true
     return 1
   fi
@@ -76,6 +84,8 @@ adb shell dumpsys meminfo "$PKG" > "$OUT/meminfo_after_voice.txt" || true
 
 instrument smoke -e class com.humming.keyboard.ImeSmokeTest || status=1
 instrument humming_e2e -e class com.humming.keyboard.HummingE2eTest || status=1
+INSTRUMENT_TIMEOUT=2m INSTRUMENT_EXPECTED_OK='OK (1 test)' instrument voice_recovery_semantics \
+  -e class com.humming.keyboard.VoiceRecoveryActionSemanticsTest || status=1
 
 # Revoking can terminate a running app, so reset permission between instrumentation invocations.
 MIC_PERMISSION=android.permission.RECORD_AUDIO
@@ -98,7 +108,7 @@ offline_editor() (
 )
 offline_editor || status=1
 for case in localAudioReachesOnlyOriginalEditorExactlyOnce switchedEditorNeedsExplicitInsertAndProtectedEditorCannotRecover; do
-  for suffix in txt xml png; do
+  for suffix in txt xml png stack.txt; do
     evidence=offline_editor_${case}.${suffix}
     private_file "ci/$evidence" "$OUT/$evidence"
   done

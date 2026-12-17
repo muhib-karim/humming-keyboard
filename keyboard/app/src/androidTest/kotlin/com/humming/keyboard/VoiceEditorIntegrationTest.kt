@@ -5,8 +5,11 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
+import android.view.accessibility.AccessibilityWindowInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -15,6 +18,10 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import dev.patrickgold.florisboard.BuildConfig
 import dev.patrickgold.florisboard.ime.voice.HummingVoice
+import dev.patrickgold.florisboard.ime.voice.VoiceState
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -29,6 +36,9 @@ import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 import org.junit.runner.RunWith
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
 import java.util.regex.Pattern
 
 /** Native IME integration: fixture PCM in place of AudioRecord, real on-device model, external Android editors. */
@@ -45,6 +55,7 @@ class VoiceEditorIntegrationTest {
     private val stop = By.text("Stop")
     private val insert = By.text("Insert dictation")
     private val harnessEnabled = InstrumentationRegistry.getArguments().getString("humming.editorFixture") == "true"
+    private val fixtureEmulator = harnessEnabled && BuildConfig.DEBUG && Build.HARDWARE in setOf("ranchu", "goldfish")
 
     @get:Rule
     val caseName = TestName()
@@ -52,18 +63,59 @@ class VoiceEditorIntegrationTest {
     @get:Rule
     val failureEvidence = object : TestWatcher() {
         override fun failed(e: Throwable, description: Description) {
-            if (!harnessEnabled) return
-            phase("evidence: collecting test window")
-            val directory = File(ctx.filesDir, "ci").apply { mkdirs() }
-            val base = File(directory, "offline_editor_${description.methodName}")
-            runCatching { device.dumpWindowHierarchy(File("${base.path}.xml")) }
-            runCatching { device.takeScreenshot(File("${base.path}.png")) }
-            runCatching {
-                File("${base.path}.txt").writeText(
-                    "component=$fixtureComponent\nforeground=${device.currentPackageName}\n$launchResult\n",
-                )
-            }
+            captureFailureEvidence(description.methodName, "after lifecycle", e, overwrite = false)
         }
+    }
+
+    private fun withFailureEvidence(block: () -> Unit) {
+        try {
+            block()
+        } catch (failure: AssertionError) {
+            // Preserve the original rendered IME and voice state before @After cancels the panel.
+            runCatching { captureFailureEvidence(caseName.methodName, "before cleanup", failure) }
+                .exceptionOrNull()?.let(failure::addSuppressed)
+            throw failure
+        }
+    }
+
+    private fun captureFailureEvidence(method: String, stage: String, failure: Throwable, overwrite: Boolean = true) {
+        if (!fixtureEmulator) return
+        val directory = File(ctx.filesDir, "ci").apply { mkdirs() }
+        val base = File(directory, "offline_editor_$method")
+        val report = File("${base.path}.txt")
+        if (!overwrite && report.exists()) return
+        val state = HummingVoice.state.value
+        phase("evidence: $stage phase=${state.phase} canInsert=${state.recoveryCanInsert}")
+        val reason = failure.message.orEmpty().lineSequence().firstOrNull().orEmpty().take(500)
+        val origin = failure.stackTrace.firstOrNull { it.className == javaClass.name }
+        report.writeText(
+            "stage=$stage\ncomponent=$fixtureComponent\nbuild=${BuildConfig.BUILD_COMMIT_HASH}\n" +
+                "phase=${state.phase} canInsert=${state.recoveryCanInsert}\n" +
+                "failure=${failure.javaClass.simpleName}: $reason\nat=$origin\n$launchResult\n",
+        )
+        // Log the assertion before touching Android UI automation. A stuck Binder must not hide it
+        // or block JUnit/teardown. Only the verified fixture window on this test emulator may be captured.
+        val task = FutureTask { captureFixtureWindow(base) }
+        Thread(task, "humming-editor-evidence").apply { isDaemon = true }.start()
+        runCatching { task.get(EVIDENCE_SECONDS, TimeUnit.SECONDS) }
+            .onFailure { phase("evidence: UI capture unavailable") }
+        task.cancel(true)
+    }
+
+    private fun captureFixtureWindow(base: File) {
+        if (!fixtureEmulator || !fixtureIsForeground()) return
+        runCatching { device.takeScreenshot(File("${base.path}.png")) }
+        if (Thread.currentThread().isInterrupted || !fixtureIsForeground()) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            inst.uiAutomation.clearCache()
+        }
+        runCatching { device.dumpWindowHierarchy(File("${base.path}.xml")) }
+    }
+
+    private fun fixtureIsForeground(): Boolean = inst.uiAutomation.windows.any { window ->
+        window.type == AccessibilityWindowInfo.TYPE_APPLICATION &&
+            window.isFocused &&
+            window.root?.packageName == fixturePackage
     }
 
     // Only fixed test milestones, never dictated text or an editor's contents.
@@ -74,11 +126,11 @@ class VoiceEditorIntegrationTest {
     @Before
     fun prepare() {
         assumeTrue("Run from the dedicated offline editor harness", harnessEnabled)
-        check(BuildConfig.DEBUG && Build.HARDWARE in setOf("ranchu", "goldfish")) { "Fixture is emulator-only" }
+        check(fixtureEmulator) { "Fixture is emulator-only" }
         assertTrue("Canonical 16kHz mono PCM fixture staged", fixture.isFile && fixture.length() > Wav.HEADER_BYTES)
         assertTrue("Fast model was set up before networking was disabled", ModelStore.ready(ctx, VoiceModels.FAST))
         assertEquals(PackageManager.PERMISSION_GRANTED, ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO))
-        phase("prepare: select debug IME")
+        phase("prepare: select debug IME (build ${BuildConfig.BUILD_COMMIT_HASH})")
         val ime = "${ctx.packageName}/dev.patrickgold.florisboard.FlorisImeService"
         device.executeShellCommand("ime enable $ime")
         device.executeShellCommand("ime set $ime")
@@ -112,16 +164,32 @@ class VoiceEditorIntegrationTest {
 
     @After
     fun stopFixture() {
-        if (harnessEnabled && BuildConfig.DEBUG && Build.HARDWARE in setOf("ranchu", "goldfish")) {
+        if (fixtureEmulator) {
             phase("teardown: cancel on main")
             TestAudio.set(null)
-            inst.runOnMainSync { HummingVoice.cancel() }
+            val done = CountDownLatch(1)
+            var failure: Throwable? = null
+            Handler(Looper.getMainLooper()).post {
+                try {
+                    failure = runCatching { HummingVoice.cancel() }.exceptionOrNull()
+                } finally {
+                    done.countDown()
+                }
+            }
+            if (!done.await(CLEANUP_SECONDS, TimeUnit.SECONDS)) {
+                val stack = Looper.getMainLooper().thread.stackTrace.joinToString("\n")
+                File(ctx.filesDir, "ci/offline_editor_${caseName.methodName}.stack.txt").writeText(stack)
+                throw AssertionError(
+                    "IME main thread did not complete cleanup in ${CLEANUP_SECONDS}s. See stack artifact.",
+                )
+            }
+            failure?.let { throw it }
             phase("teardown: complete")
         }
     }
 
     @Test
-    fun localAudioReachesOnlyOriginalEditorExactlyOnce() {
+    fun localAudioReachesOnlyOriginalEditorExactlyOnce() = withFailureEvidence {
         tap(focusButton("First"), "first editor")
         startFixture()
         waitFor(By.text("On-device"), "The actual dictation session declares its on-device route")
@@ -140,7 +208,7 @@ class VoiceEditorIntegrationTest {
     }
 
     @Test
-    fun switchedEditorNeedsExplicitInsertAndProtectedEditorCannotRecover() {
+    fun switchedEditorNeedsExplicitInsertAndProtectedEditorCannotRecover() = withFailureEvidence {
         tap(focusButton("First"), "first editor")
         startFixture()
         tap(focusButton("Second"), "move to another field before finalizing")
@@ -153,11 +221,7 @@ class VoiceEditorIntegrationTest {
         tap(focusButton("Second"), "collapse the selection in the same editor")
         val suffix = VoiceFixtureEditorActivity.SECOND_TEXT.length
         assertSelection("Second", suffix, suffix)
-        waitFor(
-            By.pkg(ctx.packageName).text("Dictation not inserted. Place the cursor, then tap Insert."),
-            "Recovery re-enables once the caret is collapsed",
-        )
-        assertTrue("Insert is an action again at the collapsed cursor", hasClickableInsert())
+        waitForRecovery(available = true)
         tap(insert, "Insert dictation only after choosing a destination")
         assertCounts("Second", 1)
         assertTranscriptIn("Second", VoiceFixtureEditorActivity.SECOND_TEXT)
@@ -192,11 +256,7 @@ class VoiceEditorIntegrationTest {
         )
         val rangeEnd = VoiceFixtureEditorActivity.SECOND_SELECTION_END
         assertSelection("Second", 0, rangeEnd)
-        waitFor(
-            By.pkg(ctx.packageName).text("Place the cursor without selecting text to insert dictation."),
-            "The IME explains why insertion is blocked",
-        )
-        assertFalse("The Android accessibility tree exposes no Insert action while selected", hasClickableInsert())
+        waitForRecovery(available = false)
         val label = checkNotNull(device.wait(Until.findObject(insert), WAIT_MS))
         val bounds = label.visibleBounds
         assertTrue(
@@ -219,13 +279,25 @@ class VoiceEditorIntegrationTest {
         waitFor(By.pkg(fixturePackage).desc(report), "The external editor reports $report")
     }
 
-    private fun hasClickableInsert() =
-        device.hasObject(By.pkg(ctx.packageName).text("Insert dictation").clickable(true)) ||
-            device.hasObject(By.pkg(ctx.packageName).clickable(true).hasDescendant(insert))
+    // The external-editor test asserts behavior via a real tap and InputConnection writes.
+    // UIAutomator can cache the IME's previous accessibility tree across a selection change.
+    private fun waitForRecovery(available: Boolean) = waitForVoiceState("recovery availability=$available") {
+        it.phase == VoiceState.Phase.RECOVERABLE && it.recoveryCanInsert == available
+    }
+
+    private fun waitForVoiceState(description: String, predicate: (VoiceState) -> Boolean) {
+        phase("wait: $description")
+        val matching = runBlocking {
+            withTimeoutOrNull(WAIT_MS) { HummingVoice.state.first { predicate(it) } }
+        }
+        val current = HummingVoice.state.value
+        assertNotNull("$description (phase=${current.phase}, canInsert=${current.recoveryCanInsert})", matching)
+    }
 
     private fun startFixture() {
         TestAudio.set(fixture.absolutePath)
         tap(mic, "keyboard microphone")
+        waitForVoiceState("native IME is listening") { it.phase == VoiceState.Phase.LISTENING }
         waitFor(stop, "Native IME capture has started")
     }
 
@@ -250,6 +322,7 @@ class VoiceEditorIntegrationTest {
         val target = device.wait(Until.findObject(selector), WAIT_MS)
         assertNotNull(description, target)
         target!!.click()
+        phase("tap dispatched: $description")
     }
 
     private fun waitFor(selector: BySelector, description: String) =
@@ -278,5 +351,7 @@ class VoiceEditorIntegrationTest {
     private companion object {
         const val WAIT_MS = 25_000L
         const val FINAL_MARGIN_MS = 750L
+        const val CLEANUP_SECONDS = 5L
+        const val EVIDENCE_SECONDS = 3L
     }
 }

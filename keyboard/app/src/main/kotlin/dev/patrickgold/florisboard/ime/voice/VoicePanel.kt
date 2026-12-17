@@ -52,7 +52,7 @@ private const val FULL_PERCENT = 100
 private const val SECONDS_PER_MINUTE = 60L
 private const val BAR_MIDPOINT = 0.5f
 
-private data class VoiceStripColors(
+internal data class VoiceStripColors(
     val surface: Color,
     val ink: Color,
     val muted: Color,
@@ -167,7 +167,13 @@ private fun voiceStripMessage(state: VoiceState, feedback: VoiceFeedback, colors
         "Place the cursor without selecting text to insert dictation."
     } else {
         draft?.takeIf { it.isNotBlank() } ?: state.message.ifBlank {
-            defaultStripMessage(feedback)
+            when (feedback) {
+                VoiceFeedback.LISTENING -> "Tap Stop when you’re done."
+                VoiceFeedback.PROCESSING -> "Finishing your words…"
+                VoiceFeedback.RECOVERY -> "Nothing was inserted. Choose where to place the result."
+                VoiceFeedback.NO_SPEECH -> "Nothing was inserted."
+                else -> ""
+            }
         }
     }
     if (text.isNotBlank()) {
@@ -179,14 +185,6 @@ private fun voiceStripMessage(state: VoiceState, feedback: VoiceFeedback, colors
             overflow = TextOverflow.Ellipsis,
         )
     }
-}
-
-private fun defaultStripMessage(feedback: VoiceFeedback) = when (feedback) {
-    VoiceFeedback.LISTENING -> "Tap Stop when you’re done."
-    VoiceFeedback.PROCESSING -> "Finishing your words…"
-    VoiceFeedback.RECOVERY -> "Nothing was inserted. Choose where to place the result."
-    VoiceFeedback.NO_SPEECH -> "Nothing was inserted."
-    else -> ""
 }
 
 @Composable
@@ -237,24 +235,40 @@ private fun voiceStripButtons(
             Text(secondary, color = colors.ink)
         }
         if (primary != null) {
-            val modifier = Modifier.heightIn(min = 48.dp).weight(1f, fill = false)
-            if (primary.enabled) {
-                Button(
-                    modifier = modifier,
-                    shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.ink, contentColor = colors.surface),
-                    onClick = primary.run,
-                ) {
-                    Text(primary.name)
-                }
-            } else {
-                // A disabled Material Button can still present an action in the IME's Android
-                // accessibility tree. Render an inert surface: no click handler or click semantics.
-                Surface(modifier, shape = RoundedCornerShape(10.dp), color = colors.line, contentColor = colors.muted) {
-                    Box(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-                        Text(primary.name, style = MaterialTheme.typography.labelLarge)
-                    }
-                }
+            voiceStripPrimaryAction(
+                label = primary.name,
+                available = primary.enabled,
+                onClick = primary.run,
+                modifier = Modifier.heightIn(min = 48.dp).weight(1f, fill = false),
+                colors = colors,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun voiceStripPrimaryAction(
+    label: String,
+    available: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    colors: VoiceStripColors = LightVoiceStrip,
+) {
+    val shape = RoundedCornerShape(10.dp)
+    if (available) {
+        Button(
+            modifier = modifier,
+            shape = shape,
+            colors = ButtonDefaults.buttonColors(containerColor = colors.ink, contentColor = colors.surface),
+            onClick = onClick,
+        ) {
+            Text(label)
+        }
+    } else {
+        // Keep the affordance visible, but do not install an interaction or an accessibility action.
+        Surface(modifier, shape = shape, color = colors.line, contentColor = colors.muted) {
+            Box(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+                Text(label, style = MaterialTheme.typography.labelLarge)
             }
         }
     }
