@@ -235,6 +235,8 @@ android {
         }
         unitTests.all {
             it.useJUnitPlatform()
+            // Use Maven Central’s canonical host for Robolectric’s separate Android SDK downloads.
+            it.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
         }
     }
 }

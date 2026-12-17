@@ -1,0 +1,40 @@
+# Exact v8.21.2 fingerprints from 14f28b2 only; keep scanning every file and future commit.
+# Bangla benchmark: 36 speaker-key SHA-256 digests recomputed from public SUBAK.KO/SPRING metadata,
+# plus the public sherpa Bengali model tokens.txt SHA-256 recomputed from the pinned release archive.
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:560
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:569
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:578
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:587
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:596
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:605
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:614
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:623
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:632
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:641
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:650
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:659
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:669
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:677
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:685
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:693
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:701
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:709
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:717
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:725
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:733
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:741
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:749
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:757
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:767
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:775
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:783
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:791
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:799
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:807
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:815
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:823
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:831
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:839
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:847
+14f28b247c558860794766c9096696e32d40f9d7:docs/bench/bangla-offline-20261217.json:generic-api-key:855
+14f28b247c558860794766c9096696e32d40f9d7:scripts/quantize_bangla_encoder.py:generic-api-key:15
