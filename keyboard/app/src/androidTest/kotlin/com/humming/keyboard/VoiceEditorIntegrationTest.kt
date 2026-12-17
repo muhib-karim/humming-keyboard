@@ -3,6 +3,7 @@ package com.humming.keyboard
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Rect
 import android.net.ConnectivityManager
 import android.os.Build
 import android.os.Handler
@@ -14,6 +15,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Configurator
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import dev.patrickgold.florisboard.BuildConfig
@@ -53,7 +56,7 @@ class VoiceEditorIntegrationTest {
     private var launchResult = "Activity launch was not requested"
     private val mic = By.desc(Pattern.compile("^Dictate with Humming\\..*"))
     private val stop = By.text("Stop")
-    private val insert = By.text("Insert dictation")
+    private val insert = By.pkg(ctx.packageName).text("Insert dictation")
     private val harnessEnabled = InstrumentationRegistry.getArguments().getString("humming.editorFixture") == "true"
     private val fixtureEmulator = harnessEnabled && BuildConfig.DEBUG && Build.HARDWARE in setOf("ranchu", "goldfish")
 
@@ -226,8 +229,7 @@ class VoiceEditorIntegrationTest {
         tap(focusButton("Second"), "collapse the selection in the same editor")
         val suffix = VoiceFixtureEditorActivity.SECOND_TEXT.length
         assertSelection("Second", suffix, suffix)
-        waitForRecovery(available = true)
-        tap(insert, "Insert dictation only after choosing a destination")
+        tapRecoveryAffordance(available = true)
         assertCounts("Second", 1)
         assertTranscriptIn("Second", VoiceFixtureEditorActivity.SECOND_TEXT)
         assertCounts("First", 0)
@@ -261,13 +263,7 @@ class VoiceEditorIntegrationTest {
         )
         val rangeEnd = VoiceFixtureEditorActivity.SECOND_SELECTION_END
         assertSelection("Second", 0, rangeEnd)
-        waitForRecovery(available = false)
-        val label = checkNotNull(device.wait(Until.findObject(insert), WAIT_MS))
-        val bounds = label.visibleBounds
-        assertTrue(
-            "Attempt a real screen tap on the disabled affordance",
-            device.click(bounds.centerX(), bounds.centerY()),
-        )
+        tapRecoveryAffordance(available = false)
         device.waitForIdle(1_000)
         assertCounts("First", 0)
         assertCounts("Second", 0)
@@ -277,6 +273,65 @@ class VoiceEditorIntegrationTest {
             By.pkg(fixturePackage).desc("Second editor").focused(true).text(VoiceFixtureEditorActivity.SECOND_TEXT),
             "Attempting recovery left the selected text untouched",
         )
+    }
+
+    private fun tapRecoveryAffordance(available: Boolean) {
+        waitForRecovery(available)
+        val bounds = freshInsertBounds()
+        val focused = By.pkg(fixturePackage).desc("Second editor").focused(true)
+        assertTrue("Second fixture editor remains focused before touching Insert", device.hasObject(focused))
+        val state = HummingVoice.state.value
+        assertEquals("Recovery is still displayed", VoiceState.Phase.RECOVERABLE, state.phase)
+        assertEquals("Insert still has the expected availability", available, state.recoveryCanInsert)
+        // Repeat only read-only geometry lookup, never the physical tap or a possible insertion.
+        phase("tap once: Insert dictation (available=$available, bounds=$bounds)")
+        assertTrue("The external fixture still owns the focused app window", fixtureIsForeground())
+        assertTrue("A physical tap at the Insert affordance was sent", device.click(bounds.centerX(), bounds.centerY()))
+    }
+
+    private fun freshInsertBounds(): Rect {
+        val config = Configurator.getInstance()
+        val previousIdleWait = config.waitForIdleTimeout
+        val bounds = try {
+            config.setWaitForIdleTimeout(INSERT_BOUNDS_IDLE_MS)
+            pollInsertBounds()
+        } finally {
+            config.setWaitForIdleTimeout(previousIdleWait)
+        }
+        assertNotNull("Find visible bounds for the current Humming Insert affordance", bounds)
+        val result = checkNotNull(bounds)
+        assertTrue(
+            "The center of Insert is on this display",
+            result.centerX() in 0 until device.displayWidth && result.centerY() in 0 until device.displayHeight,
+        )
+        return result
+    }
+
+    private fun pollInsertBounds(): Rect? {
+        val deadline = SystemClock.uptimeMillis() + INSERT_BOUNDS_WAIT_MS
+        var bounds: Rect? = null
+        var retriedStale = false
+        // The strip replaces a Button with inert Text. Capture the rectangle in the lookup attempt
+        // so the caller never retains a UiObject2 from the old strip.
+        while (bounds == null && SystemClock.uptimeMillis() < deadline) {
+            bounds = try {
+                device.findObject(insert)?.visibleBounds?.takeUnless { it.isEmpty }
+            } catch (_: StaleObjectException) {
+                refreshInsertCache(retriedStale)
+                retriedStale = true
+                null
+            }
+            if (bounds == null) SystemClock.sleep(INSERT_BOUNDS_POLL_MS)
+        }
+        return bounds
+    }
+
+    private fun refreshInsertCache(alreadyRetried: Boolean) {
+        if (alreadyRetried) return
+        phase("bounds: Insert was rebuilt; re-querying")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            inst.uiAutomation.clearCache()
+        }
     }
 
     private fun assertSelection(label: String, start: Int, end: Int) {
@@ -358,5 +413,8 @@ class VoiceEditorIntegrationTest {
         const val FINAL_MARGIN_MS = 750L
         const val CLEANUP_SECONDS = 5L
         const val EVIDENCE_SECONDS = 3L
+        const val INSERT_BOUNDS_WAIT_MS = 6_000L
+        const val INSERT_BOUNDS_IDLE_MS = 500L
+        const val INSERT_BOUNDS_POLL_MS = 100L
     }
 }
