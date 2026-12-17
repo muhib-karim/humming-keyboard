@@ -69,7 +69,7 @@ enum class AppTheme(val id: String) {
     AUTO_AMOLED("auto_amoled"),
     LIGHT("light"),
     DARK("dark"),
-    AMOLED_DARK("amoled_dark");
+    AMOLED_DARK("amoled_dark"),
 }
 
 val LocalNavController = staticCompositionLocalOf<NavController> {
@@ -120,7 +120,7 @@ class FlorisAppActivity : ComponentActivity() {
                 ) {
                     FlorisAppTheme(theme = appTheme) {
                         Surface(color = MaterialTheme.colorScheme.background) {
-                            AppContent()
+                            appContent()
                         }
                     }
                 }
@@ -163,7 +163,7 @@ class FlorisAppActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun AppContent() {
+    private fun appContent() {
         val navController = rememberNavController()
         val previewFieldController = rememberPreviewFieldController()
 
@@ -180,7 +180,6 @@ class FlorisAppActivity : ComponentActivity() {
             ) {
                 Column(
                     modifier = Modifier
-                        //.statusBarsPadding()
                         .navigationBarsPadding()
                         .conditional(LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) {
                             displayCutoutPadding()
@@ -198,31 +197,31 @@ class FlorisAppActivity : ComponentActivity() {
         }
 
         LaunchedEffect(intentToBeHandled) {
-            val intent = intentToBeHandled
-            if (intent != null) {
-                if (intent.action == Intent.ACTION_VIEW && intent.categories?.contains(Intent.CATEGORY_BROWSABLE) == true) {
-                    navController.handleDeepLink(intent)
+            val intent = intentToBeHandled ?: return@LaunchedEffect
+            val isWebDeepLink = intent.action == Intent.ACTION_VIEW &&
+                intent.categories?.contains(Intent.CATEGORY_BROWSABLE) == true
+            if (isWebDeepLink) {
+                navController.handleDeepLink(intent)
+            } else {
+                val data = if (intent.action == Intent.ACTION_VIEW) {
+                    intent.data
                 } else {
-                    val data = if (intent.action == Intent.ACTION_VIEW) {
-                        intent.data
-                    } else {
-                        intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
-                    }
-                    // This activity is exported: only copy content:// URIs from other apps with an
-                    // extension MIME type into the import cache.
-                    val allowed = data != null && ImportGate.isAllowed(
-                        scheme = data.scheme,
-                        authority = data.authority,
-                        mimeType = runCatching { contentResolver.getType(data) }.getOrNull() ?: intent.type,
-                        ownPackageName = packageName,
-                    )
-                    val workspace = if (allowed) {
-                        runCatching { cacheManager.readFromUriIntoCache(data!!) }.getOrNull()
-                    } else {
-                        null
-                    }
-                    navController.navigate(Routes.Ext.Import(ExtensionImportScreenType.EXT_ANY, workspace?.uuid))
+                    intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
                 }
+                // This activity is exported: only copy content:// URIs from other apps with an
+                // extension MIME type into the import cache.
+                val allowed = data != null && ImportGate.isAllowed(
+                    scheme = data.scheme,
+                    authority = data.authority,
+                    mimeType = runCatching { contentResolver.getType(data) }.getOrNull() ?: intent.type,
+                    ownPackageName = packageName,
+                )
+                val workspace = if (allowed) {
+                    runCatching { cacheManager.readFromUriIntoCache(data!!) }.getOrNull()
+                } else {
+                    null
+                }
+                navController.navigate(Routes.Ext.Import(ExtensionImportScreenType.EXT_ANY, workspace?.uuid))
             }
             intentToBeHandled = null
         }

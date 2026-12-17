@@ -51,7 +51,7 @@ import org.florisboard.lib.android.AndroidVersion
 import org.florisboard.lib.compose.stringRes
 
 @Composable
-fun SetupScreen() = FlorisScreen {
+fun setupScreen() = FlorisScreen {
     title = stringRes(R.string.setup__title)
     navigationIconVisible = false
     scrollable = true
@@ -74,6 +74,12 @@ fun SetupScreen() = FlorisScreen {
             }
         }
 
+    val step = keyboardSetupStep(isKeyboardEnabled, isKeyboardSelected)
+    // Android allows microphone foreground services without POST_NOTIFICATIONS.
+    val offerNotifications = AndroidVersion.ATLEAST_API33_T &&
+        notificationPermissionState == NotificationPermissionState.NOT_SET &&
+        context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+
     content {
         Column(
             modifier = Modifier
@@ -81,95 +87,108 @@ fun SetupScreen() = FlorisScreen {
                 .padding(horizontal = 24.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            when (keyboardSetupStep(isKeyboardEnabled, isKeyboardSelected)) {
-                KeyboardSetupStep.ENABLE -> {
-                    SetupInstructions(
-                        step = stringRes(R.string.setup__step_one),
-                        title = stringRes(R.string.setup__enable_ime__title),
-                        description = stringRes(R.string.setup__enable_ime__description),
-                    )
-                    Button(onClick = { InputMethodUtils.showImeEnablerActivity(context) }) {
-                        Text(stringRes(R.string.setup__enable_ime__open_settings_btn))
-                    }
-                }
-                KeyboardSetupStep.SELECT -> {
-                    SetupInstructions(
-                        step = stringRes(R.string.setup__step_two),
-                        title = stringRes(R.string.setup__select_ime__title),
-                        description = stringRes(R.string.setup__select_ime__description),
-                    )
-                    Button(onClick = { InputMethodUtils.showImePicker(context) }) {
-                        Text(stringRes(R.string.setup__select_ime__switch_keyboard_btn))
-                    }
-                }
-                KeyboardSetupStep.READY -> {
-                    SetupInstructions(
-                        step = null,
-                        title = stringRes(R.string.setup__finish_up__title),
-                        description = stringRes(R.string.setup__finish_up__voice_description),
-                    )
-                    Button(onClick = {
-                        scope.launch { prefs.internal.isImeSetUp.set(true) }
-                        navController.navigate(Routes.Settings.Home) {
-                            popUpTo(Routes.Setup.Screen) {
-                                inclusive = true
-                            }
-                        }
-                    }) {
-                        Text(stringRes(R.string.setup__finish_up__finish_btn))
-                    }
-
-                    // Android allows microphone foreground services without POST_NOTIFICATIONS.
-                    // Keep the opt-in available without making it a setup requirement.
-                    if (AndroidVersion.ATLEAST_API33_T &&
-                        notificationPermissionState == NotificationPermissionState.NOT_SET &&
-                        context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
-                        PackageManager.PERMISSION_GRANTED
-                    ) {
-                        HorizontalDivider()
-                        Text(
-                            text = stringRes(R.string.setup__grant_notification_permission__title),
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.semantics { heading() },
-                        )
-                        Text(
-                            text = stringRes(R.string.setup__grant_notification_permission__description),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        TextButton(onClick = {
-                            requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        }) {
-                            Text(stringRes(R.string.setup__grant_notification_permission__btn))
+            setupActions(
+                step = step,
+                onEnable = { InputMethodUtils.showImeEnablerActivity(context) },
+                onSelect = { InputMethodUtils.showImePicker(context) },
+                onFinish = {
+                    scope.launch { prefs.internal.isImeSetUp.set(true) }
+                    navController.navigate(Routes.Settings.Home) {
+                        popUpTo(Routes.Setup.Screen) {
+                            inclusive = true
                         }
                     }
+                },
+            )
+            if (step == KeyboardSetupStep.READY && offerNotifications) {
+                setupNotifications {
+                    requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
             }
+            setupLinks()
+        }
+    }
+}
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                val privacyPolicyUrl = stringRes(R.string.florisboard__privacy_policy_url)
-                TextButton(
-                    onClick = { context.launchUrl(privacyPolicyUrl) },
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text(stringRes(R.string.setup__footer__privacy_policy))
-                }
-                val repositoryUrl = stringRes(R.string.florisboard__repo_url)
-                TextButton(
-                    onClick = { context.launchUrl(repositoryUrl) },
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text(stringRes(R.string.setup__footer__repository))
-                }
+@Composable
+private fun setupActions(step: KeyboardSetupStep, onEnable: () -> Unit, onSelect: () -> Unit, onFinish: () -> Unit) {
+    when (step) {
+        KeyboardSetupStep.ENABLE -> {
+            setupInstructions(
+                step = stringRes(R.string.setup__step_one),
+                title = stringRes(R.string.setup__enable_ime__title),
+                description = stringRes(R.string.setup__enable_ime__description),
+            )
+            Button(onClick = onEnable) {
+                Text(stringRes(R.string.setup__enable_ime__open_settings_btn))
+            }
+        }
+        KeyboardSetupStep.SELECT -> {
+            setupInstructions(
+                step = stringRes(R.string.setup__step_two),
+                title = stringRes(R.string.setup__select_ime__title),
+                description = stringRes(R.string.setup__select_ime__description),
+            )
+            Button(onClick = onSelect) {
+                Text(stringRes(R.string.setup__select_ime__switch_keyboard_btn))
+            }
+        }
+        KeyboardSetupStep.READY -> {
+            setupInstructions(
+                step = null,
+                title = stringRes(R.string.setup__finish_up__title),
+                description = stringRes(R.string.setup__finish_up__voice_description),
+            )
+            Button(onClick = onFinish) {
+                Text(stringRes(R.string.setup__finish_up__finish_btn))
             }
         }
     }
 }
 
 @Composable
-private fun SetupInstructions(step: String?, title: String, description: String) {
+private fun setupNotifications(onAllow: () -> Unit) {
+    HorizontalDivider()
+    Text(
+        text = stringRes(R.string.setup__grant_notification_permission__title),
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.semantics { heading() },
+    )
+    Text(
+        text = stringRes(R.string.setup__grant_notification_permission__description),
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    TextButton(onClick = onAllow) {
+        Text(stringRes(R.string.setup__grant_notification_permission__btn))
+    }
+}
+
+@Composable
+private fun setupLinks() {
+    val context = LocalContext.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        val privacyPolicyUrl = stringRes(R.string.florisboard__privacy_policy_url)
+        TextButton(
+            onClick = { context.launchUrl(privacyPolicyUrl) },
+            modifier = Modifier.weight(1f),
+        ) {
+            Text(stringRes(R.string.setup__footer__privacy_policy))
+        }
+        val repositoryUrl = stringRes(R.string.florisboard__repo_url)
+        TextButton(
+            onClick = { context.launchUrl(repositoryUrl) },
+            modifier = Modifier.weight(1f),
+        ) {
+            Text(stringRes(R.string.setup__footer__repository))
+        }
+    }
+}
+
+@Composable
+private fun setupInstructions(step: String?, title: String, description: String) {
     if (step != null) {
         Text(text = step, style = MaterialTheme.typography.labelLarge)
     }
