@@ -461,10 +461,10 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
 
     val internal = Internal()
     inner class Internal {
-        val homeIsBetaToolboxCollapsed = boolean(
-            key = "internal__home_is_beta_toolbox_collapsed_040a01",
-            default = false,
-        )
+        // The old alpha Home card used internal__home_is_beta_toolbox_collapsed_040a01.
+        // That presentation state is no longer read or written.
+        // Older backups can still contain the key; it is not a Settings preference.
+
         val isImeSetUp = boolean(
             key = "internal__is_ime_set_up",
             default = false,
