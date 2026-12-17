@@ -1,7 +1,7 @@
 import { HISTORY_LENGTH, METER_FLOOR, METER_TIMEOUT_MS, meterHeight } from "./overlay-model";
 
 /** Draw the last five native RMS events, never a generated waveform. */
-export function makeLevelMeter(element: HTMLElement) {
+export function makeLevelMeter(element: HTMLElement, onInput?: (present: boolean) => void) {
   const bars = Array.from(element.querySelectorAll<HTMLElement>("i"));
   const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
   const history = Array<number>(HISTORY_LENGTH).fill(METER_FLOOR);
@@ -15,6 +15,7 @@ export function makeLevelMeter(element: HTMLElement) {
     timeout = undefined;
     history.fill(METER_FLOOR);
     draw();
+    onInput?.(false);
   };
   const expire = () => {
     const remaining = METER_TIMEOUT_MS - (performance.now() - latest);
@@ -25,12 +26,16 @@ export function makeLevelMeter(element: HTMLElement) {
   return {
     reset,
     sample(rms: number) {
-      if (preference.matches || !Number.isFinite(rms)) return;
+      if (!Number.isFinite(rms) || rms < 0) return;
+      latest = performance.now();
+      if (timeout === undefined) {
+        onInput?.(true);
+        timeout = window.setTimeout(expire, METER_TIMEOUT_MS);
+      }
+      if (preference.matches) return;
       history.shift();
       history.push(meterHeight(rms));
       draw();
-      latest = performance.now();
-      if (timeout === undefined) timeout = window.setTimeout(expire, METER_TIMEOUT_MS);
     },
   };
 }

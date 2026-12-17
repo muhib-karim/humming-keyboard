@@ -43,6 +43,15 @@
       <div class="foot" id="version"></div>
     </nav>
     <main>
+      <section id="dictation-recovery" class="card" aria-labelledby="dictation-recovery-title" hidden>
+        <h2 id="dictation-recovery-title">Check where your dictation landed</h2>
+        <p class="muted">Humming couldn't confirm it was inserted. Check the target app first so you don't paste it twice. A copy is available for up to two minutes, even with History off.</p>
+        <div class="row">
+          <button type="button" class="primary" id="dictation-recovery-copy">Copy to clipboard</button>
+          <button type="button" id="dictation-recovery-dismiss">Dismiss</button>
+        </div>
+        <p id="dictation-recovery-feedback" class="small muted" role="status"></p>
+      </section>
       <section id="tab-home" class="tab active">
         <header class="page-head dictation-head">
           <p class="dictation-kicker">Humming / Voice workspace</p>

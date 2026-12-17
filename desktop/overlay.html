@@ -7,14 +7,12 @@
     <link rel="stylesheet" href="/src/overlay.css" />
   </head>
   <body data-state="ready" data-mode="dictate">
-    <main class="bar" aria-label="Humming dictation">
+    <main class="bar" aria-label="Humming dictation" data-input="waiting">
       <div class="bar-row">
         <div class="capture">
           <span class="signal" aria-hidden="true"></span>
-          <div class="capture-text">
-            <span id="status" class="status" role="status">Ready</span>
-            <span id="mode" class="mode" hidden>Dictate</span>
-          </div>
+          <span id="status" class="status" role="status">Ready</span>
+          <span id="mode" class="mode" hidden>Dictate</span>
         </div>
         <div id="meter" class="meter" aria-hidden="true">
           <i></i><i></i><i></i><i></i><i></i>
@@ -22,8 +20,7 @@
         <span id="timer" class="timer" aria-hidden="true" hidden>0:00</span>
       </div>
       <div id="detail" class="detail" hidden>
-        <span id="detail-label" class="detail-label" aria-hidden="true"></span>
-        <span class="detail-text"><bdi id="detail-text"></bdi></span>
+        <span class="detail-text"><bdi id="detail-text" dir="auto"></bdi></span>
       </div>
     </main>
     <script type="module" src="/src/overlay.ts"></script>

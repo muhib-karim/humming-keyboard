@@ -138,7 +138,10 @@ When GitHub Actions runs, `desktop.yml` builds both installers on every push tha
    If holding keys is difficult, switch **Settings > Trigger mode** to **Press to start, press again to stop**, then **Save**.
 4. If a shortcut conflicts with another app, use **Record a shortcut** and **Save**. If the shortcut or
    automatic insertion is unavailable (for example, under Wayland), copy the result from **Try it here** or
-   **History** if enabled.
+   **History** if enabled. If Humming reports that it couldn't confirm an ordinary dictation was inserted,
+   check the target first. In Humming, **Copy to clipboard** is available for up to two minutes even when
+   History is off. Recovery doesn't auto-copy or retry insertion. It doesn't hold selection rewrites or
+   edit commands, and another recording clears the offer.
 
 ## Layout
 

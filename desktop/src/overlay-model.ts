@@ -45,8 +45,15 @@ const segmenter = typeof Intl.Segmenter === "function"
   : undefined;
 export function draftTail(text: string): string {
   const clean = text.trim();
-  if (clean.length <= 55) return clean;
+  const limit = 64;
+  if (clean.length <= limit) return clean;
   const units = segmenter ? Array.from(segmenter.segment(clean), ({ segment }) => segment) : Array.from(clean);
-  if (units.length <= 55) return clean;
-  return `…${units.slice(-54).join("").trimStart()}`;
+  if (units.length <= limit) return clean;
+  const clipped = units.length - (limit - 2); // Reserve two units for the ellipsis and space.
+  const tail = units.slice(clipped);
+  // Prefer a nearby word boundary, but keep a grapheme-safe suffix in scripts without spaces.
+  const split = !/\s/u.test(units[clipped - 1]) && !/\s/u.test(tail[0])
+    ? tail.slice(0, 12).findIndex((unit) => /\s/u.test(unit))
+    : -1;
+  return `… ${tail.slice(split + 1).join("").trimStart()}`;
 }

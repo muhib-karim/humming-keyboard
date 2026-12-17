@@ -47,18 +47,22 @@ pub fn insert(text: &str, method: &str, restore_clipboard: bool, paste_delay_ms:
         let mut e = enigo()?;
         return e.text(text).map_err(|x| x.to_string());
     }
+    // Establish keyboard access before temporarily replacing the user's clipboard.
+    let mut e = enigo()?;
     let mut cb = arboard::Clipboard::new().map_err(|e| format!("clipboard unavailable: {e}"))?;
     let previous = if restore_clipboard { cb.get_text().ok() } else { None };
     cb.set_text(text.to_string()).map_err(|e| format!("clipboard write failed: {e}"))?;
     sleep(Duration::from_millis(40));
-    let mut e = enigo()?;
-    paste_chord(&mut e)?;
-    // Give the target app time to read the clipboard before it is restored.
+    let result = paste_chord(&mut e);
+    // Even an ambiguous chord failure can leave the target reading the clipboard.
     sleep(Duration::from_millis(paste_delay_ms));
     if let Some(p) = previous {
-        let _ = cb.set_text(p);
+        // Don't overwrite a newer clipboard item set while the paste was in progress.
+        if cb.get_text().ok().as_deref() == Some(text) {
+            let _ = cb.set_text(p);
+        }
     }
-    Ok(())
+    result
 }
 
 fn copy_chord(e: &mut Enigo) -> Result<(), String> {
@@ -97,6 +101,21 @@ pub fn grab_selection(restore_clipboard: bool) -> Option<String> {
     copied
 }
 
+#[cfg(target_os = "linux")]
+pub fn copy(text: &str) -> Result<(), String> {
+    // X11/Wayland clipboard data can disappear when the last handle is dropped.
+    // Keep ownership of explicit copies until another application takes the selection.
+    use std::sync::Mutex;
+    static CLIPBOARD: Mutex<Option<arboard::Clipboard>> = Mutex::new(None);
+    let mut owned = CLIPBOARD.lock().map_err(|_| "clipboard unavailable".to_string())?;
+    let cb = match owned.as_mut() {
+        Some(cb) => cb,
+        None => owned.insert(arboard::Clipboard::new().map_err(|e| format!("clipboard unavailable: {e}"))?),
+    };
+    cb.set_text(text.to_string()).map_err(|e| format!("clipboard write failed: {e}"))
+}
+
+#[cfg(not(target_os = "linux"))]
 pub fn copy(text: &str) -> Result<(), String> {
     let mut cb = arboard::Clipboard::new().map_err(|e| format!("clipboard unavailable: {e}"))?;
     cb.set_text(text.to_string()).map_err(|e| format!("clipboard write failed: {e}"))

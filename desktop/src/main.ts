@@ -113,6 +113,65 @@ function renderStatus(s: Status) {
   renderTryActions();
 }
 
+// ---------------- unconfirmed insert recovery ----------------
+const recoveryPanel = $("#dictation-recovery");
+const recoveryCopy = $<HTMLButtonElement>("#dictation-recovery-copy");
+const recoveryFeedback = $("#dictation-recovery-feedback");
+let recoveryId: number | null = null;
+let recoveryTimer: number | undefined;
+let recoveryFetch = 0;
+
+function hideCopyOffer() {
+  clearTimeout(recoveryTimer);
+  recoveryId = null;
+  recoveryPanel.hidden = true;
+  recoveryFeedback.textContent = "";
+}
+
+async function refreshCopyOffer() {
+  const fetch = ++recoveryFetch;
+  const offer = await invoke<[id: number, remainingMs: number] | null>("dictation_copy_offer").catch(() => null);
+  if (fetch !== recoveryFetch) return;
+  hideCopyOffer();
+  if (!offer || offer[1] <= 0) return;
+  const [id, remainingMs] = offer;
+  recoveryId = id;
+  recoveryCopy.disabled = false;
+  recoveryPanel.hidden = false;
+  recoveryTimer = window.setTimeout(() => {
+    if (recoveryId === id) hideCopyOffer();
+    void invoke("dismiss_dictation_copy_offer", { id }).catch(() => {});
+  }, remainingMs);
+}
+
+recoveryCopy.addEventListener("click", async () => {
+  const id = recoveryId;
+  if (id === null || recoveryCopy.disabled) return;
+  recoveryCopy.disabled = true;
+  recoveryFeedback.textContent = "";
+  try {
+    await invoke("copy_unconfirmed_dictation", { id });
+    if (recoveryId !== id) return;
+    recoveryFeedback.textContent = "Copied to your system clipboard.";
+    clearTimeout(recoveryTimer);
+    recoveryTimer = window.setTimeout(() => {
+      if (recoveryId === id) hideCopyOffer();
+    }, 2200);
+  } catch {
+    if (recoveryId !== id) return;
+    recoveryCopy.disabled = false;
+    recoveryFeedback.textContent = "Couldn't copy. If the offer is still active, you can try again.";
+  }
+});
+
+$("#dictation-recovery-dismiss").addEventListener("click", () => {
+  const id = recoveryId;
+  if (id === null) return;
+  recoveryFetch += 1;
+  hideCopyOffer();
+  void invoke("dismiss_dictation_copy_offer", { id }).catch(() => {});
+});
+
 // ---------------- models ----------------
 const packDownload = $<HTMLButtonElement>("#speech-pack-download");
 const packProgress = $<HTMLProgressElement>("#speech-pack-progress");
@@ -703,6 +762,8 @@ async function boot() {
     if (selectedMeetingId == null) selectedMeetingId = m.id;
     if (document.querySelector("#tab-meetings.active")) renderMeetings();
   });
+  await listen("dictation-copy-offer", () => void refreshCopyOffer());
+  void refreshCopyOffer();
   await listen<DictationEvent>("dictation", (e) => {
     if (!e.payload.to_focused_app) {
       showTryResult(e.payload.error || e.payload.entry.text || "No speech detected. Try speaking a little closer to the microphone.", e.payload.entry.raw);
