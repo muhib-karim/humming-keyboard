@@ -1,0 +1,82 @@
+name: android-bangla-prototype
+
+# A PR can exercise this workflow before it exists on main. Not a release or required check.
+on:
+  pull_request:
+    paths:
+      - .github/workflows/android-bangla-prototype.yml
+      - keyboard/ci/bangla_offline_emulator.sh
+      - keyboard/ci/bangla_offline_prototype.sh
+      - keyboard/ci/BANGLA_OFFLINE_PROTOTYPE.md
+      - keyboard/app/src/androidTest/kotlin/com/humming/keyboard/BanglaOfflinePrototypeTest.kt
+      - keyboard/app/src/androidTest/kotlin/com/humming/keyboard/BanglaPrototypeInput.kt
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-bangla-prototype-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  prototype:
+    name: Non-gating offline Bangla JNI (API 34 x86_64)
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Android build SDK
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;35.0.0"
+      - name: Build debug and instrumentation APKs without release keys
+        working-directory: keyboard
+        run: bash gradlew --no-daemon -Phumming.abis=x86_64 :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Fetch the pinned upstream FP32 research fixture on the host
+        run: |
+          curl --fail --location --retry 3 --max-time 240 --max-filesize 87289525 \
+            --proto '=https' --proto-redir '=https' \
+            'https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-bn-vosk-2026-02-09.tar.bz2' \
+            -o "$RUNNER_TEMP/bangla-prototype.tar.bz2"
+          cd "$RUNNER_TEMP"
+          echo '1bc89d81ee33ba7ddef8454736aeeb55e3cc1593274272485c6da342202b4b18  bangla-prototype.tar.bz2' | sha256sum --check
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Decode the fixture in a disconnected disposable emulator
+        id: offline
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          ram-size: 4096M
+          disk-size: 6000M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
+          script: bash keyboard/ci/bangla_offline_emulator.sh "$RUNNER_TEMP/bangla-prototype.tar.bz2" bangla-prototype-out
+      - name: Record native evidence or limitation
+        if: ${{ !cancelled() }}
+        env:
+          OUTCOME: ${{ steps.offline.outcome }}
+        run: |
+          case "$OUTCOME" in
+            success) echo 'Android API 34 x86_64: both offline Bangla JNI fixture tests passed.' ;;
+            *) echo 'Android API 34 x86_64: offline Bangla JNI is **not verified** by this run. See step and artifact logs.' ;;
+          esac >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: bangla-prototype-api34-x86_64
+          path: bangla-prototype-out/
+          if-no-files-found: ignore
+          retention-days: 3

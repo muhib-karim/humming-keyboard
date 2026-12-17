@@ -1,0 +1,1127 @@
+{
+  "dev_selection_frozen": {
+    "baseline": "fp32-dev-beam1",
+    "candidate": "encoder-int8-dev-beam4",
+    "choose": "lowest normalized word errors; tie favors smaller model, then lower warm p50",
+    "dev": [
+      {
+        "bytes": 94119939,
+        "eligible": true,
+        "p50_ms": 306.79,
+        "p95_ms": 371.57,
+        "rss_mib": 197.01,
+        "variant": "fp32-dev-beam1.json",
+        "wer_pct": 28.0,
+        "word_errors": 70,
+        "words": 250
+      },
+      {
+        "bytes": 94119939,
+        "eligible": true,
+        "p50_ms": 284.32,
+        "p95_ms": 386.76,
+        "rss_mib": 194.81,
+        "variant": "fp32-dev-beam4.json",
+        "wer_pct": 25.6,
+        "word_errors": 64,
+        "words": 250
+      },
+      {
+        "bytes": 29711504,
+        "eligible": true,
+        "p50_ms": 225.28,
+        "p95_ms": 314.02,
+        "rss_mib": 130.02,
+        "variant": "encoder-int8-dev-beam1.json",
+        "wer_pct": 28.4,
+        "word_errors": 71,
+        "words": 250
+      },
+      {
+        "bytes": 29711504,
+        "eligible": true,
+        "p50_ms": 230.66,
+        "p95_ms": 306.23,
+        "rss_mib": 131.1,
+        "variant": "encoder-int8-dev-beam4.json",
+        "wer_pct": 25.2,
+        "word_errors": 63,
+        "words": 250
+      }
+    ],
+    "dev_sha256": {
+      "encoder-int8-dev-beam1.json": "f19746faf90b2c612e2844b6e9ef77f91e631c4f61b09f140cef29d250fa3589",
+      "encoder-int8-dev-beam4.json": "2152fc414d10634a0ec28d0d00ad28e66af4a1ce3b4290b5f9bdb9261c7d7fd5",
+      "fp32-dev-beam1.json": "61e7147c9e35327ba7a74a1a9336490a704736d2ef4542abd242d06198a8a4db",
+      "fp32-dev-beam4.json": "2ee34d3e3227b63254000ce6c18bc11b5a15f745cea8d56ff0bce411d1874be9"
+    },
+    "eligibility": "no empty clips and <= 1.75x FP32 greedy warm p50 on SUBAK.KO validation",
+    "state": "choices frozen before scoring any test audio"
+  },
+  "fixture_selection": {
+    "fleurs_test": {
+      "audio_archive": {
+        "bytes": 659700249,
+        "sha256": "6c1cc66b258b711d49e5bcd8e5508c18484c8cbcbe76d323ad46947756029b0f"
+      },
+      "docs": "12 unique sentence IDs seed humming-bn-screen-v1, metadata all MALE, no claimed speaker count",
+      "license": "CC BY 4.0",
+      "source": "https://huggingface.co/datasets/google/fleurs/tree/14b46a200cec86ab4cf963c5c0b4661ef343f34a/data/bn_in",
+      "tsv": {
+        "bytes": 1089017,
+        "sha256": "a7d892390778ce23d0acf15bbba4d9454439c48607cefb923e37f55a480c4c0c"
+      }
+    },
+    "license": "CC BY 4.0; dataset sources credited inline in docs",
+    "seed": "humming-bn-holdout-v1",
+    "spring_source": "https://huggingface.co/datasets/ehzawad/bengali-stt-benchmark-testsets",
+    "spring_test_split": "codemix_spring test; distinct from development",
+    "subak_development_split": "official validation",
+    "subak_source": "https://huggingface.co/datasets/SUST-CSE-Speech/SUBAK.KO",
+    "subak_test_split": "official test; no dev filename-derived alias/code or exact-text overlap in our seed selection",
+    "test_reference_text_not_published": true
+  },
+  "heldout_runs": {
+    "spring-codemix-heldout-encoder-int8-beam4-independent-repeat": {
+      "alternative_bengali_script_word_error_rate_pct": 42.578,
+      "audio_seconds": 114.47,
+      "bangla_script_clips": 12,
+      "beam": 4,
+      "clips": 12,
+      "conditions": "Linux same host CPU, 2 threads, warm model; no app cleanup, GUI, mic, or device integration",
+      "cpu": "AMD EPYC 9V45 96-Core Processor",
+      "empty_clips": 0,
+      "grapheme_cluster_error_rate_pct": 43.298,
+      "load_ms": 641.16,
+      "name": "bengali-zipformer",
+      "network_proof": {
+        "ipv4_ipv6_socket_creation_denied": true,
+        "linux_seccomp_denied": [
+          "socket",
+          "socketpair",
+          "connect",
+          "sendto",
+          "sendmsg",
+          "sendmmsg",
+          "io_uring_setup"
+        ]
+      },
+      "p50_processing_ms": 219.91,
+      "p95_processing_ms": 312.13,
+      "peak_rss_mib": 131.0,
+      "public_fixture": {
+        "license": "CC BY 4.0",
+        "purpose": "frozen India SPRING code-mix holdout; no tuning",
+        "selection_seed": "humming-bn-holdout-v1",
+        "source": "https://huggingface.co/datasets/ehzawad/bengali-stt-benchmark-testsets",
+        "split": "test"
+      },
+      "raw_whitespace_word_error_rate_pct": 53.008,
+      "reference_words": 266,
+      "rtf": 0.0232,
+      "runtime": "sherpa-onnx 1.13.8",
+      "system": "Linux-6.18.64-x86_64-with-glibc2.41",
+      "used_model_bytes": {
+        "decoder.onnx": 2093080,
+        "encoder.onnx": 26585710,
+        "joiner.onnx": 1026462,
+        "tokens.txt": 6252
+      },
+      "weights_variant": "bengali-zipformer-encoder-int8",
+      "word_error_rate_pct": 49.248,
+      "word_errors": 131
+    },
+    "spring-codemix-heldout-encoder-int8-beam4-initial": {
+      "alternative_bengali_script_word_error_rate_pct": 42.578,
+      "audio_seconds": 114.47,
+      "bangla_script_clips": 12,
+      "beam": 4,
+      "clips": 12,
+      "conditions": "Linux same host CPU, 2 threads, warm model; no app cleanup, GUI, mic, or device integration",
+      "cpu": "AMD EPYC 9V45 96-Core Processor",
+      "empty_clips": 0,
+      "grapheme_cluster_error_rate_pct": 43.298,
+      "load_ms": 509.31,
+      "name": "bengali-zipformer",
+      "network_proof": {
+        "ipv4_ipv6_socket_creation_denied": true,
+        "linux_seccomp_denied": [
+          "socket",
+          "socketpair",
+          "connect",
+          "sendto",
+          "sendmsg",
+          "sendmmsg",
+          "io_uring_setup"
+        ]
+      },
+      "p50_processing_ms": 225.41,
+      "p95_processing_ms": 275.25,
+      "peak_rss_mib": 130.46,
+      "public_fixture": {
+        "license": "CC BY 4.0",
+        "purpose": "frozen India SPRING code-mix holdout; no tuning",
+        "selection_seed": "humming-bn-holdout-v1",
+        "source": "https://huggingface.co/datasets/ehzawad/bengali-stt-benchmark-testsets",
+        "split": "test"
+      },
+      "raw_whitespace_word_error_rate_pct": 53.008,
+      "reference_words": 266,
+      "rtf": 0.0224,
+      "runtime": "sherpa-onnx 1.13.8",
+      "system": "Linux-6.18.64-x86_64-with-glibc2.41",
+      "used_model_bytes": {
+        "decoder.onnx": 2093080,
+        "encoder.onnx": 26585710,
+        "joiner.onnx": 1026462,
+        "tokens.txt": 6252
+      },
+      "weights_variant": "bengali-zipformer-encoder-int8",
+      "word_error_rate_pct": 49.248,
+      "word_errors": 131
+    },
+    "spring-codemix-heldout-fp32-beam1-independent-repeat": {
+      "alternative_bengali_script_word_error_rate_pct": 44.141,
+      "audio_seconds": 114.47,
+      "bangla_script_clips": 12,
+      "beam": 1,
+      "clips": 12,
+      "conditions": "Linux same host CPU, 2 threads, warm model; no app cleanup, GUI, mic, or device integration",
+      "cpu": "AMD EPYC 9V45 96-Core Processor",
+      "empty_clips": 0,
+      "grapheme_cluster_error_rate_pct": 45.442,
+      "load_ms": 606.18,
+      "name": "bengali-zipformer",
+      "network_proof": {
+        "ipv4_ipv6_socket_creation_denied": true,
+        "linux_seccomp_denied": [
+          "socket",
+          "socketpair",
+          "connect",
+          "sendto",
+          "sendmsg",
+          "sendmmsg",
+          "io_uring_setup"
+        ]
+      },
+      "p50_processing_ms": 240.26,
+      "p95_processing_ms": 307.79,
+      "peak_rss_mib": 195.51,
+      "public_fixture": {
+        "license": "CC BY 4.0",
+        "purpose": "frozen India SPRING code-mix holdout; no tuning",
+        "selection_seed": "humming-bn-holdout-v1",
+        "source": "https://huggingface.co/datasets/ehzawad/bengali-stt-benchmark-testsets",
+        "split": "test"
+      },
+      "raw_whitespace_word_error_rate_pct": 54.511,
+      "reference_words": 266,
+      "rtf": 0.024,
+      "runtime": "sherpa-onnx 1.13.8",
+      "system": "Linux-6.18.64-x86_64-with-glibc2.41",
+      "used_model_bytes": {
+        "decoder.onnx": 2093080,
+        "encoder.onnx": 90994145,
+        "joiner.onnx": 1026462,
+        "tokens.txt": 6252
+      },
+      "weights_variant": "sherpa-onnx-streaming-zipformer-bn-vosk-2026-02-09",
+      "word_error_rate_pct": 50.752,
+      "word_errors": 135
+    },
+    "spring-codemix-heldout-fp32-beam1-initial": {
+      "alternative_bengali_script_word_error_rate_pct": 44.141,
+      "audio_seconds": 114.47,
+      "bangla_script_clips": 12,
+      "beam": 1,
+      "clips": 12,
+      "conditions": "Linux same host CPU, 2 threads, warm model; no app cleanup, GUI, mic, or device integration",
+      "cpu": "AMD EPYC 9V45 96-Core Processor",
+      "empty_clips": 0,
+      "grapheme_cluster_error_rate_pct": 45.442,
+      "load_ms": 701.28,
+      "name": "bengali-zipformer",
+      "network_proof": {
+        "ipv4_ipv6_socket_creation_denied": true,
+        "linux_seccomp_denied": [
+          "socket",
+          "socketpair",
+          "connect",
+          "sendto",
+          "sendmsg",
+          "sendmmsg",
+          "io_uring_setup"
+        ]
+      },
+      "p50_processing_ms": 227.2,
+      "p95_processing_ms": 336.24,
+      "peak_rss_mib": 195.86,
+      "public_fixture": {
+        "license": "CC BY 4.0",
+        "purpose": "frozen India SPRING code-mix holdout; no tuning",
+        "selection_seed": "humming-bn-holdout-v1",
+        "source": "https://huggingface.co/datasets/ehzawad/bengali-stt-benchmark-testsets",
+        "split": "test"
+      },
+      "raw_whitespace_word_error_rate_pct": 54.511,
+      "reference_words": 266,
+      "rtf": 0.0242,
+      "runtime": "sherpa-onnx 1.13.8",
+      "system": "Linux-6.18.64-x86_64-with-glibc2.41",
+      "used_model_bytes": {
+        "decoder.onnx": 2093080,
+        "encoder.onnx": 90994145,
+        "joiner.onnx": 1026462,
+        "tokens.txt": 6252
+      },
+      "weights_variant": "sherpa-onnx-streaming-zipformer-bn-vosk-2026-02-09",
+      "word_error_rate_pct": 50.752,
+      "word_errors": 135
+    },
+    "subak-heldout-encoder-int8-beam4-independent-repeat": {
+      "alternative_bengali_script_word_error_rate_pct": null,
+      "audio_seconds": 131.74,
+      "bangla_script_clips": 12,
+      "beam": 4,
+      "clips": 12,
+      "conditions": "Linux same host CPU, 2 threads, warm model; no app cleanup, GUI, mic, or device integration",
+      "cpu": "AMD EPYC 9V45 96-Core Processor",
+      "empty_clips": 0,
+      "grapheme_cluster_error_rate_pct": 16.792,
+      "load_ms": 914.7,
+      "name": "bengali-zipformer",
+      "network_proof": {
+        "ipv4_ipv6_socket_creation_denied": true,
+        "linux_seccomp_denied": [
+          "socket",
+          "socketpair",
+          "connect",
+          "sendto",
+          "sendmsg",
+          "sendmmsg",
+          "io_uring_setup"
+        ]
+      },
+      "p50_processing_ms": 243.29,
+      "p95_processing_ms": 400.02,
+      "peak_rss_mib": 130.65,
+      "public_fixture": {
+        "license": "CC BY 4.0",
+        "purpose": "frozen Bangladesh holdout; no tuning",
+        "selection_seed": "humming-bn-holdout-v1",
+        "source": "https://huggingface.co/datasets/SUST-CSE-Speech/SUBAK.KO",
+        "split": "test"
+      },
+      "raw_whitespace_word_error_rate_pct": 31.78,
+      "reference_words": 236,
+      "rtf": 0.0237,
+      "runtime": "sherpa-onnx 1.13.8",
+      "system": "Linux-6.18.64-x86_64-with-glibc2.41",
+      "used_model_bytes": {
+        "decoder.onnx": 2093080,
+        "encoder.onnx": 26585710,
+        "joiner.onnx": 1026462,
+        "tokens.txt": 6252
+      },
+      "weights_variant": "bengali-zipformer-encoder-int8",
+      "word_error_rate_pct": 29.661,
+      "word_errors": 70
+    },
+    "subak-heldout-encoder-int8-beam4-initial": {
+      "alternative_bengali_script_word_error_rate_pct": null,
+      "audio_seconds": 131.74,
+      "bangla_script_clips": 12,
+      "beam": 4,
+      "clips": 12,
+      "conditions": "Linux same host CPU, 2 threads, warm model; no app cleanup, GUI, mic, or device integration",
+      "cpu": "AMD EPYC 9V45 96-Core Processor",
+      "empty_clips": 0,
+      "grapheme_cluster_error_rate_pct": 16.792,
+      "load_ms": 768.29,
+      "name": "bengali-zipformer",
+      "network_proof": {
+        "ipv4_ipv6_socket_creation_denied": true,
+        "linux_seccomp_denied": [
+          "socket",
+          "socketpair",
+          "connect",
+          "sendto",
+          "sendmsg",
+          "sendmmsg",
+          "io_uring_setup"
+        ]
+      },
+      "p50_processing_ms": 258.82,
+      "p95_processing_ms": 321.25,
+      "peak_rss_mib": 130.52,
+      "public_fixture": {
+        "license": "CC BY 4.0",
+        "purpose": "frozen Bangladesh holdout; no tuning",
+        "selection_seed": "humming-bn-holdout-v1",
+        "source": "https://huggingface.co/datasets/SUST-CSE-Speech/SUBAK.KO",
+        "split": "test"
+      },
+      "raw_whitespace_word_error_rate_pct": 31.78,
+      "reference_words": 236,
+      "rtf": 0.0229,
+      "runtime": "sherpa-onnx 1.13.8",
+      "system": "Linux-6.18.64-x86_64-with-glibc2.41",
+      "used_model_bytes": {
+        "decoder.onnx": 2093080,
+        "encoder.onnx": 26585710,
+        "joiner.onnx": 1026462,
+        "tokens.txt": 6252
+      },
+      "weights_variant": "bengali-zipformer-encoder-int8",
+      "word_error_rate_pct": 29.661,
+      "word_errors": 70
+    },
+    "subak-heldout-fp32-beam1-independent-repeat": {
+      "alternative_bengali_script_word_error_rate_pct": null,
+      "audio_seconds": 131.74,
+      "bangla_script_clips": 12,
+      "beam": 1,
+      "clips": 12,
+      "conditions": "Linux same host CPU, 2 threads, warm model; no app cleanup, GUI, mic, or device integration",
+      "cpu": "AMD EPYC 9V45 96-Core Processor",
+      "empty_clips": 0,
+      "grapheme_cluster_error_rate_pct": 17.091,
+      "load_ms": 498.66,
+      "name": "bengali-zipformer",
+      "network_proof": {
+        "ipv4_ipv6_socket_creation_denied": true,
+        "linux_seccomp_denied": [
+          "socket",
+          "socketpair",
+          "connect",
+          "sendto",
+          "sendmsg",
+          "sendmmsg",
+          "io_uring_setup"
+        ]
+      },
+      "p50_processing_ms": 259.3,
+      "p95_processing_ms": 393.87,
+      "peak_rss_mib": 192.4,
+      "public_fixture": {
+        "license": "CC BY 4.0",
+        "purpose": "frozen Bangladesh holdout; no tuning",
+        "selection_seed": "humming-bn-holdout-v1",
+        "source": "https://huggingface.co/datasets/SUST-CSE-Speech/SUBAK.KO",
+        "split": "test"
+      },
+      "raw_whitespace_word_error_rate_pct": 32.203,
+      "reference_words": 236,
+      "rtf": 0.0246,
+      "runtime": "sherpa-onnx 1.13.8",
+      "system": "Linux-6.18.64-x86_64-with-glibc2.41",
+      "used_model_bytes": {
+        "decoder.onnx": 2093080,
+        "encoder.onnx": 90994145,
+        "joiner.onnx": 1026462,
+        "tokens.txt": 6252
+      },
+      "weights_variant": "sherpa-onnx-streaming-zipformer-bn-vosk-2026-02-09",
+      "word_error_rate_pct": 30.085,
+      "word_errors": 71
+    },
+    "subak-heldout-fp32-beam1-initial": {
+      "alternative_bengali_script_word_error_rate_pct": null,
+      "audio_seconds": 131.74,
+      "bangla_script_clips": 12,
+      "beam": 1,
+      "clips": 12,
+      "conditions": "Linux same host CPU, 2 threads, warm model; no app cleanup, GUI, mic, or device integration",
+      "cpu": "AMD EPYC 9V45 96-Core Processor",
+      "empty_clips": 0,
+      "grapheme_cluster_error_rate_pct": 17.091,
+      "load_ms": 614.32,
+      "name": "bengali-zipformer",
+      "network_proof": {
+        "ipv4_ipv6_socket_creation_denied": true,
+        "linux_seccomp_denied": [
+          "socket",
+          "socketpair",
+          "connect",
+          "sendto",
+          "sendmsg",
+          "sendmmsg",
+          "io_uring_setup"
+        ]
+      },
+      "p50_processing_ms": 291.68,
+      "p95_processing_ms": 436.11,
+      "peak_rss_mib": 193.09,
+      "public_fixture": {
+        "license": "CC BY 4.0",
+        "purpose": "frozen Bangladesh holdout; no tuning",
+        "selection_seed": "humming-bn-holdout-v1",
+        "source": "https://huggingface.co/datasets/SUST-CSE-Speech/SUBAK.KO",
+        "split": "test"
+      },
+      "raw_whitespace_word_error_rate_pct": 32.203,
+      "reference_words": 236,
+      "rtf": 0.0264,
+      "runtime": "sherpa-onnx 1.13.8",
+      "system": "Linux-6.18.64-x86_64-with-glibc2.41",
+      "used_model_bytes": {
+        "decoder.onnx": 2093080,
+        "encoder.onnx": 90994145,
+        "joiner.onnx": 1026462,
+        "tokens.txt": 6252
+      },
+      "weights_variant": "sherpa-onnx-streaming-zipformer-bn-vosk-2026-02-09",
+      "word_error_rate_pct": 30.085,
+      "word_errors": 71
+    }
+  },
+  "manifests": {
+    "fleurs_public_initial_test": [
+      {
+        "audio_seconds": 8.16,
+        "id": "1921",
+        "recorded_gender": "MALE",
+        "wav_sha256": "a36a318400e642d303f8f019b37ff266d560c902cc4e551a024c29f3b2fa21ed"
+      },
+      {
+        "audio_seconds": 8.88,
+        "id": "1805",
+        "recorded_gender": "MALE",
+        "wav_sha256": "1975a902171985aeeaafa9acc5ebdd8ab940b1cccbbf9570460ccb433c1c5b4b"
+      },
+      {
+        "audio_seconds": 11.28,
+        "id": "1720",
+        "recorded_gender": "MALE",
+        "wav_sha256": "b42775eb7989d8814a078c2d3b6a8c3d8c7c3fca8487e6c45f90bba5ca615cd4"
+      },
+      {
+        "audio_seconds": 16.08,
+        "id": "1812",
+        "recorded_gender": "MALE",
+        "wav_sha256": "4f720292cc0d18288fed5cb651c9baf5c068930d6ff63eb1ace364d7f95d1ec3"
+      },
+      {
+        "audio_seconds": 10.92,
+        "id": "1793",
+        "recorded_gender": "MALE",
+        "wav_sha256": "7e65f49e70ff120895082a75f10ac5aebc9e72b5967281afe2384a6e27d9d8fe"
+      },
+      {
+        "audio_seconds": 10.5,
+        "id": "1744",
+        "recorded_gender": "MALE",
+        "wav_sha256": "96ba74b3757def9ca2381fd432f8d4e05fe02fc21004e5f2bba509d2b1999258"
+      },
+      {
+        "audio_seconds": 10.2,
+        "id": "1781",
+        "recorded_gender": "MALE",
+        "wav_sha256": "6a6f485fabf1cdbda8c96a8da9e44615fa0c9d0e19bfc51ae47ba9b2394ffde1"
+      },
+      {
+        "audio_seconds": 11.94,
+        "id": "1815",
+        "recorded_gender": "MALE",
+        "wav_sha256": "53bf21f67364dcb1aaf9767aeb959595e8ad353c93f704601dede94b6e63eff1"
+      },
+      {
+        "audio_seconds": 13.38,
+        "id": "1696",
+        "recorded_gender": "MALE",
+        "wav_sha256": "84e2fe5d0fdd621ad8f16478e80bc3113def564fcc3becaf021e2226a65a8ee6"
+      },
+      {
+        "audio_seconds": 14.64,
+        "id": "1699",
+        "recorded_gender": "MALE",
+        "wav_sha256": "5928f29d7856e7d5f55394f4cc95e099f3448aa9bb738125e9c46169c709626b"
+      },
+      {
+        "audio_seconds": 12.18,
+        "id": "1756",
+        "recorded_gender": "MALE",
+        "wav_sha256": "3ce4dff93be966b5fc85c8b6563824e2fd2a46cd165e60c38bf299362158eb7d"
+      },
+      {
+        "audio_seconds": 11.4,
+        "id": "1792",
+        "recorded_gender": "MALE",
+        "wav_sha256": "e7f0c74b45c8451a2e7dfd12bc15892dfb2d1a9be8e0250c8f00aadd8837a350"
+      }
+    ],
+    "spring_public_codemix_heldout": [
+      {
+        "audio_seconds": 6.884,
+        "fetched_asset_sha256": "c43c22ecef6619946131db2979daa130e03de299ed5d73654730439a39cca534",
+        "id": "spring_r1_bn/spring_r1_000511",
+        "source_id": "SHA1P_utt00084681",
+        "source_pcm_sha256": "dacdaf78b67338c2fe5c6ef6e8943aa8401f564f3209e817eebf3e2fdcd3424e",
+        "speaker_key_hash": "cd7377bec0e5b4317e91fb6a767b64296a35f117b8c65a4dfbe479486b12fd65",
+        "wav_sha256": "91e9ed6f14ad3a4a56a3c27e0f7bcaadf9adf3178fbe7bc9507e1c0f3d973dc8"
+      },
+      {
+        "audio_seconds": 11.575,
+        "fetched_asset_sha256": "f5cb74793e1924843cf7c99d4dc169aa7be5796ad8185053f8cdf1f6b7a5cc0f",
+        "id": "spring_r1_bn/spring_r1_000111",
+        "source_id": "KaInDe_utt00036245",
+        "source_pcm_sha256": "6e6ff6857da1f4054b13a5eac7486a1c354b80dd300f32603898e0a46daa960c",
+        "speaker_key_hash": "9823a5ae524a5a246b76ebf5f3e867789846c7a20ad78e1013f29f4366f4b6c0",
+        "wav_sha256": "8d68b8f84e1117d144263df17596f2c37be2e33a29b8f1a7f244f5f3023e54f6"
+      },
+      {
+        "audio_seconds": 12.71,
+        "fetched_asset_sha256": "ffa96ff5f904ecda0fa6149db7301d5c0e5efa51d0974801a1b6cc035eef82c0",
+        "id": "spring_r2_bn/spring_r2_000272",
+        "source_id": "utt00054196",
+        "source_pcm_sha256": "0601c7e4bc389a686f5f6b20f33933608df41fa7e26fa33fa352bd25e40a9406",
+        "speaker_key_hash": "2e3008dfbd5f83736d83b6296a9dd64b24790632f72265510bb0489421d46dd1",
+        "wav_sha256": "192c78f5b5002e17766eaa4a6b04beaa28b1f6120a82375aac2b225df28b5e02"
+      },
+      {
+        "audio_seconds": 8.4,
+        "fetched_asset_sha256": "a96229e66fe78e9ee49bd1118a945c591e233bb2fbaf160dae92e4e31ae69dbb",
+        "id": "spring_r2_bn/spring_r2_000223",
+        "source_id": "utt00054074",
+        "source_pcm_sha256": "3f7b15ebfd2a4786993baaf09634c70234d8867c84e065ece274e5302afebf5b",
+        "speaker_key_hash": "26616fe22e9b19e93bb1cdaa905a3d92c0261fd5a9c846ab0960f425663dd3c4",
+        "wav_sha256": "6a0ff7ce35e75616f601e8c59f8a74f82f0f9f2fbae3e688cf079054d30fe76a"
+      },
+      {
+        "audio_seconds": 11.83,
+        "fetched_asset_sha256": "871a540a2e46062566d0f7c2710743d58511f489c91a0562d19d5d099a1d83d2",
+        "id": "spring_r1_bn/spring_r1_000540",
+        "source_id": "SHA1P_utt00108665",
+        "source_pcm_sha256": "7328ce55757b9427e60fd753a0d2ad332258a278c4ec143437601e5ba0687c24",
+        "speaker_key_hash": "1eb538fbb59ae0a11606631245792f97d3dc1af5c0b09e7f6fffabada7175968",
+        "wav_sha256": "e2d38415d86d661345171652d997eb77a92986745f46ca4d0f81a2fe55e51be0"
+      },
+      {
+        "audio_seconds": 9.54,
+        "fetched_asset_sha256": "203ba12a52f48c34c1c62ec4ffb1544a27825f5c8f3981486968a0fe1acf822b",
+        "id": "spring_r2_bn/spring_r2_000289",
+        "source_id": "utt00054221",
+        "source_pcm_sha256": "e612eb2d80d3d024eea6f8932725a12ab335067bf6af5867a3309a87418caecf",
+        "speaker_key_hash": "fa86e07018c676b7abfe491540438586aae1c9c8dfc7a2843c410083abb7d9cd",
+        "wav_sha256": "b739cb496b6ed456e48553ca9532e1166bf79bae8de7a7e6196e67e37502c8f3"
+      },
+      {
+        "audio_seconds": 10.3,
+        "fetched_asset_sha256": "46694305faf7a62c1fdc6cca167c1a44d1d1c42eb00e904508754cebfb09c57a",
+        "id": "spring_r2_bn/spring_r2_000296",
+        "source_id": "utt00054228",
+        "source_pcm_sha256": "4edb23eb6127ec4bffb7b7633ec3100ba96187990e36e10c3e90d2e677e47508",
+        "speaker_key_hash": "17be20ae484795b7994092ad81e32162d2bdcaa7015e34a601c3532c964a08c4",
+        "wav_sha256": "742257314ff45d5851efb38035617f074485d7d9ad18ad2dccd380cde5374758"
+      },
+      {
+        "audio_seconds": 6.69,
+        "fetched_asset_sha256": "626344b09406f143678e8b4582df475a58ec7581c93a965e7e51df00a569c706",
+        "id": "spring_r1_bn/spring_r1_000197",
+        "source_id": "SHA1P_utt00012158",
+        "source_pcm_sha256": "dd6409e1a05c2a4cface2492d130a70cf25f7502a9d00844e6e90999057caff0",
+        "speaker_key_hash": "5e9f7032044f6289fc24114a63a113b204ea075a726720544d53cee832143aff",
+        "wav_sha256": "d890da680bc8916b2e9e6aea3ba664a65da3748493795bc8e2397ff9c2d02bfd"
+      },
+      {
+        "audio_seconds": 10.78,
+        "fetched_asset_sha256": "a4bee865563eb40abf6e30429fc58e4221eb81f1d78c2c8ce33098e6d9b9509c",
+        "id": "spring_r1_bn/spring_r1_000582",
+        "source_id": "SHA1P_utt00108761",
+        "source_pcm_sha256": "4a967583e97b5c5d405d72f52359fe0c1285ae824f4e3187c68bad1722ba5795",
+        "speaker_key_hash": "a44b538b2b94dbce26bbcb904f1c4de7a9c5c639d5c185614ba98152e95bdec1",
+        "wav_sha256": "d3e28e31495fb027a6f4c9cf0bba2f4f5fcc7166e0e6a2862bb0f3092dd03b96"
+      },
+      {
+        "audio_seconds": 4.86,
+        "fetched_asset_sha256": "fb42c80bb941e2e80f9390feb0fffcc94fce1fed605139918d64f93112872a2b",
+        "id": "spring_r1_bn/spring_r1_000165",
+        "source_id": "SHA1P_utt00012009",
+        "source_pcm_sha256": "5759bdbeb16e78f5deacec2ac9e5d98f23282ccc60b439dfa4f3b481845c3ae4",
+        "speaker_key_hash": "f7c77a5ca414256c95251a353539c5b48c692b6bec56ef5a49d645976f9ee6b9",
+        "wav_sha256": "fea7d23739f178f4ffd01fded65e6b51ff319aeb822f3de5f051191b71d1bc65"
+      },
+      {
+        "audio_seconds": 9.61,
+        "fetched_asset_sha256": "15b17ad28a582f9e824d1a3ca556c3b08790d6db6b5ddc1389e4ca3c3004c6f4",
+        "id": "spring_r1_bn/spring_r1_000158",
+        "source_id": "SHA1P_utt00011984",
+        "source_pcm_sha256": "3927eddc37078593d02349e1a72c358bc7668b1433cccd3d3b0f9e4b95d3dc3c",
+        "speaker_key_hash": "5df290092305310740e7fa2f0245f3c0d244ab852b88ce70362fa1149e522923",
+        "wav_sha256": "36e433ee135f1a6084c71472eafe452b388f9408d528035b1649141ad4aecb93"
+      },
+      {
+        "audio_seconds": 11.29,
+        "fetched_asset_sha256": "e6d9fd8ad9848ce524a6d4f6464170b55bc279b65222b0d7d08a2664bff65885",
+        "id": "spring_r2_bn/spring_r2_000250",
+        "source_id": "utt00054148",
+        "source_pcm_sha256": "5bfacf181edd051a502ebcf316ef83501d7da9c143207c6983c49779bf58d477",
+        "speaker_key_hash": "87d28101e259ab3f3b8e4d539ee91f0f1b7e6fcc11582d58e380b291553fa372",
+        "wav_sha256": "e9eb6a97e74e8e77cd6b5feee5cf033d10abfdc71de701e1b6e09c4abe255cee"
+      }
+    ],
+    "subak_public_development": [
+      {
+        "audio_seconds": 9.0325625,
+        "fetched_asset_sha256": "89e7962f9139acdaaea23670dbd5c279f265e4a79de1c726d713517931e8cb67",
+        "id": "4906",
+        "source_record_hash": "0026288449a6be3805dff376d8d7403bda07d95c66a53378ef6c07a308ca1334",
+        "speaker_key_hash": "e56e25b4b5560a712a09999e52dbd77ea5cbb61ba3e2dcdface227323b73c54b",
+        "wav_sha256": "87f4de65e584fad2a698774fe1f602994f026e834235936f2c0657af2293aebc"
+      },
+      {
+        "audio_seconds": 9.2183125,
+        "fetched_asset_sha256": "20bb0cbce129938744c4c16e9cf20f6b36c04d5b0fb6b51f5756cc8ff135fedb",
+        "id": "104",
+        "source_record_hash": "00bf89892042501a42873a0da40c3d4782b1c22b8971dfa69ec5acfe5d3b5e27",
+        "speaker_key_hash": "a9c3cc5db68bc8e7835d1b16f765f713c4d4e566be94957aa1227272e5a64e21",
+        "wav_sha256": "3b2763e4dc87621a6c719d4d6573ff1954edb84874546f7352d6058c52b4d756"
+      },
+      {
+        "audio_seconds": 11.9815,
+        "fetched_asset_sha256": "95dbfcabcaa515553e66faeb0b8542a8be18eaf9bc278bd72b056b569c109c2f",
+        "id": "4953",
+        "source_record_hash": "01cb398b089213e72c0733e7f0b00d974787c4b0ad11b72e8d5e67a4e308e469",
+        "speaker_key_hash": "dbc49bb352f254dc27b513d6f24046c263bfc9a0429dcf4c2d5c2a57646d1cdb",
+        "wav_sha256": "02b8256515c695f3c57d1db0937b6b87fef6af98eb10fd237656a6ae08d87300"
+      },
+      {
+        "audio_seconds": 10.2748125,
+        "fetched_asset_sha256": "c4acc97ed05f393f04ffd9eecb7d83280d3f2c00bf62a60b83af5b0ccc7fcc42",
+        "id": "3565",
+        "source_record_hash": "01d92377b9be01f60c6b95e6216e2e628266f9a49ca03953c42f5e9003966825",
+        "speaker_key_hash": "5c4c492d473ce1ee95a396b93f10fb3755e19560bc1f873430014b436fd94c79",
+        "wav_sha256": "57238786d2768f2035502329278ad8fcd2d8c6b8f7ea4ab5d7aefe9e6d034eb3"
+      },
+      {
+        "audio_seconds": 13.2934375,
+        "fetched_asset_sha256": "f2f64c211dbe14d4db12095467eb18e03581135533729dfde27f3a36d899fca4",
+        "id": "4972",
+        "source_record_hash": "02c904dc53727d77099fbb36cbf087a29bc623d1ef153e338e6f92875d43dc56",
+        "speaker_key_hash": "e2ff4f6652db9643ebb1337faa56a6c10dc26fa7bc33871fdef58469fc439f35",
+        "wav_sha256": "fe28e71df200711f411f66504d516e3a9c6194176c6bb2264fa078179260d163"
+      },
+      {
+        "audio_seconds": 9.752375,
+        "fetched_asset_sha256": "261a639936a0d01a5daa796e3690e43c8d3a3bc79693607b4c2545cb5522c34e",
+        "id": "2342",
+        "source_record_hash": "045f2f5bbc64f43d7551ebbd4299f44c9156979e1534106e2ddb61de27ef141c",
+        "speaker_key_hash": "b6bfe3a4a12570e051fc6d2ca1189680aac4ff244ee42d67a92b89d1e3c7b39d",
+        "wav_sha256": "c02c5291098a71b3017f03ec4d25c31e738450553895a12ead86e7f3b308e026"
+      },
+      {
+        "audio_seconds": 10.2864375,
+        "fetched_asset_sha256": "181c14aadfcbc0bcce1c386b876a36b1e34a68fb4623329dddabb55ea9ad40a0",
+        "id": "3517",
+        "source_record_hash": "047d66d1bbcbc7816bab5255b92cfa868f0e92b9cd79e612a3dc2b9deb750e82",
+        "speaker_key_hash": "3fb169a01ce66cdc954f1bb904c9e387dd7e69ddfd0f13ba5385149ba9705103",
+        "wav_sha256": "07a659fbd8610a6106aeceb75b260070953ca79706043c4f4ea5f3085aedc722"
+      },
+      {
+        "audio_seconds": 10.1000625,
+        "fetched_asset_sha256": "12d98a40c01cd01978faa69dedbc551a0b0ac68946120405395a6ff73a6dd159",
+        "id": "6195",
+        "source_record_hash": "06b3af907750f2bcaf5d79210e55caf814de62d1f0e8742afec465736931d46a",
+        "speaker_key_hash": "37cdce686c67ae1579d352033b83999bd0c77529a7c351be78aa5b9c643cb40d",
+        "wav_sha256": "d0936f3740276d275b8fd63677b00fcc9ece998be560ede8bc406ea3c905968e"
+      },
+      {
+        "audio_seconds": 13.4675625,
+        "fetched_asset_sha256": "a4f12f98cfb5f0af6679b5cc12ae5c557db707aa1bedfbb6d61b3d02837641db",
+        "id": "3513",
+        "source_record_hash": "087abee066e81192eb7b15580131bca06fe4735923145e9003a52800a6366e4b",
+        "speaker_key_hash": "b5c21348ae40bbc0680ddd4bea15a2ef7624a536a8641d311ed6662ba0a582b4",
+        "wav_sha256": "1913dcb4fa662459ebeacdb598e79cc6195b77e35320089ca49bccefaf5fd9b5"
+      },
+      {
+        "audio_seconds": 8.87,
+        "fetched_asset_sha256": "69dea7aef9d386da1fa390206f121e0b92b5b70f0b29a5bd958dc4c6d74cafc8",
+        "id": "160",
+        "source_record_hash": "09543a0e5ae5169e5d69068220982574471c4146dae14b64cc14d12843d08f0e",
+        "speaker_key_hash": "3fc6807a3905c5257e63ba086446807b83c9143a905b7fab4c1f6dd9e59ecf67",
+        "wav_sha256": "b573e9a84295048f1afda98e76cb7e0cb4d8e31486f3a177f0ba58f72af4899e"
+      },
+      {
+        "audio_seconds": 9.4969375,
+        "fetched_asset_sha256": "5b87eddf55f2d1a273f53e143ace9e4358b72b0a7bfc22d7530e892c56a9c183",
+        "id": "103",
+        "source_record_hash": "09d1e54edfde725f923816a32cad17b245359eb9769add9b136881741779604d",
+        "speaker_key_hash": "672af869e7ad634ab97bdb8cdaae379e3031e9ca1bc8d9d30c982808273f3c12",
+        "wav_sha256": "7d7ad659e12750040373913dab54ada47abc7a0cc840131e88fd0b6b37923dd9"
+      },
+      {
+        "audio_seconds": 11.0875,
+        "fetched_asset_sha256": "7bdd0392e3a35e734142d17185c86732bbace12e78f23552e46797f3e8b7182e",
+        "id": "4919",
+        "source_record_hash": "09d788e66b2c4b30116fe277603df5ecc185a825dafad756e737c13a25034a3d",
+        "speaker_key_hash": "12836bcf33da1b96e9f9cf4e755f93869d843288c008969dc356443a9b54a7ab",
+        "wav_sha256": "af0b0502a46d5b7e8d8d29fc38a412de016115b75fb79b939ad287c3574f191c"
+      }
+    ],
+    "subak_public_heldout": [
+      {
+        "audio_seconds": 8.3708125,
+        "fetched_asset_sha256": "778ff1529c9db2a15892311ddfb81fe2c59bcfa266e5d85762e05826e2ce54db",
+        "id": "1227",
+        "source_record_hash": "0035757671178de085c082b190004ed60c86731a6501c54e2018cd6b6219e9d8",
+        "speaker_key_hash": "4624c049feeecc421a52fe27f57ddb7e5acab6dc3fec71d8abfe3a26f46c9c58",
+        "wav_sha256": "4d7691ace90514b6632eb9fd274e2698a8c07339525a1b1e199f2d8a9b371098"
+      },
+      {
+        "audio_seconds": 9.47375,
+        "fetched_asset_sha256": "acb0229780746473426ecaedb6496b4eb23a439e766777aa04f02ab55b91e097",
+        "id": "3522",
+        "source_record_hash": "00f46b62b01be15b2104e99af740c608a4167c6089d8b7a8e462433a4a65b428",
+        "speaker_key_hash": "0974d9cf2675ed2d96ffd79e9c9ffee73ee0096d4d5d45732a32235d7d20b222",
+        "wav_sha256": "841dd80edf031350660b5d4b3a3d0245185b7cd33a1ab2710075dbdfe2e50567"
+      },
+      {
+        "audio_seconds": 9.5318125,
+        "fetched_asset_sha256": "007f579e0d009aa80a4cd9cb08e708a0b27e2a3f82719b2dcfa18a826409ddc8",
+        "id": "2310",
+        "source_record_hash": "0331c6fdfc5c68e6104cf2990ba0cff7dd50adaa52a49a5b1534bbabbdde2dc2",
+        "speaker_key_hash": "c9e4b1f073069003b998abf828175469262679959804cb4256613f17f104ffcc",
+        "wav_sha256": "9ef09202f22ca50b64b9a8508799a2de874ba2b583fbe6e0e866b5e12cfa2790"
+      },
+      {
+        "audio_seconds": 12.353,
+        "fetched_asset_sha256": "000308a40c2b8287c244d00d48be5c04d73b5fc74b7ad2422cf2413a8d601773",
+        "id": "3580",
+        "source_record_hash": "0886a4a0e264eeab13ea97dbe709fb9118dbbf98039169c355d0ce2cb1377388",
+        "speaker_key_hash": "ef8d83772fb7ff3489bcdf571e22cafa802aa2ee94b8dde8c0fb25415035397f",
+        "wav_sha256": "c7819b25007bf29efba8051b123e29b14e7bba8bb3ee0ce23fd14057d3967e57"
+      },
+      {
+        "audio_seconds": 8.904875,
+        "fetched_asset_sha256": "9fbea9d4fa7992cc9ed0bca8dd7938efbe544a3627afc78b2f8863343e0218f2",
+        "id": "6115",
+        "source_record_hash": "0f737e0b1a3f04c6d5d988799bc1d46cbcf68cbb5b24a248c70f84e0f1f50bf6",
+        "speaker_key_hash": "6bd505c6418240531689ec430f3b034c3841981fcd6891555d47775005710ff6",
+        "wav_sha256": "f731a41b0793b9013264fba2e0533227156f4a526a1f31aa6dec74de4fc3137d"
+      },
+      {
+        "audio_seconds": 11.888625,
+        "fetched_asset_sha256": "45263433caa8de0d15bfe74776df3e3e015283407a0d1020ada187c741366c56",
+        "id": "6106",
+        "source_record_hash": "104b932ea3efa4d869bc3d3a750bf7477c3c250354a894a7d1991a5253683216",
+        "speaker_key_hash": "1ea9ea82581c64dbbe8cd491a642f69b2644b31b51bb62950b1c211dad213e61",
+        "wav_sha256": "7cba8081867257c7b8d155304016a7c1b13ecca99c97672727dc9b66b87ba04e"
+      },
+      {
+        "audio_seconds": 10.9481875,
+        "fetched_asset_sha256": "38ff9e11f3fc2a42189471e375cb821f2f04ba63bd87fcb5d37252b6e73c969c",
+        "id": "136",
+        "source_record_hash": "10a397fd842d60b82b1ec4fb444c026b4181f6dc2bd503365b9480b554525686",
+        "speaker_key_hash": "8491da304e74304ba27239dcd5d0858fd6086cd080d45532117e824c23f898d7",
+        "wav_sha256": "28fabcef27a7e4932a2a716ca53122a78d3fb139b47cebfcb9b4a19779eaf5b1"
+      },
+      {
+        "audio_seconds": 14.85,
+        "fetched_asset_sha256": "560a1bafe8e75c11c503bdae04cc404382e28901a16e6676592454201cb18a76",
+        "id": "1268",
+        "source_record_hash": "119645256df0bb489af1d90f058ade0a5d28dd99d891b4621b952490ff311a03",
+        "speaker_key_hash": "336216458ae10fdec314fc58c2bfc78f86c82fa9a13285d7b8684637d058cfc2",
+        "wav_sha256": "d1c4e8aa50d3f84940ec72863b6b2a78f45e4061e9c9e758adce1f84d92b448a"
+      },
+      {
+        "audio_seconds": 12.573625,
+        "fetched_asset_sha256": "f902f476a4c7b520633e4d3f5246330b5442f69329d9e469588aeec3a503a0b6",
+        "id": "168",
+        "source_record_hash": "11b0fef32cdf25275c915809e54b2d300e29c0db9a721b13732eb45df574f9d6",
+        "speaker_key_hash": "b93ff02dff2e6865b03b9d5ad3a57e62084c08f28c580056ff083285cacf4cd6",
+        "wav_sha256": "b2ef3f90566b2e48ac6add498b4b9bdfc5b95a6ecad7c0367354ea0c24dc0f40"
+      },
+      {
+        "audio_seconds": 11.412625,
+        "fetched_asset_sha256": "d9d1543d01c4819944b3175c8b4fc8120d5d07bb9556635b3aa5ed860c2cc733",
+        "id": "1297",
+        "source_record_hash": "1331c9bb7d1e71b8d08066fd6abdbab87633d8e06d93d725387499ebbbad75e0",
+        "speaker_key_hash": "4e7ff787499872a08a793aa7c1b8cb08ffaf34552066137ff30585f3f34ec1e9",
+        "wav_sha256": "47d443ce8e6b0410c1dc75cca88cdbd358257924e245bb864a686c4f90f35bc3"
+      },
+      {
+        "audio_seconds": 15.394875,
+        "fetched_asset_sha256": "21f2afd9b37b37f1a111b017e005fd6306ff570b767e18b8b18e376ae410103a",
+        "id": "1263",
+        "source_record_hash": "13f49fe8189f8f67d752cb5bf397b01964dadd0655faf55842d787757931f761",
+        "speaker_key_hash": "d2fa2ccd0f7c7bf4206f1951ae317cdf1aec1c495bd6ce7327a43bb252e67c17",
+        "wav_sha256": "109f51ba3dbaf5888542b6ba657d2c06e5cc719017bad0b90d7cc4c1d2927c2d"
+      },
+      {
+        "audio_seconds": 6.0371875,
+        "fetched_asset_sha256": "bc721c183caadca70c862173202f992c0b9a8d0e2f47ac67029a721b7e809158",
+        "id": "1253",
+        "source_record_hash": "143b5a75333688dd5b44e289b1e75ad359fbf039632de37865d82900a32ba1e4",
+        "speaker_key_hash": "a01753e3fb8c65af66aa9c3763401cba2417c885d2ab5bc9f42340c4d109b2c0",
+        "wav_sha256": "e900a066a5e35328d01a7c99da9e6c5d25d3298ea2f164e26fb0bc2a6008cf24"
+      }
+    ]
+  },
+  "measurements_are": "Linux CPU offline functional ASR replay; not shipped model, Android/iOS evidence or competitor app comparison",
+  "model_input": {
+    "absolute_notices": "The sherpa archive README attributes Alpha Cephei. No distinct LICENSE/NOTICE in this archive. Preserve source attribution and Apache license text; confirm payload notices before release.",
+    "converter_documentation": "https://k2-fsa.github.io/sherpa/onnx/pretrained_models/online-transducer/zipformer-transducer-models.html",
+    "existing_android_aar": {
+      "bytes": 50129134,
+      "sha256": "633c24321e06b1fe79feafa03ea16cbc0f8a286641e2da3559bac91bdb13bd96"
+    },
+    "fp32_runtime_files": {
+      "decoder.onnx": {
+        "bytes": 2093080,
+        "sha256": "fc03e8ca154593b95748198a56de115d4e6048d97c41692f93dfefb05f3693b4"
+      },
+      "encoder.onnx": {
+        "bytes": 90994145,
+        "sha256": "779f2412d6fa56f76be9fe71349cdf3edd10434ae9b1fc5e49834fb904320516"
+      },
+      "joiner.onnx": {
+        "bytes": 1026462,
+        "sha256": "1df7319f4f9c36d7130cacaf629e1d52e904070e7a14bca9d4f209edeb162da6"
+      },
+      "tokens.txt": {
+        "bytes": 6252,
+        "sha256": "6f3a4d64d7da07e7dd7f3fd679e07607be3ec149d1b807726dbb8bbcc80a9fe1"
+      }
+    },
+    "humming_fast_archive": {
+      "bytes": 104337827,
+      "sha256": "17f945007b52ccd8b7200ffc7c5652e9e8e961dfdf479cefcabd06cf5703630b"
+    },
+    "int8_encoder_recipe": "onnx==1.18.0; onnxruntime==1.23.2; dynamic per-channel QInt8 MatMul only; three other files unchanged",
+    "int8_runtime_files": {
+      "decoder.onnx": {
+        "bytes": 2093080,
+        "sha256": "fc03e8ca154593b95748198a56de115d4e6048d97c41692f93dfefb05f3693b4"
+      },
+      "encoder.onnx": {
+        "bytes": 26585710,
+        "sha256": "9a4b590f319690e71ed5da2ffd06d367cc4611bef9c20a134b1dc0dfbc3ec770"
+      },
+      "joiner.onnx": {
+        "bytes": 1026462,
+        "sha256": "1df7319f4f9c36d7130cacaf629e1d52e904070e7a14bca9d4f209edeb162da6"
+      },
+      "tokens.txt": {
+        "bytes": 6252,
+        "sha256": "6f3a4d64d7da07e7dd7f3fd679e07607be3ec149d1b807726dbb8bbcc80a9fe1"
+      }
+    },
+    "quantization_repeated_byte_identical": true,
+    "sherpa_whisper_small_archive": {
+      "bytes": 639387718,
+      "sha256": "486a46afbb7ba798507190ffe02fea2dd726049af212e774537efac6afb210a6"
+    },
+    "sherpa_whisper_tiny_archive": {
+      "bytes": 116204861,
+      "sha256": "c46116994e539aa165266d96b325252728429c12535eb9d8b6a2b10f129e66b1"
+    },
+    "source_card": "https://huggingface.co/alphacep/vosk-model-small-streaming-bn",
+    "source_card_license": "Apache-2.0",
+    "zipformer_release_archive": {
+      "bytes": 87289525,
+      "sha256": "1bc89d81ee33ba7ddef8454736aeeb55e3cc1593274272485c6da342202b4b18"
+    },
+    "zipformer_release_url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-bn-vosk-2026-02-09.tar.bz2"
+  },
+  "project_source_context": "edb00f52179b4a696be6acfc737dc58d9646719d",
+  "repeated_exact_per_fixture_word_and_grapheme_counts": true,
+  "runtime": "sherpa-onnx 1.13.8, 2 CPU threads, before imports verified Linux seccomp denies networking",
+  "screen": {
+    "bengali-zipformer": {
+      "audio_seconds": 139.56,
+      "bangla_script_clips": 12,
+      "clips": 12,
+      "conditions": "Linux same host CPU, 2 threads, warm model; no app cleanup, GUI, mic, or device integration",
+      "cpu": "AMD EPYC 9V45 96-Core Processor",
+      "empty_clips": 0,
+      "grapheme_cluster_error_rate_pct": 7.426,
+      "load_ms": 739.55,
+      "name": "bengali-zipformer",
+      "network_proof": {
+        "ipv4_ipv6_socket_creation_denied": true,
+        "linux_seccomp_denied": [
+          "socket",
+          "socketpair",
+          "connect",
+          "sendto",
+          "sendmsg",
+          "sendmmsg",
+          "io_uring_setup"
+        ]
+      },
+      "p50_processing_ms": 308.94,
+      "p95_processing_ms": 419.76,
+      "peak_rss_mib": 201.49,
+      "public_fixture": "Google FLEURS bn_in test archive 14b46a200cec86ab4cf963c5c0b4661ef343f34a CC BY 4.0",
+      "reference_words": 202,
+      "rtf": 0.0281,
+      "runtime": "sherpa-onnx 1.13.8",
+      "system": "Linux-6.18.64-x86_64-with-glibc2.41",
+      "used_model_bytes": {
+        "decoder.onnx": 2093080,
+        "encoder.onnx": 90994145,
+        "joiner.onnx": 1026462,
+        "tokens.txt": 6252
+      },
+      "word_error_rate_pct": 18.812,
+      "word_errors": 38
+    },
+    "humming-fast-en": {
+      "audio_seconds": 139.56,
+      "bangla_script_clips": 0,
+      "clips": 12,
+      "conditions": "Linux same host CPU, 2 threads, warm model; no app cleanup, GUI, mic, or device integration",
+      "cpu": "AMD EPYC 9V45 96-Core Processor",
+      "empty_clips": 0,
+      "grapheme_cluster_error_rate_pct": 165.512,
+      "load_ms": 1082.64,
+      "name": "humming-fast-en",
+      "network_proof": {
+        "ipv4_ipv6_socket_creation_denied": true,
+        "linux_seccomp_denied": [
+          "socket",
+          "socketpair",
+          "connect",
+          "sendto",
+          "sendmsg",
+          "sendmmsg",
+          "io_uring_setup"
+        ]
+      },
+      "p50_processing_ms": 240.15,
+      "p95_processing_ms": 391.1,
+      "peak_rss_mib": 363.72,
+      "public_fixture": "Google FLEURS bn_in test archive 14b46a200cec86ab4cf963c5c0b4661ef343f34a CC BY 4.0",
+      "reference_words": 202,
+      "rtf": 0.0227,
+      "runtime": "sherpa-onnx 1.13.8",
+      "system": "Linux-6.18.64-x86_64-with-glibc2.41",
+      "used_model_bytes": {
+        "model.int8.onnx": 131652171,
+        "tokens.txt": 9953
+      },
+      "word_error_rate_pct": 102.97,
+      "word_errors": 208
+    },
+    "whisper-small-int8": {
+      "audio_seconds": 139.56,
+      "bangla_script_clips": 0,
+      "clips": 12,
+      "conditions": "Linux same host CPU, 2 threads, warm model; no app cleanup, GUI, mic, or device integration",
+      "cpu": "AMD EPYC 9V45 96-Core Processor",
+      "empty_clips": 9,
+      "grapheme_cluster_error_rate_pct": 121.947,
+      "load_ms": 1961.43,
+      "name": "whisper-small-int8",
+      "network_proof": {
+        "ipv4_ipv6_socket_creation_denied": true,
+        "linux_seccomp_denied": [
+          "socket",
+          "socketpair",
+          "connect",
+          "sendto",
+          "sendmsg",
+          "sendmmsg",
+          "io_uring_setup"
+        ]
+      },
+      "p50_processing_ms": 4588.46,
+      "p95_processing_ms": 6137.07,
+      "peak_rss_mib": 1251.93,
+      "public_fixture": "Google FLEURS bn_in test archive 14b46a200cec86ab4cf963c5c0b4661ef343f34a CC BY 4.0",
+      "reference_words": 202,
+      "rtf": 0.3901,
+      "runtime": "sherpa-onnx 1.13.8",
+      "system": "Linux-6.18.64-x86_64-with-glibc2.41",
+      "used_model_bytes": {
+        "small-decoder.int8.onnx": 262226114,
+        "small-encoder.int8.onnx": 112442483,
+        "small-tokens.txt": 816730
+      },
+      "word_error_rate_pct": 101.485,
+      "word_errors": 205
+    },
+    "whisper-tiny-int8": {
+      "audio_seconds": 139.56,
+      "bangla_script_clips": 0,
+      "clips": 12,
+      "conditions": "Linux same host CPU, 2 threads, warm model; no app cleanup, GUI, mic, or device integration",
+      "cpu": "AMD EPYC 9V45 96-Core Processor",
+      "empty_clips": 0,
+      "grapheme_cluster_error_rate_pct": 179.703,
+      "load_ms": 569.97,
+      "name": "whisper-tiny-int8",
+      "network_proof": {
+        "ipv4_ipv6_socket_creation_denied": true,
+        "linux_seccomp_denied": [
+          "socket",
+          "socketpair",
+          "connect",
+          "sendto",
+          "sendmsg",
+          "sendmmsg",
+          "io_uring_setup"
+        ]
+      },
+      "p50_processing_ms": 698.07,
+      "p95_processing_ms": 1097.07,
+      "peak_rss_mib": 415.81,
+      "public_fixture": "Google FLEURS bn_in test archive 14b46a200cec86ab4cf963c5c0b4661ef343f34a CC BY 4.0",
+      "reference_words": 202,
+      "rtf": 0.0593,
+      "runtime": "sherpa-onnx 1.13.8",
+      "system": "Linux-6.18.64-x86_64-with-glibc2.41",
+      "used_model_bytes": {
+        "tiny-decoder.int8.onnx": 89855401,
+        "tiny-encoder.int8.onnx": 12937772,
+        "tiny-tokens.txt": 816730
+      },
+      "word_error_rate_pct": 183.663,
+      "word_errors": 371
+    }
+  },
+  "whisper_setup_check": {
+    "english_control": "official Parakeet Fast release public test_wavs/0.wav",
+    "models": [
+      {
+        "english_known_positive_control_latin_word_count": 22,
+        "language_passed_to_recognizer": "en",
+        "metadata_bn_language_token": 50302,
+        "metadata_multilingual": true,
+        "model": "tiny",
+        "task": "transcribe"
+      },
+      {
+        "language_passed_to_recognizer": "bn",
+        "metadata_bn_language_token": 50302,
+        "metadata_multilingual": true,
+        "model": "tiny",
+        "task": "transcribe"
+      },
+      {
+        "english_known_positive_control_latin_word_count": 21,
+        "language_passed_to_recognizer": "en",
+        "metadata_bn_language_token": 50302,
+        "metadata_multilingual": true,
+        "model": "small",
+        "task": "transcribe"
+      },
+      {
+        "language_passed_to_recognizer": "bn",
+        "metadata_bn_language_token": 50302,
+        "metadata_multilingual": true,
+        "model": "small",
+        "task": "transcribe"
+      }
+    ],
+    "network_syscalls_denied": [
+      "socket",
+      "socketpair",
+      "connect",
+      "sendto",
+      "sendmsg",
+      "sendmmsg",
+      "io_uring_setup"
+    ]
+  }
+}
