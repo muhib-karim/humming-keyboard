@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -125,10 +126,6 @@ fun TextKeyboardLayout(
 
     val controller = remember { TextKeyboardLayoutController(context) }.also {
         it.keyboard = keyboard
-        if (glideEnabled && !isPreview && keyboard.mode == KeyboardMode.CHARACTERS) {
-            val keys = keyboard.keys().asSequence().toList()
-            glideTypingManager.setLayout(keys)
-        }
     }
     val touchEventChannel = remember { Channel<MotionEvent>(64) }
 
@@ -149,6 +146,7 @@ fun TextKeyboardLayout(
         onDispose {
             controller.glideTypingDetector.unregisterListener(controller)
             controller.glideTypingDetector.unregisterListener(glideTypingManager)
+            if (!isPreview) glideTypingManager.clearLayout()
             resetAllKeys()
         }
     }
@@ -246,6 +244,16 @@ fun TextKeyboardLayout(
                     com.humming.keyboard.SplitLayout.gapPx(splitEnabled, keyboardWidth, hummingDensity)
                 } else 0f
                 keyboard.layout(keyboardWidth, keyboardHeight, desiredKey, true)
+            }
+        }
+
+        if (!isPreview) {
+            SideEffect {
+                if (glideEnabled && keyboard.mode == KeyboardMode.CHARACTERS) {
+                    glideTypingManager.setLayout(keyboard.keys().asSequence().toList(), evaluator.subtype)
+                } else {
+                    glideTypingManager.clearLayout()
+                }
             }
         }
 
@@ -411,6 +419,7 @@ private class TextKeyboardLayoutController(
     private val prefs by FlorisPreferenceStore
     private val editorInstance by context.editorInstance()
     private val keyboardManager by context.keyboardManager()
+    private val glideTypingManager by context.glideTypingManager()
 
     private val inputEventDispatcher get() = keyboardManager.inputEventDispatcher
     private val inputFeedbackController get() = FlorisImeService.inputFeedbackController()
@@ -427,6 +436,7 @@ private class TextKeyboardLayoutController(
     val fadingGlide = mutableStateListOf<Pair<GlideTypingGesture.Detector.Position, Long>>()
     var fadingGlideRadius by mutableFloatStateOf(0.0f)
     private val swipeGestureDetector = SwipeGesture.Detector(this)
+    private var glideAdmitted = false
 
     lateinit var keyboard: TextKeyboard
     var size = Size.Zero
@@ -437,22 +447,7 @@ private class TextKeyboardLayoutController(
     fun onTouchEventInternal(event: MotionEvent) {
         flogDebug { "event=$event" }
         swipeGestureDetector.onTouchEvent(event)
-        if (isGlideEnabled && keyboard.mode == KeyboardMode.CHARACTERS) {
-            val glidePointer = pointerMap.findById(0)
-            val isNotBlocked = glidePointer?.hasTriggeredLongPress != true
-            if (isNotBlocked && glideTypingDetector.onTouchEvent(event, glidePointer?.initialKey)) {
-                for (pointer in pointerMap) {
-                    if (pointer.activeKey != null) {
-                        onTouchCancelInternal(event, pointer)
-                    }
-                }
-                if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
-                    pointerMap.clear()
-                }
-                isGliding = true
-                return
-            }
-        }
+        if (dispatchGlide(event)) return
 
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
@@ -566,6 +561,39 @@ private class TextKeyboardLayoutController(
                 pointerMap.clear()
             }
         }
+    }
+
+    private fun dispatchGlide(event: MotionEvent): Boolean {
+        val eligible = isGlideEnabled && keyboard.mode == KeyboardMode.CHARACTERS
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            glideAdmitted = eligible && glideTypingManager.beginGesture()
+        }
+        if (!glideAdmitted || !eligible || !glideTypingManager.hasActiveGesture) {
+            if (glideAdmitted) {
+                glideTypingDetector.cancel()
+                glideTypingManager.onGlideCancelled()
+                glideAdmitted = false
+            }
+            return false
+        }
+        val glidePointer = pointerMap.findById(0)
+        val handled = glidePointer?.hasTriggeredLongPress != true &&
+            glideTypingDetector.onTouchEvent(event, glidePointer?.initialKey)
+        val finished = event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL
+        if (finished) {
+            if (glideTypingManager.hasActiveGesture) glideTypingManager.onGlideCancelled()
+            glideAdmitted = false
+        }
+        if (handled) consumeGlide(event, finished)
+        return handled
+    }
+
+    private fun consumeGlide(event: MotionEvent, finished: Boolean) {
+        for (pointer in pointerMap) {
+            if (pointer.activeKey != null) onTouchCancelInternal(event, pointer)
+        }
+        if (finished) pointerMap.clear()
+        isGliding = true
     }
 
     private fun onTouchDownInternal(event: MotionEvent, pointer: TouchPointer) {
@@ -752,7 +780,7 @@ private class TextKeyboardLayoutController(
                     true
                 }
                 initialKey.computedData.code > KeyCode.SPACE && !popupUiController.isShowingExtendedPopup -> when {
-                    !isGlideEnabled && !pointer.hasTriggeredGestureMove -> when (event.type) {
+                    !glideAdmitted && !pointer.hasTriggeredGestureMove -> when (event.type) {
                         SwipeGesture.Type.TOUCH_UP -> {
                             val swipeAction = when (event.direction) {
                                 SwipeGesture.Direction.UP -> prefs.gestures.swipeUp.get()
