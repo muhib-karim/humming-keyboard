@@ -144,10 +144,36 @@ pub fn focused_app() -> Option<String> {
 
 #[cfg(all(unix, not(target_os = "macos")))]
 pub fn focused_app() -> Option<String> {
-    // X11 / XWayland: xdotool when installed. Wayland compositors do not expose the focused app.
-    let class = run("xdotool", &["getactivewindow", "getwindowclassname"])?;
-    let class = class.trim();
-    (!class.is_empty()).then(|| class.to_string())
+    // Wayland does not expose a reliable foreground-app identity. On X11/XWayland
+    // some distro versions of xdotool lack the otherwise equivalent class command.
+    if let Some(class) = run("xdotool", &["getactivewindow", "getwindowclassname"]) {
+        let class = class.trim();
+        if !class.is_empty() && class != "(null)" {
+            return Some(class.to_owned());
+        }
+    }
+    let active = run("xdotool", &["getactivewindow"])?;
+    let id = parse_x11_window_id(&active)?.to_string();
+    parse_xprop_class(&run("xprop", &["-id", &id, "-notype", "WM_CLASS"])?)
+}
+
+#[cfg(any(test, all(unix, not(target_os = "macos"))))]
+fn parse_x11_window_id(raw: &str) -> Option<u32> {
+    let raw = raw.trim();
+    if raw.is_empty() || !raw.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    raw.parse().ok().filter(|id| *id != 0)
+}
+
+#[cfg(any(test, all(unix, not(target_os = "macos"))))]
+fn parse_xprop_class(value: &str) -> Option<String> {
+    // X11 WM_CLASS is an instance plus its application class. Fail closed on
+    // malformed or escaped data rather than guessing an editor identity.
+    let (instance, class) = value.trim().strip_prefix("WM_CLASS = \"")?.rsplit_once("\", \"")?;
+    let class = class.strip_suffix('"')?;
+    (!class.is_empty() && !instance.contains(['"', '\\']) && !class.contains(['"', '\\']))
+        .then(|| class.to_owned())
 }
 
 /// Normalizes and caps a window title before sending it as optional AI context.
@@ -307,6 +333,22 @@ mod tests {
         assert_eq!(ctx.app_observation(), None);
         ctx.observe_app(None);
         assert_eq!(ctx.app_observation(), Some(&None));
+    }
+
+    #[test]
+    fn xprop_fallback_passes_only_one_positive_decimal_xid() {
+        assert_eq!(parse_x11_window_id(" 025165825\n"), Some(25165825));
+        for rejected in ["", "0", "-id", "+1", "0x123", "24\n32", "4294967296"] {
+            assert_eq!(parse_x11_window_id(rejected), None, "{rejected:?}");
+        }
+    }
+
+    #[test]
+    fn xprop_fallback_extracts_the_application_class_not_its_instance() {
+        assert_eq!(parse_xprop_class("WM_CLASS = \"editor-a\", \"HummingQAA\"\n").as_deref(), Some("HummingQAA"));
+        for rejected in ["WM_CLASS: not found.", "WM_CLASS = \"editor-a\", \"\"", "WM_CLASS = broken\", \"SomeApp\""] {
+            assert_eq!(parse_xprop_class(rejected), None, "{rejected:?}");
+        }
     }
 
     #[test]

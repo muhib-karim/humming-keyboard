@@ -27,7 +27,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
-            libasound2-dev libxdo-dev libssl-dev cmake clang webkit2gtk-driver xvfb xauth dbus
+            libasound2-dev libxdo-dev libssl-dev cmake clang webkit2gtk-driver xvfb xauth dbus openbox python3-tk xdotool x11-utils
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 20
@@ -35,7 +35,9 @@ jobs:
           cache-dependency-path: desktop/package-lock.json
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
       - name: WebDriver startup regression test
-        run: python3 -m unittest discover -s desktop/ci -p test_native_smoke.py
+        run: |
+          python3 -m unittest discover -s desktop/ci -p test_native_smoke.py
+          python3 -m unittest discover -s desktop/ci -p test_native_delivery_driver.py
       - name: Build the actual app without installer or signing
         working-directory: desktop
         run: npm ci && npm run tauri build -- --debug --no-bundle
@@ -45,3 +47,9 @@ jobs:
           cargo install tauri-driver --locked --version 2.0.6
           xvfb-run -a dbus-run-session -- python3 desktop/ci/native_smoke.py \
             desktop/src-tauri/target/debug/humming-desktop
+      - name: Check native X11 delivery with two synthetic external editors
+        timeout-minutes: 12
+        working-directory: desktop/src-tauri
+        run: |
+          cargo test --locked --lib --no-run
+          python3 ../ci/native_delivery.py

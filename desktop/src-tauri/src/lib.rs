@@ -19,6 +19,8 @@ mod updater;
 mod voice_edit;
 #[cfg(test)]
 mod headless_e2e;
+#[cfg(all(test, target_os = "linux"))]
+mod native_delivery_e2e;
 
 use stt::SherpaEngine;
 use serde::Serialize;
