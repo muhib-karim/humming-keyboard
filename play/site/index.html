@@ -51,36 +51,37 @@
   <section class="hero" aria-labelledby="hero-title">
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker">Offline by default</p>
-        <h1 id="hero-title">Talk, and it types.<br><span>On your device.</span></h1>
-        <p class="lead">Humming turns what you say into text you can send. Use it from your Android keyboard, on iPhone and iPad, or with a shortcut on your desktop. No account needed.</p>
+        <p class="kicker">Private voice typing</p>
+        <h1 id="hero-title">Say it messy.<br><span>Send it clean.</span></h1>
+        <p class="lead">Voice typing for your phone and computer. Offline by default, with no account or subscription.</p>
         <div class="cta">
           <a class="btn btn-primary" href="#download">Download Humming <span aria-hidden="true">&darr;</span></a>
-          <a class="btn btn-ghost" href="#demo">See a dictation example <span aria-hidden="true">&rarr;</span></a>
+          <a class="hero-link" href="#proof">See the apps</a>
         </div>
-        <p class="hero-detail">Free and open source <span aria-hidden="true">&middot;</span> Apache-2.0</p>
       </div>
-
-      <figure class="voice-card">
-        <div class="voice-card-header">
-          <span class="voice-window" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span>Humming / Dictation</span>
-          <span class="voice-status">Offline</span>
-        </div>
-        <div class="voice-card-body">
-          <p class="voice-label">01 / You say</p>
-          <p class="voice-input">&ldquo;Um, can we meet at three, no wait, at four instead?&rdquo;</p>
-          <div class="voice-wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-          <div class="voice-output">
-            <p class="voice-label">02 / Humming types</p>
-            <p class="voice-result">Can we meet at four instead?</p>
+      <figure class="transcript" aria-labelledby="transcript-title">
+        <figcaption class="transcript-caption">
+          <strong id="transcript-title">Try an example</strong><span>No microphone needed</span>
+        </figcaption>
+        <div aria-live="polite" aria-atomic="true">
+          <div class="transcript-row transcript-before">
+            <h2>What you say</h2>
+            <p id="sample-before">&ldquo;Um, let&rsquo;s meet at 3, no wait, 4pm.&rdquo;</p>
+          </div>
+          <div class="transcript-row transcript-after">
+            <h2>What you send</h2>
+            <p id="sample-after">Let&rsquo;s meet at 4pm.</p>
           </div>
         </div>
-        <figcaption>Illustrative example of on-device cleanup.</figcaption>
+        <div class="transcript-actions" role="group" aria-label="Sample dictation examples" hidden>
+          <button type="button" data-sample="clean" aria-pressed="true">Clean</button>
+          <button type="button" data-sample="list" aria-pressed="false">List</button>
+          <button type="button" data-sample="edit" aria-pressed="false">Edit</button>
+        </div>
       </figure>
 
       <nav class="platform-strip" aria-label="Downloads by platform">
-        <span>Find your download</span>
+        <span>Available on</span>
         <ul>
           <li><a href="#android">Android</a></li>
           <li><a href="#ios">iPhone &amp; iPad</a></li>
@@ -92,10 +93,92 @@
     </div>
   </section>
 
+  <section id="proof" class="section band" aria-labelledby="proof-sec-title">
+    <div class="wrap">
+      <header class="section-head">
+        <span class="sec-idx">01 / THE APPS</span>
+        <div>
+          <h2 id="proof-sec-title">Voice typing where you work</h2>
+          <p>See the real Android keyboard, iPhone app and extension, and the desktop workspace for Windows, macOS, and Linux.</p>
+        </div>
+      </header>
+
+      <div class="tablist" role="tablist" aria-label="Platform screenshots">
+        <button type="button" class="tab-btn" role="tab" id="tab-plat-android" aria-selected="true" aria-controls="panel-android" data-plat="android">Android</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-plat-desktop" aria-selected="false" aria-controls="panel-desktop" data-plat="desktop">Desktop</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-plat-ios" aria-selected="false" aria-controls="panel-ios" data-plat="ios">iPhone &amp; iPad</button>
+      </div>
+
+      <div id="panel-android" class="plat-panel" role="tabpanel" aria-labelledby="tab-plat-android" tabindex="0">
+        <div class="gallery-phones">
+          <figure class="shot-card">
+            <img src="img/android_dictation_listening.png" width="432" height="960" alt="Android voice panel while listening with timer and stop button" loading="lazy">
+            <figcaption>Tap the mic in your keyboard to dictate</figcaption>
+          </figure>
+          <figure class="shot-card">
+            <img src="img/android_dictation_typed.png" width="432" height="960" alt="Clean punctuated text inserted into Android chat" loading="lazy">
+            <figcaption>Insert corrected text in your conversation</figcaption>
+          </figure>
+          <figure class="shot-card">
+            <picture>
+              <source srcset="img/android_keyboard_dark.png" media="(prefers-reduced-motion: reduce)">
+              <img src="img/android_swipe.gif" width="360" height="800" alt="Android glide typing across keyboard keys" loading="lazy">
+            </picture>
+            <figcaption>Offline glide typing &amp; 6-language predictions</figcaption>
+          </figure>
+          <figure class="shot-card">
+            <img src="img/android_clipboard.png" width="432" height="960" alt="Two-column on-device clipboard history grid" loading="lazy">
+            <figcaption>Local clipboard history (incognito-aware)</figcaption>
+          </figure>
+          <figure class="shot-card">
+            <img src="img/emulator_settings_home.png" width="540" height="1200" alt="Android 14 CI emulator keyboard settings home" loading="lazy">
+            <figcaption>Android 14 CI &middot; settings verification</figcaption>
+          </figure>
+          <figure class="shot-card">
+            <img src="img/emulator_typed.png" width="540" height="1200" alt="Android 14 CI emulator typing hello key by key" loading="lazy">
+            <figcaption>Android 14 CI &middot; end-to-end keystrokes</figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <div id="panel-desktop" class="plat-panel" role="tabpanel" aria-labelledby="tab-plat-desktop" hidden>
+        <div class="gallery-desktop">
+          <figure class="shot-card">
+            <picture>
+              <source srcset="img/desktop_home.png" media="(prefers-color-scheme: light)">
+              <img src="img/desktop_home_dark.png" width="1180" height="800" alt="Humming desktop home screen with dictation metrics, model switcher, and test box" loading="lazy">
+            </picture>
+            <figcaption>Desktop workspace &middot; local stats &amp; model manager</figcaption>
+          </figure>
+          <figure class="shot-card">
+            <picture>
+              <source srcset="img/desktop_meetings.png" media="(prefers-color-scheme: light)">
+              <img src="img/desktop_meetings_dark.png" width="1180" height="800" alt="Dual-track botless Meeting Notepad with You/Remote transcript and synthesized Markdown" loading="lazy">
+            </picture>
+            <figcaption>Dual-track Meeting Notepad with Markdown synthesis</figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <div id="panel-ios" class="plat-panel" role="tabpanel" aria-labelledby="tab-plat-ios" hidden>
+        <div class="gallery-phones">
+          <figure class="shot-card">
+            <img src="img/ios_dictate.png" width="603" height="1311" alt="iPhone app offline dictation screen" loading="lazy">
+            <figcaption>iOS app with Apple on-device recognizer</figcaption>
+          </figure>
+          <figure class="shot-card">
+            <img src="img/ios_keyboard.png" width="603" height="1311" alt="iPhone keyboard extension with paste strip" loading="lazy">
+            <figcaption>iPhone keyboard extension insert strip</figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section id="demo" class="section band" aria-labelledby="demo-title">
     <div class="wrap">
       <header class="section-head">
-        <span class="sec-idx">01 / DICTATION EXAMPLES</span>
+        <span class="sec-idx">02 / DICTATION EXAMPLES</span>
         <div>
           <h2 id="demo-title">From spoken draft to clean text</h2>
           <p>Explore examples of what you say and what Humming produces. This web demo uses sample text and does not access your microphone. Features vary by platform.</p>
@@ -136,7 +219,7 @@
   <section id="download" class="section" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head">
-        <span class="sec-idx">02 / DOWNLOAD</span>
+        <span class="sec-idx">03 / DOWNLOAD</span>
         <div>
           <h2 id="download-title">Choose your platform</h2>
           <p>Get Humming from <a href="https://github.com/muhib-karim/humming-keyboard/releases/latest">GitHub Releases</a>. The release page includes checksums and additional installer formats. <span id="dl-version"></span></p>
@@ -186,7 +269,7 @@
   <section id="capabilities" class="section" aria-labelledby="cap-title">
     <div class="wrap">
       <header class="section-head">
-        <span class="sec-idx">03 / FEATURES</span>
+        <span class="sec-idx">04 / FEATURES</span>
         <div>
           <h2 id="cap-title">Tools for typing, editing, and meeting notes</h2>
           <p>A touchscreen keyboard on Android, an on-device dictation app and keyboard extension on iOS, and a shortcut-driven desktop app. Additional tools depend on the app you use.</p>
@@ -224,88 +307,6 @@
           <h3>Keyboards for your phone</h3>
           <p>Android includes glide typing, clipboard history, Avro-style Bangla typing, and themes. On iPhone and iPad, dictate in the app and insert the saved text from the keyboard extension.</p>
         </article>
-      </div>
-    </div>
-  </section>
-
-  <section id="proof" class="section band" aria-labelledby="proof-sec-title">
-    <div class="wrap">
-      <header class="section-head">
-        <span class="sec-idx">04 / PRODUCT TOUR</span>
-        <div>
-          <h2 id="proof-sec-title">A look at the apps</h2>
-          <p>Screenshots from the Android keyboard, iOS app and extension, and desktop workspace.</p>
-        </div>
-      </header>
-
-      <div class="tablist" role="tablist" aria-label="Platform screenshots">
-        <button type="button" class="tab-btn" role="tab" id="tab-plat-android" aria-selected="true" aria-controls="panel-android" data-plat="android">Android Keyboard</button>
-        <button type="button" class="tab-btn" role="tab" id="tab-plat-desktop" aria-selected="false" aria-controls="panel-desktop" data-plat="desktop">Desktop &amp; Meetings</button>
-        <button type="button" class="tab-btn" role="tab" id="tab-plat-ios" aria-selected="false" aria-controls="panel-ios" data-plat="ios">iPhone &amp; Android 14 CI</button>
-      </div>
-
-      <div id="panel-android" class="plat-panel" role="tabpanel" aria-labelledby="tab-plat-android" tabindex="0">
-        <div class="gallery-phones">
-          <figure class="shot-card">
-            <img src="img/android_dictation_listening.png" width="432" height="960" alt="Android voice panel while listening with timer and stop button" loading="lazy">
-            <figcaption>Listening overlay with zero time caps</figcaption>
-          </figure>
-          <figure class="shot-card">
-            <img src="img/android_dictation_typed.png" width="432" height="960" alt="Clean punctuated text inserted into Android chat" loading="lazy">
-            <figcaption>Punctuated draft committed on device</figcaption>
-          </figure>
-          <figure class="shot-card">
-            <picture>
-              <source srcset="img/android_keyboard_dark.png" media="(prefers-reduced-motion: reduce)">
-              <img src="img/android_swipe.gif" width="360" height="800" alt="Android glide typing across keyboard keys" loading="lazy">
-            </picture>
-            <figcaption>Offline glide typing &amp; 6-language predictions</figcaption>
-          </figure>
-          <figure class="shot-card">
-            <img src="img/android_clipboard.png" width="432" height="960" alt="Two-column on-device clipboard history grid" loading="lazy">
-            <figcaption>Local clipboard history (incognito-aware)</figcaption>
-          </figure>
-        </div>
-      </div>
-
-      <div id="panel-desktop" class="plat-panel" role="tabpanel" aria-labelledby="tab-plat-desktop" hidden>
-        <div class="gallery-desktop">
-          <figure class="shot-card">
-            <picture>
-              <source srcset="img/desktop_home.png" media="(prefers-color-scheme: light)">
-              <img src="img/desktop_home_dark.png" width="1180" height="800" alt="Humming desktop home screen with dictation metrics, model switcher, and test box" loading="lazy">
-            </picture>
-            <figcaption>Desktop workspace &middot; local stats &amp; model manager</figcaption>
-          </figure>
-          <figure class="shot-card">
-            <picture>
-              <source srcset="img/desktop_meetings.png" media="(prefers-color-scheme: light)">
-              <img src="img/desktop_meetings_dark.png" width="1180" height="800" alt="Dual-track botless Meeting Notepad with You/Remote transcript and synthesized Markdown" loading="lazy">
-            </picture>
-            <figcaption>Dual-track Meeting Notepad with Markdown synthesis</figcaption>
-          </figure>
-        </div>
-      </div>
-
-      <div id="panel-ios" class="plat-panel" role="tabpanel" aria-labelledby="tab-plat-ios" hidden>
-        <div class="gallery-phones">
-          <figure class="shot-card">
-            <img src="img/ios_dictate.png" width="603" height="1311" alt="iPhone app offline dictation screen" loading="lazy">
-            <figcaption>iOS app with Apple on-device recognizer</figcaption>
-          </figure>
-          <figure class="shot-card">
-            <img src="img/ios_keyboard.png" width="603" height="1311" alt="iPhone keyboard extension with paste strip" loading="lazy">
-            <figcaption>iPhone keyboard extension insert strip</figcaption>
-          </figure>
-          <figure class="shot-card">
-            <img src="img/emulator_settings_home.png" width="540" height="1200" alt="Android 14 CI emulator keyboard settings home" loading="lazy">
-            <figcaption>Android 14 CI &middot; settings verification</figcaption>
-          </figure>
-          <figure class="shot-card">
-            <img src="img/emulator_typed.png" width="540" height="1200" alt="Android 14 CI emulator typing hello key by key" loading="lazy">
-            <figcaption>Android 14 CI &middot; end-to-end keystrokes</figcaption>
-          </figure>
-        </div>
       </div>
     </div>
   </section>

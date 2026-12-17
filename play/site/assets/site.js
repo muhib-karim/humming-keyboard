@@ -159,6 +159,29 @@
     }
   };
 
+  var sampleButtons = Array.from(document.querySelectorAll("[data-sample]"));
+  if (sampleButtons.length) {
+    // Static examples: these controls never request microphone access or send data.
+    var samples = {
+      clean: ["“Um, let’s meet at 3, no wait, 4pm.”", "Let’s meet at 4pm."],
+      list: ["“Groceries, bullet point eggs, bullet point oat milk.”", "Groceries:\n• Eggs\n• Oat milk"],
+      edit: ["In the draft: “See you Tuesday.”\nSay: “Change Tuesday to Thursday.”", "See you Thursday."]
+    };
+    var beforeSample = document.getElementById("sample-before");
+    var afterSample = document.getElementById("sample-after");
+    sampleButtons.forEach(function (button) {
+      button.addEventListener("click", function () {
+        if (button.getAttribute("aria-pressed") === "true") return;
+        var sample = samples[button.getAttribute("data-sample")];
+        if (!sample) return;
+        sampleButtons.forEach(function (b) { b.setAttribute("aria-pressed", String(b === button)); });
+        beforeSample.textContent = sample[0];
+        afterSample.textContent = sample[1];
+      });
+    });
+    document.querySelector(".transcript-actions").hidden = false;
+  }
+
   var demoTabs = Array.from(document.querySelectorAll("[data-demo]"));
   if (demoTabs.length) {
     function showDemo(btn, scrollTab) {

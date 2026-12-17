@@ -17,23 +17,13 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,42 +31,26 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.CloudOff
-import androidx.compose.material.icons.rounded.Headset
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -84,9 +58,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -105,36 +77,12 @@ import com.humming.keyboard.VoiceModels
 import com.humming.keyboard.WavRecorder
 import dev.patrickgold.florisboard.BuildConfig
 import dev.patrickgold.florisboard.editorInstance
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
-
-/** What the voice panel shows. Immutable snapshot, published through [HummingVoice.state]. */
-data class VoiceState(
-    val open: Boolean = false,
-    val phase: Phase = Phase.IDLE,
-    val transcript: String = "",
-    val message: String = "",
-    val level: Float = 0f,
-    val levels: List<Float> = emptyList(),
-    val startedAt: Long = 0L,
-    val clean: Boolean = true,
-    val downloadPct: Int = -1,
-    /** The speech model is on the phone: dictation needs no network at all (the panel shows an Offline badge). */
-    val offline: Boolean = false,
-    /** Bluetooth headset in use for this dictation, or null. */
-    val headset: String? = null,
-    /** Nothing from this dictation is kept (keyboard incognito or voice incognito). */
-    val incognito: Boolean = false,
-) {
-    enum class Phase { IDLE, PREPARING, LISTENING, FINISHING, ERROR }
-}
 
 object HummingVoice {
     private const val TAG = "HUMMING"
@@ -727,153 +675,6 @@ fun HummingMicButton(isNight: Boolean, modifier: Modifier = Modifier, size: Dp =
     }
 }
 
-/** Full-height voice panel shown in place of the keyboard while dictating. */
-@Composable
-fun VoiceInputLayout(isNight: Boolean, height: Dp, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val haptic = LocalHapticFeedback.current
-    val st by HummingVoice.state.collectAsState()
-    val p = if (isNight) HummingPalette.Dark else HummingPalette.Light
-    val listening = st.phase == VoiceState.Phase.LISTENING
-    val finishing = st.phase == VoiceState.Phase.FINISHING
-
-    var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
-    LaunchedEffect(listening) {
-        if (listening) while (true) { now = SystemClock.elapsedRealtime(); delay(250) } // ends when the key changes
-    }
-    val secs = if (st.startedAt > 0) ((now - st.startedAt) / 1000).coerceAtLeast(0) else 0
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(height)
-            .background(p.background)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-    ) {
-        // Top row: Clean mode chip, status + timer.
-        // 1.7: 48dp tall so the Clean chip's touch target meets the 48dp minimum; the visible pill stays compact.
-        Row(modifier = Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-            val chipShape = RoundedCornerShape(50)
-            Box(
-                modifier = Modifier
-                    .height(48.dp)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() }, indication = null,
-                        role = Role.Switch, onClickLabel = if (st.clean) "Switch to verbatim" else "Switch to clean",
-                    ) {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        HummingVoice.toggleClean(context)
-                    }
-                    .semantics { stateDescription = if (st.clean) "Clean mode on" else "Clean mode off, verbatim" },
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                Row(
-                    modifier = Modifier
-                        .clip(chipShape)
-                        .then(if (st.clean) Modifier.background(p.accentStart.copy(alpha = 0.14f)) else Modifier.border(1.dp, p.secondary.copy(alpha = 0.5f), chipShape))
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Icons.Rounded.AutoAwesome, null, tint = if (st.clean) p.accentText else p.secondary, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(if (st.clean) "Clean" else "Verbatim", color = if (st.clean) p.accentText else p.secondary,
-                        fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                }
-            }
-            // Humming M5: where the words go. "Offline" = the model is on the phone, no network is used.
-            if (st.offline) {
-                Spacer(Modifier.width(8.dp))
-                StatusPill(p, if (st.headset != null) Icons.Rounded.Headset else Icons.Rounded.CloudOff,
-                    if (st.headset != null) "Offline · headset" else "Offline", p.ok)
-            }
-            if (st.incognito) {
-                Spacer(Modifier.width(6.dp))
-                // Online mode still sends audio to the phone's speech service in incognito; there incognito only skips history.
-                StatusPill(p, Icons.Rounded.VisibilityOff, if (st.offline) "Private" else "No history", p.secondary)
-            }
-            Spacer(Modifier.weight(1f))
-            if (listening) {
-                val blink = rememberInfiniteTransition(label = "rec")
-                val a by blink.animateFloat(1f, 0.25f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "recDot")
-                // Alpha is read in the layer (draw phase), so the blink does not recompose the panel every frame.
-                Box(Modifier.size(8.dp).graphicsLayer { alpha = a }.clip(CircleShape).background(p.rec))
-                Spacer(Modifier.width(8.dp))
-            }
-            Text(
-                when {
-                    listening -> String.format(java.util.Locale.US, "%d:%02d", secs / 60, secs % 60)
-                    finishing -> "Finishing…"
-                    st.downloadPct >= 0 -> "${st.downloadPct}%"
-                    else -> ""
-                },
-                color = p.secondary, fontSize = 13.sp, fontWeight = FontWeight.Medium,
-            )
-        }
-
-        // Live transcript.
-        val scroll = rememberScrollState()
-        LaunchedEffect(st.transcript) { scroll.animateScrollTo(scroll.maxValue) }
-        Box(modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp)) {
-            val placeholder = when {
-                st.message.isNotEmpty() -> st.message
-                listening -> "Start talking…"
-                finishing -> "Polishing your words…"
-                else -> ""
-            }
-            val needsModel = !st.offline && st.transcript.isEmpty() && st.message.isNotEmpty() && !listening && !finishing
-            Text(
-                text = st.transcript.ifEmpty { placeholder },
-                color = if (st.transcript.isEmpty()) p.secondary else p.onBackground,
-                fontSize = if (st.transcript.length > 140) 18.sp else 22.sp,
-                lineHeight = if (st.transcript.length > 140) 25.sp else 30.sp,
-                fontWeight = if (st.transcript.isEmpty()) FontWeight.Normal else FontWeight.Medium,
-                textAlign = if (st.transcript.isEmpty()) TextAlign.Center else TextAlign.Start,
-                modifier = Modifier.fillMaxWidth().verticalScroll(scroll).padding(horizontal = 6.dp)
-                    .then(if (st.transcript.isEmpty()) Modifier.padding(top = 18.dp) else Modifier)
-                    .then(if (needsModel) Modifier.clickable { openVoiceSettings(context) } else Modifier),
-            )
-        }
-
-        // Bottom row: Cancel · orb. One control: tap the orb to start, tap it again to stop (words are typed live).
-        Row(modifier = Modifier.fillMaxWidth().height(124.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween) {
-            RoundAction(p, onClick = {
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                HummingVoice.cancel()
-            }) { Icon(Icons.Rounded.Close, if (listening) "Cancel and remove these words" else "Close", tint = p.onBackground,
-                modifier = Modifier.size(24.dp)) }
-
-            MicOrb(p, st, onClick = {
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                if (listening) HummingVoice.done() else if (!finishing) HummingVoice.start(context)
-            })
-
-            // Balances the Cancel button so the orb stays centred.
-            Spacer(Modifier.size(52.dp))
-        }
-        Text(
-            when {
-                listening -> "Tap the circle to stop · no time limit"
-                finishing -> ""
-                else -> "Tap the circle to talk"
-            },
-            color = p.secondary, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
-
-@Composable
-private fun StatusPill(p: HummingPalette, icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tint: Color) {
-    Row(
-        modifier = Modifier.clip(RoundedCornerShape(50)).background(tint.copy(alpha = 0.13f)).padding(horizontal = 9.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, null, tint = tint, modifier = Modifier.size(13.dp))
-        Spacer(Modifier.width(4.dp))
-        Text(label, color = tint, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-    }
-}
-
 /** Settings > Voice (model download and management). */
 fun openVoiceSettings(ctx: Context) {
     runCatching {
@@ -882,79 +683,6 @@ fun openVoiceSettings(ctx: Context) {
             .setPackage(ctx.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }
-
-@Composable
-private fun RoundAction(p: HummingPalette, onClick: () -> Unit, content: @Composable () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val sc by animateFloatAsState(if (pressed) 0.9f else 1f, spring(dampingRatio = 0.5f, stiffness = 700f), label = "round")
-    Box(
-        modifier = Modifier
-            .scale(sc)
-            .size(52.dp)
-            .shadow(1.dp, CircleShape)
-            .clip(CircleShape)
-            .background(p.surface)
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { content() }
-}
-
-/** The orb: gradient mic with a radial live-level ring and a breathing halo; a spinner arc while finishing. */
-@Composable
-private fun MicOrb(p: HummingPalette, st: VoiceState, onClick: () -> Unit) {
-    val listening = st.phase == VoiceState.Phase.LISTENING
-    val finishing = st.phase == VoiceState.Phase.FINISHING
-    val level by animateFloatAsState(st.level, tween(120, easing = LinearEasing), label = "level")
-    val inf = rememberInfiniteTransition(label = "orb")
-    val breath by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breath")
-    val spin by inf.animateFloat(0f, 360f, infiniteRepeatable(tween(1000, easing = LinearEasing)), label = "spin")
-    val levels = st.levels
-    Box(modifier = Modifier.size(124.dp).clickable(indication = null, interactionSource = remember { MutableInteractionSource() },
-            role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val c = Offset(size.width / 2f, size.height / 2f)
-            val orbR = 38.dp.toPx()
-            if (listening) {
-                // Halo that swells with the voice.
-                val haloR = orbR * (1.18f + 0.35f * level + 0.06f * breath)
-                drawCircle(p.accentStart.copy(alpha = 0.16f + 0.10f * level), radius = haloR, center = c)
-                // Radial level bars (the last ~4 s of speech, newest at the top).
-                val n = 40
-                for (i in 0 until n) {
-                    val v = levels.getOrNull(levels.size - 1 - i) ?: 0f
-                    val ang = (-PI / 2 + 2 * PI * i / n).toFloat()
-                    val r0 = orbR + 4.dp.toPx()
-                    val r1 = r0 + 2.dp.toPx() + v * 14.dp.toPx()
-                    drawLine(
-                        color = p.accentEnd.copy(alpha = 0.35f + 0.6f * v),
-                        start = Offset(c.x + r0 * cos(ang), c.y + r0 * sin(ang)),
-                        end = Offset(c.x + r1 * cos(ang), c.y + r1 * sin(ang)),
-                        strokeWidth = 2.5.dp.toPx(), cap = StrokeCap.Round,
-                    )
-                }
-            } else if (st.downloadPct >= 0) {
-                drawCircle(p.secondary.copy(alpha = 0.2f), radius = orbR + 6.dp.toPx(), center = c, style = Stroke(3.dp.toPx()))
-                drawArc(p.accentStart, -90f, 3.6f * st.downloadPct, false,
-                    topLeft = Offset(c.x - orbR - 6.dp.toPx(), c.y - orbR - 6.dp.toPx()),
-                    size = androidx.compose.ui.geometry.Size((orbR + 6.dp.toPx()) * 2, (orbR + 6.dp.toPx()) * 2),
-                    style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
-            }
-            if (finishing) {
-                val rr = orbR + 6.dp.toPx()
-                drawArc(p.accentEnd, spin, 90f, false, topLeft = Offset(c.x - rr, c.y - rr),
-                    size = androidx.compose.ui.geometry.Size(rr * 2, rr * 2), style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
-            }
-            drawCircle(brush = Brush.linearGradient(listOf(p.accentStart, p.accentEnd), start = Offset(c.x - orbR, c.y - orbR),
-                end = Offset(c.x + orbR, c.y + orbR)), radius = orbR * (if (listening) 1f + 0.05f * level else 1f), center = c)
-        }
-        Icon(if (listening) Icons.Rounded.Stop else Icons.Rounded.Mic,
-            contentDescription = if (listening) "Stop dictating" else "Start dictating",
-            tint = p.onAccent, modifier = Modifier.size(if (listening) 30.dp else 36.dp))
-    }
-}
-
 
 /** Long-press on the mic: pick the voice engine. Shown over the keys; tap outside to dismiss. */
 @Composable

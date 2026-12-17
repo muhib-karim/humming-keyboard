@@ -1,69 +1,117 @@
 import { listen } from "@tauri-apps/api/event";
+import {
+  describeCapture, draftTail, formatElapsed, HISTORY_LENGTH,
+  meterHeight, METER_FLOOR, METER_TIMEOUT_MS,
+} from "./overlay-model";
+import type { CaptureState, Mode, OverlayStatus } from "./overlay-model";
 
-const bars = document.getElementById("bars")!;
-const modeChip = document.getElementById("mode-chip")!;
+const bars = Array.from(document.querySelectorAll<HTMLElement>("#meter i"));
+const status = document.getElementById("status")!;
+const modeLabel = document.getElementById("mode")!;
 const timer = document.getElementById("timer")!;
-const preview = document.getElementById("preview")!;
-const N = 5;
-const MID = (N - 1) / 2;
-for (let i = 0; i < N; i++) bars.appendChild(document.createElement("i"));
-const els = Array.from(bars.children) as HTMLElement[];
-let level = 0;
-let smooth = 0;
-let startedAt = Date.now();
+const detail = document.getElementById("detail")!;
+const detailLabel = document.getElementById("detail-label")!;
+const detailText = document.getElementById("detail-text")!;
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-listen<number>("level", (e) => {
-  level = Math.min(1, Math.sqrt(e.payload * 8));
-});
-listen<string>("partial-transcript", (e) => {
-  const clean = (e.payload || "").trim();
-  if (!clean) {
-    preview.hidden = true;
-    preview.textContent = "";
-    document.body.classList.remove("has-preview");
+let state: CaptureState = "ready";
+let mode: Mode = "dictate";
+let startedAt: number | undefined;
+let tick: number | undefined;
+let lastLevelAt = 0;
+let meterDeadline: number | undefined;
+const history = Array<number>(HISTORY_LENGTH).fill(METER_FLOOR);
+
+function paintMeter() {
+  bars.forEach((bar, i) => {
+    bar.style.setProperty("--level", history[i].toFixed(3));
+  });
+}
+
+function clearMeter() {
+  window.clearTimeout(meterDeadline);
+  meterDeadline = undefined;
+  history.fill(METER_FLOOR);
+  paintMeter();
+}
+
+function expireMeter() {
+  const remaining = METER_TIMEOUT_MS - (performance.now() - lastLevelAt);
+  if (state === "recording" && remaining > 0) {
+    meterDeadline = window.setTimeout(expireMeter, remaining);
+  } else {
+    clearMeter();
+  }
+}
+
+function updateTimer() {
+  if (startedAt === undefined || state !== "recording") return;
+  const elapsedMs = Math.max(0, performance.now() - startedAt);
+  timer.textContent = formatElapsed(Math.floor(elapsedMs / 1000));
+  tick = window.setTimeout(updateTimer, 1000 - elapsedMs % 1000);
+}
+
+function setDetail(label: string, text: string) {
+  detail.hidden = !text;
+  detail.dataset.kind = label === "Draft" ? "draft" : "hint";
+  detailLabel.textContent = label;
+  detailText.textContent = text;
+}
+
+function onStatus(value: OverlayStatus) {
+  const previous = state;
+  const next = describeCapture(value, mode);
+  state = next.state;
+  mode = next.mode;
+  document.body.dataset.state = state;
+  document.body.dataset.mode = mode;
+  if (status.textContent !== next.label) status.textContent = next.label;
+  const nextMode = mode === "command" ? "Command" : mode === "whisper" ? "Whisper" : "Dictate";
+  if (modeLabel.textContent !== nextMode) modeLabel.textContent = nextMode;
+  modeLabel.hidden = state !== "recording" && value.state !== "transcribing";
+
+  if (state === "recording") {
+    if (previous === "recording") return;
+    startedAt = performance.now();
+    timer.hidden = false;
+    setDetail("", "");
+    clearMeter();
+    updateTimer();
     return;
   }
-  preview.textContent = clean.length > 56 ? "…" + clean.slice(-55).trimStart() : clean;
-  preview.hidden = false;
-  document.body.classList.add("has-preview");
-});
-listen<{ state: string; message?: string }>("status", (e) => {
-  const st = e.payload.state;
-  const msg = e.payload.message || "";
-  const lower = msg.toLowerCase();
-  const isCmd = lower.includes("command") || lower.includes("rewriting");
-  const isWhisper = lower.includes("whisper");
-  document.body.classList.toggle("busy", st === "transcribing");
-  document.body.classList.toggle("command", isCmd);
-  if (st === "recording") {
-    startedAt = Date.now();
-    modeChip.textContent = isCmd ? "COMMAND" : isWhisper ? "WHISPER" : "DICTATE";
-  } else if (st === "transcribing") {
-    modeChip.textContent = isCmd ? "REWRITE" : "WORKING";
-  } else {
-    modeChip.textContent = "DICTATE";
-    preview.hidden = true;
-    preview.textContent = "";
-    document.body.classList.remove("has-preview");
-  }
-});
 
-let t = 0;
-function frame() {
-  t += 0.16;
-  smooth += (level - smooth) * 0.28;
-  const busy = document.body.classList.contains("busy");
-  const sec = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
-  timer.textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
-  els.forEach((el, i) => {
-    const dist = 1 - Math.abs(i - MID) / (MID + 1.0);
-    const wave = 0.38 + 0.62 * Math.abs(Math.sin(t + i * 0.85));
-    const h = busy
-      ? 0.30 + 0.42 * dist * Math.abs(Math.sin(t * 0.75 + i * 0.65))
-      : Math.max(0.28, 0.28 + smooth * wave * (0.45 + 0.55 * dist));
-    el.style.transform = `scaleY(${Math.min(1, h).toFixed(3)})`;
-  });
-  level *= 0.90;
-  requestAnimationFrame(frame);
+  window.clearTimeout(tick);
+  clearMeter();
+  // A transcription can take time, but the timer describes capture, not work.
+  const finishing = value.state === "transcribing" && startedAt !== undefined;
+  if (finishing && previous === "recording" && startedAt !== undefined) {
+    timer.textContent = formatElapsed(Math.floor((performance.now() - startedAt) / 1000));
+  }
+  timer.hidden = !finishing;
+  if (!finishing) startedAt = undefined;
+  setDetail(next.hint ? "Next" : "", next.hint);
 }
-frame();
+
+function onLevel(rms: number) {
+  if (state !== "recording" || reduceMotion.matches || !Number.isFinite(rms)) return;
+  history.shift();
+  history.push(meterHeight(rms));
+  paintMeter();
+  lastLevelAt = performance.now();
+  if (meterDeadline === undefined) meterDeadline = window.setTimeout(expireMeter, METER_TIMEOUT_MS);
+}
+
+// If motion preferences change during capture, discard old samples rather
+// than revealing a stale meter when animations are enabled again.
+reduceMotion.addEventListener("change", clearMeter);
+
+void Promise.all([
+  listen<number>("level", ({ payload }) => onLevel(payload)),
+  listen<string>("partial-transcript", ({ payload }) => {
+    if (state === "recording") setDetail("Draft", draftTail(payload));
+  }),
+  listen<OverlayStatus>("status", ({ payload }) => onStatus(payload)),
+]).catch((error: unknown) => {
+  onStatus({ state: "error" });
+  console.error("Humming overlay could not subscribe to dictation status", error);
+});

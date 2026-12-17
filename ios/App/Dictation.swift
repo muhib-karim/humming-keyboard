@@ -30,6 +30,32 @@ final class Dictation: ObservableObject {
     private var failures = 0
     private var demoTimer: Timer?
 
+    // The audio tap publishes just a scalar. SwiftUI consumes it on its own short timer;
+    // it never runs UI work or retains the live buffer on the audio thread.
+    private let levelLock = NSLock()
+    private var peakLevel: Float = 0
+
+    func takeMicrophoneLevel() -> Float {
+        levelLock.lock()
+        defer {
+            peakLevel = 0
+            levelLock.unlock()
+        }
+        return peakLevel
+    }
+
+    private func measureMicrophone(_ buffer: AVAudioPCMBuffer) {
+        guard let channel = buffer.floatChannelData?[0],
+              buffer.frameLength > 0, buffer.stride > 0 else { return }
+        let stride = buffer.stride
+        let count = (Int(buffer.frameLength) - 1) * stride + 1
+        let samples = UnsafeBufferPointer(start: channel, count: count)
+        let level = MicrophoneLevel.displayValue(samples, sampleStride: stride)
+        guard levelLock.try() else { return }
+        peakLevel = max(peakLevel, level)
+        levelLock.unlock()
+    }
+
     func toggle() { session.isActive ? stop() : start() }
 
     func clear() {
@@ -85,12 +111,14 @@ final class Dictation: ObservableObject {
                 stop(error: "No microphone is available. Check the audio input, then tap the mic to try again.")
                 return
             }
+            _ = takeMicrophoneLevel()
             input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
                 guard let self = self else { return }
                 self.lock.lock()
                 let r = self.request
                 self.lock.unlock()
                 r?.append(buffer)
+                self.measureMicrophone(buffer)
             }
             hasTap = true
             engine.prepare()
@@ -151,6 +179,7 @@ final class Dictation: ObservableObject {
         let previous = request
         request = nil
         lock.unlock()
+        _ = takeMicrophoneLevel()
         previous?.endAudio()
         if discard { task?.cancel() } else { task?.finish() }
         task = nil
