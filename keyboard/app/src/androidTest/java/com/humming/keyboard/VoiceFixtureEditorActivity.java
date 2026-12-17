@@ -25,6 +25,7 @@ public final class VoiceFixtureEditorActivity extends Activity {
     public static final String FIRST_TEXT = "First fixture prefix.";
     public static final String SECOND_TEXT = "Second fixture prefix.";
     public static final String SELECT_SECOND_ACTION = "Select text in second editor";
+    public static final int SECOND_SELECTION_END = 4;
 
     public static String focusAction(String label) {
         return "Focus " + label + " editor";
@@ -32,6 +33,10 @@ public final class VoiceFixtureEditorActivity extends Activity {
 
     public static String countsLine(String label, int commits, int composing, int deletes) {
         return label + " commits=" + commits + " composing=" + composing + " deletes=" + deletes;
+    }
+
+    public static String selectionLine(String label, int start, int end) {
+        return label + " selection=" + start + ".." + end;
     }
 
     @Override
@@ -52,7 +57,7 @@ public final class VoiceFixtureEditorActivity extends Activity {
         select.setContentDescription(SELECT_SECOND_ACTION);
         select.setOnClickListener(view -> {
             second.requestFocus();
-            second.setSelection(0, 4);
+            second.setSelection(0, SECOND_SELECTION_END);
         });
         content.addView(select);
         setContentView(content);
@@ -102,6 +107,15 @@ public final class VoiceFixtureEditorActivity extends Activity {
         private void reportWrite() {
             // Count attempted writes, including when the underlying editor refuses one.
             report.setText(countsLine(label, commits, composing, deletes));
+        }
+
+        @Override
+        protected void onSelectionChanged(int start, int end) {
+            super.onSelectionChanged(start, end);
+            // EditText may call this before the subclass constructor has assigned the report.
+            if (report != null) {
+                report.setContentDescription(selectionLine(label, start, end));
+            }
         }
 
         @Override

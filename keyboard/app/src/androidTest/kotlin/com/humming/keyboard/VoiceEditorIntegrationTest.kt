@@ -149,14 +149,15 @@ class VoiceEditorIntegrationTest {
         waitFor(insert, "An uninserted result is offered explicitly")
         assertCounts("First", 0)
         assertCounts("Second", 0)
-        tap(
-            By.pkg(fixturePackage).desc(VoiceFixtureEditorActivity.SELECT_SECOND_ACTION),
-            "create a non-collapsed selection in the chosen destination",
-        )
-        waitFor(By.text("Insert dictation").enabled(false), "Recovery cannot overwrite an active selection")
-        assertCounts("Second", 0)
+        assertRecoveryDoesNotOverwriteSelection()
         tap(focusButton("Second"), "collapse the selection in the same editor")
-        waitFor(By.text("Insert dictation").enabled(true), "Recovery re-enables once the caret is collapsed")
+        val suffix = VoiceFixtureEditorActivity.SECOND_TEXT.length
+        assertSelection("Second", suffix, suffix)
+        waitFor(
+            By.pkg(ctx.packageName).text("Dictation not inserted. Place the cursor, then tap Insert."),
+            "Recovery re-enables once the caret is collapsed",
+        )
+        assertTrue("Insert is an action again at the collapsed cursor", hasClickableInsert())
         tap(insert, "Insert dictation only after choosing a destination")
         assertCounts("Second", 1)
         assertTranscriptIn("Second", VoiceFixtureEditorActivity.SECOND_TEXT)
@@ -183,6 +184,44 @@ class VoiceEditorIntegrationTest {
         assertCounts("Second", 1)
         assertOffline()
     }
+
+    private fun assertRecoveryDoesNotOverwriteSelection() {
+        tap(
+            By.pkg(fixturePackage).desc(VoiceFixtureEditorActivity.SELECT_SECOND_ACTION),
+            "create a non-collapsed selection in the chosen destination",
+        )
+        val rangeEnd = VoiceFixtureEditorActivity.SECOND_SELECTION_END
+        assertSelection("Second", 0, rangeEnd)
+        waitFor(
+            By.pkg(ctx.packageName).text("Place the cursor without selecting text to insert dictation."),
+            "The IME explains why insertion is blocked",
+        )
+        assertFalse("The Android accessibility tree exposes no Insert action while selected", hasClickableInsert())
+        val label = checkNotNull(device.wait(Until.findObject(insert), WAIT_MS))
+        val bounds = label.visibleBounds
+        assertTrue(
+            "Attempt a real screen tap on the disabled affordance",
+            device.click(bounds.centerX(), bounds.centerY()),
+        )
+        device.waitForIdle(1_000)
+        assertCounts("First", 0)
+        assertCounts("Second", 0)
+        assertCounts("Protected", 0)
+        assertSelection("Second", 0, rangeEnd)
+        waitFor(
+            By.pkg(fixturePackage).desc("Second editor").focused(true).text(VoiceFixtureEditorActivity.SECOND_TEXT),
+            "Attempting recovery left the selected text untouched",
+        )
+    }
+
+    private fun assertSelection(label: String, start: Int, end: Int) {
+        val report = VoiceFixtureEditorActivity.selectionLine(label, start, end)
+        waitFor(By.pkg(fixturePackage).desc(report), "The external editor reports $report")
+    }
+
+    private fun hasClickableInsert() =
+        device.hasObject(By.pkg(ctx.packageName).text("Insert dictation").clickable(true)) ||
+            device.hasObject(By.pkg(ctx.packageName).clickable(true).hasDescendant(insert))
 
     private fun startFixture() {
         TestAudio.set(fixture.absolutePath)

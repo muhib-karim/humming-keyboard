@@ -5,6 +5,7 @@ import android.os.SystemClock
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +18,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -161,13 +163,11 @@ private fun voiceStripSignal(state: VoiceState, feedback: VoiceFeedback, colors:
 @Composable
 private fun voiceStripMessage(state: VoiceState, feedback: VoiceFeedback, colors: VoiceStripColors) {
     val draft = state.transcript.takeIf { feedback == VoiceFeedback.LISTENING && !state.incognito }
-    val text = draft?.takeIf { it.isNotBlank() } ?: state.message.ifBlank {
-        when (feedback) {
-            VoiceFeedback.LISTENING -> "Tap Stop when you’re done."
-            VoiceFeedback.PROCESSING -> "Finishing your words…"
-            VoiceFeedback.RECOVERY -> "Nothing was inserted. Choose where to place the result."
-            VoiceFeedback.NO_SPEECH -> "Nothing was inserted."
-            else -> ""
+    val text = if (feedback == VoiceFeedback.RECOVERY && !state.recoveryCanInsert) {
+        "Place the cursor without selecting text to insert dictation."
+    } else {
+        draft?.takeIf { it.isNotBlank() } ?: state.message.ifBlank {
+            defaultStripMessage(feedback)
         }
     }
     if (text.isNotBlank()) {
@@ -179,6 +179,14 @@ private fun voiceStripMessage(state: VoiceState, feedback: VoiceFeedback, colors
             overflow = TextOverflow.Ellipsis,
         )
     }
+}
+
+private fun defaultStripMessage(feedback: VoiceFeedback) = when (feedback) {
+    VoiceFeedback.LISTENING -> "Tap Stop when you’re done."
+    VoiceFeedback.PROCESSING -> "Finishing your words…"
+    VoiceFeedback.RECOVERY -> "Nothing was inserted. Choose where to place the result."
+    VoiceFeedback.NO_SPEECH -> "Nothing was inserted."
+    else -> ""
 }
 
 @Composable
@@ -229,19 +237,24 @@ private fun voiceStripButtons(
             Text(secondary, color = colors.ink)
         }
         if (primary != null) {
-            Button(
-                modifier = Modifier.heightIn(min = 48.dp).weight(1f, fill = false),
-                shape = RoundedCornerShape(10.dp),
-                enabled = primary.enabled,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.ink,
-                    contentColor = colors.surface,
-                    disabledContainerColor = colors.line,
-                    disabledContentColor = colors.muted,
-                ),
-                onClick = primary.run,
-            ) {
-                Text(primary.name)
+            val modifier = Modifier.heightIn(min = 48.dp).weight(1f, fill = false)
+            if (primary.enabled) {
+                Button(
+                    modifier = modifier,
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.ink, contentColor = colors.surface),
+                    onClick = primary.run,
+                ) {
+                    Text(primary.name)
+                }
+            } else {
+                // A disabled Material Button can still present an action in the IME's Android
+                // accessibility tree. Render an inert surface: no click handler or click semantics.
+                Surface(modifier, shape = RoundedCornerShape(10.dp), color = colors.line, contentColor = colors.muted) {
+                    Box(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+                        Text(primary.name, style = MaterialTheme.typography.labelLarge)
+                    }
+                }
             }
         }
     }
