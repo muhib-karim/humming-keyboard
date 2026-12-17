@@ -73,6 +73,11 @@ internal class DictationCursorGuard(private val before: String, private val afte
         valid = valid && start == position && end == position
     }
 
+    fun check(live: DictationCaret): Boolean {
+        val caret = live as? DictationCaret.Collapsed
+        return check(caret?.before, caret?.after, caret != null, caret?.position ?: -1)
+    }
+
     fun check(actualBefore: String?, actualAfter: String?, hasCursor: Boolean, currentPosition: Int): Boolean {
         valid = valid && hasCursor && position == currentPosition && actualBefore == before && actualAfter == after
         return valid

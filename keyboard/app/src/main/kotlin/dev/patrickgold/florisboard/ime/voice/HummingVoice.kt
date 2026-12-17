@@ -61,8 +61,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.humming.keyboard.AudioClip
 import com.humming.keyboard.CoreLoader
-import com.humming.keyboard.DictationOutput
+import com.humming.keyboard.DictationCaret
 import com.humming.keyboard.DictationCursorGuard
+import com.humming.keyboard.DictationOutput
 import com.humming.keyboard.DictationRecovery
 import com.humming.keyboard.DictationRoute
 import com.humming.keyboard.LlmCleanup
@@ -78,6 +79,7 @@ import com.humming.keyboard.StreamingSession
 import com.humming.keyboard.TranscriberUnavailable
 import com.humming.keyboard.VoiceModels
 import com.humming.keyboard.WavRecorder
+import com.humming.keyboard.readDictationCaret
 import dev.patrickgold.florisboard.BuildConfig
 import dev.patrickgold.florisboard.editorInstance
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -263,19 +265,21 @@ object HummingVoice {
         }
         if (focusedTarget() != tappedTarget) return fail("The text field changed. Tap the mic again.")
         val startedIn = tappedTarget
-        val editor by app.editorInstance()
         val ime = dev.patrickgold.florisboard.FlorisImeService
         val connection = ime.currentInputConnection() ?: return fail("Choose a text field, then tap the mic again.")
-        val range = DictationCursorGuard.CONTEXT_CHARS
-        if (!editor.activeContent.selection.isCursorMode) {
-            fail("Place the cursor without selecting text, then retry.")
-            return
+        fun sameEditor() =
+            focusedTarget() == startedIn && ime.currentInputConnection() === connection && !fieldForcesIncognito
+        fun readCaret() = DictationCaret.readStable(::sameEditor, connection::readDictationCaret)
+        val initial = when (val caret = readCaret()) {
+            is DictationCaret.Collapsed -> caret
+            DictationCaret.Rejected.SELECTED -> return fail("Place the cursor without selecting text, then retry.")
+            DictationCaret.Rejected.UNKNOWN ->
+                return fail("This editor does not expose a safe insertion point. Move the cursor and retry.")
+            DictationCaret.Rejected.EDITOR_CHANGED -> return fail("The text field changed. Tap the mic again.")
         }
-        val before = connection.getTextBeforeCursor(range, 0)?.toString()
-            ?: return fail("This editor does not expose a safe insertion point.")
-        val after = connection.getTextAfterCursor(range, 0)?.toString()
-            ?: return fail("This editor does not expose a safe insertion point.")
-        val cursor = DictationCursorGuard(before, after, editor.activeContent.selection.start)
+        val before = initial.before
+        val after = initial.after
+        val cursor = DictationCursorGuard(before, after, initial.position)
         captureCursor = cursor
         val glue = com.humming.keyboard.DictationJoin.glue(before)
         sessionIncognito = incognito(app)
@@ -300,17 +304,8 @@ object HummingVoice {
         }
         output = DictationOutput(
             object : DictationOutput.Field {
-                private fun ic(): android.view.inputmethod.InputConnection? {
-                    if (focusedTarget() != startedIn || ime.currentInputConnection() !== connection) return null
-                    return connection.takeIf {
-                        cursor.check(
-                            it.getTextBeforeCursor(range, 0)?.toString(),
-                            it.getTextAfterCursor(range, 0)?.toString(),
-                            editor.activeContent.selection.isCursorMode && it.getSelectedText(0).isNullOrEmpty(),
-                            editor.activeContent.selection.start,
-                        )
-                    }
-                }
+                private fun verifiedConnection(): android.view.inputmethod.InputConnection? =
+                    connection.takeIf { cursor.check(readCaret()) }
 
                 // Android may finalize composing text itself when the user moves focus or the caret.
                 // Never place a live dictation preview in an application editor.
@@ -325,8 +320,8 @@ object HummingVoice {
 
                 @Suppress("ReturnCount")
                 override fun commitFinal(text: String, replacesDraft: Boolean): Boolean {
-                    val ic = ic()
-                    if (ic == null || !ic.finishComposingText()) return false
+                    val ic = verifiedConnection()
+                    if (ic == null || !ic.finishComposingText() || verifiedConnection() !== ic) return false
                     // Voice editing replaces text only when the spoken target is present; otherwise dictate normally.
                     val voiceEditOn = com.humming.keyboard.Prefs.voiceEdit(app)
                     // Commands are read from this recording's raw words, not the cleaned text (1.8).
@@ -365,7 +360,7 @@ object HummingVoice {
                     ic.endBatchEdit()
                     if (!ok) {
                         // A false result is ambiguous unless the original editor context is still intact.
-                        proposedRecovery = ic() != null
+                        proposedRecovery = verifiedConnection() != null
                     }
                     return ok
                 }

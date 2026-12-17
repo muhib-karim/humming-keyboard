@@ -4622,13 +4622,13 @@
     </file>
     <file name="keyboard/app/src/main/kotlin/dev/patrickgold/florisboard/ime/voice/HummingVoice.kt">
         <error line="9" column="1" source="standard:import-ordering" />
-        <error line="97" column="5" source="standard:spacing-between-declarations-with-comments" />
-        <error line="181" column="26" source="standard:multiline-if-else" />
-        <error line="182" column="25" source="standard:multiline-if-else" />
-        <error line="914" column="5" source="standard:function-naming" />
-        <error line="986" column="1" source="standard:no-consecutive-blank-lines" />
-        <error line="989" column="5" source="standard:function-naming" />
-        <error line="1039" column="13" source="standard:function-naming" />
+        <error line="99" column="5" source="standard:spacing-between-declarations-with-comments" />
+        <error line="183" column="26" source="standard:multiline-if-else" />
+        <error line="184" column="25" source="standard:multiline-if-else" />
+        <error line="909" column="5" source="standard:function-naming" />
+        <error line="981" column="1" source="standard:no-consecutive-blank-lines" />
+        <error line="984" column="5" source="standard:function-naming" />
+        <error line="1034" column="13" source="standard:function-naming" />
     </file>
     <file name="keyboard/app/src/main/kotlin/dev/patrickgold/florisboard/lib/FlorisLocale.kt">
         <error line="47" column="9" source="standard:spacing-between-declarations-with-comments" />
