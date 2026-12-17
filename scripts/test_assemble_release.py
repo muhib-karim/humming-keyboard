@@ -53,8 +53,8 @@ class AssembleReleaseTest(unittest.TestCase):
             for n in names:
                 write(os.path.join(a, n), "sig-%s" % n if n.endswith(".sig") else "data-%s" % n)
 
-    def run_script(self, version, *extra):
-        env = dict(os.environ, HUMMING_ROOT=self.root, HUMMING_RELEASE_DRY_RUN="1")
+    def run_script(self, version, *extra, epoch="1700000000"):
+        env = dict(os.environ, HUMMING_ROOT=self.root, HUMMING_RELEASE_DRY_RUN="1", SOURCE_DATE_EPOCH=epoch)
         env.pop("GITHUB_OUTPUT", None)
         return subprocess.run([sys.executable, SCRIPT, self.art, self.out, version, *extra],
                               capture_output=True, text=True, env=env)
@@ -66,7 +66,8 @@ class AssembleReleaseTest(unittest.TestCase):
 
     def test_rc_tag_accepted_and_marked_prerelease(self):
         self.artifacts()
-        r = self.run_script("1.7.0-rc1")
+        # A candidate carries no feed, so it does not need a feed timestamp.
+        r = self.run_script("1.7.0-rc1", epoch="invalid")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         env = self.release_env()
         self.assertEqual(env["PRERELEASE"], "true")
@@ -102,6 +103,31 @@ class AssembleReleaseTest(unittest.TestCase):
         with open(os.path.join(self.out, "latest.json"), encoding="utf-8") as fh:
             latest = json.load(fh)
         self.assertTrue(latest["platforms"]["windows-x86_64"]["url"].endswith("Humming_1.7.0_x64-setup.exe"))
+
+    def test_publish_retry_reassembles_identical_feeds_and_checksums(self):
+        self.artifacts()
+        inputs = ("latest.json", "android.json", "SHA256SUMS.txt")
+        first = self.run_script("1.7.0")
+        self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+        original = {}
+        for name in inputs:
+            with open(os.path.join(self.out, name), "rb") as fh:
+                original[name] = fh.read()
+        self.assertEqual(json.loads(original["latest.json"])["pub_date"], "2023-11-14T22:13:20Z")
+
+        # This assembly replaces its local output; hashes must still match any uploaded draft assets.
+        second = self.run_script("1.7.0")
+        self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
+        for name in inputs:
+            with open(os.path.join(self.out, name), "rb") as fh:
+                self.assertEqual(original[name], fh.read(), name)
+
+    def test_invalid_source_timestamp_cannot_make_a_stable_desktop_feed(self):
+        self.artifacts()
+        result = self.run_script("1.7.0", epoch="invalid")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("cannot determine release timestamp", result.stdout)
+        self.assertFalse(os.path.exists(os.path.join(self.out, "latest.json")))
 
     def test_version_mismatch_fails(self):
         self.artifacts()

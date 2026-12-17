@@ -67,6 +67,22 @@ def notes_for(*versions):
     return "Humming %s" % versions[0]
 
 
+def source_pub_date():
+    """Keep identical assets byte-identical when a publish job restarts."""
+    try:
+        epoch = os.environ.get("SOURCE_DATE_EPOCH")
+        if epoch is None:
+            epoch = subprocess.check_output(
+                ["git", "-C", ROOT, "show", "-s", "--format=%ct", "HEAD"],
+                text=True, stderr=subprocess.DEVNULL,
+            ).strip()
+        if not re.fullmatch(r"[0-9]+", epoch):
+            raise ValueError("not a UTC Unix timestamp")
+        return datetime.datetime.fromtimestamp(int(epoch), datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    except (OSError, OverflowError, ValueError, subprocess.CalledProcessError):
+        die("cannot determine release timestamp: set SOURCE_DATE_EPOCH or use a Git checkout of the release source")
+
+
 def sha256_file(path):
     h = hashlib.sha256()
     with open(path, "rb") as fh:
@@ -169,7 +185,7 @@ def main():
     # point at mirror files that never exist.
     if platforms and not prerelease:
         latest = {"version": version, "notes": notes,
-                  "pub_date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                  "pub_date": source_pub_date(),
                   "platforms": platforms}
         with open(os.path.join(a.out, "latest.json"), "w", encoding="utf-8") as fh:
             json.dump(latest, fh, indent=2)

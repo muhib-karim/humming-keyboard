@@ -10,15 +10,28 @@ on:
   push:
     branches: ["main"]
     paths: ["play/site/**", "docs/banner.png", "docs/social-preview.png", "docs/screenshots/**", "landing/icon.png",
-            ".github/workflows/pages.yml", "scripts/assemble_site.py", "scripts/check_site.py", "scripts/verify_updater.py"]
+            ".github/workflows/pages.yml", "scripts/assemble_site.py", "scripts/check_site.py", "scripts/verify_updater.py", "scripts/verify_pages_mirror.py"]
   workflow_call:
+    inputs:
+      release_tag:
+        type: string
+        required: true
+      release_manifest_sha256:
+        type: string
+        required: true
   workflow_dispatch:
+    inputs:
+      preview_only:
+        description: Build and check static site without fetching releases or deploying Pages
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: pages
+  group: ${{ inputs.preview_only && format('pages-preview-{0}', github.run_id) || 'pages' }}
+  queue: max
   cancel-in-progress: false
 
 jobs:
@@ -28,6 +41,9 @@ jobs:
       contents: read
     outputs:
       has_feeds: ${{ steps.feeds.outputs.has_feeds }}
+      android_apk: ${{ steps.release_mirror.outputs.android_apk }}
+      release_tag: ${{ steps.release_source.outputs.tag }}
+      manifest_sha256: ${{ steps.release_source.outputs.manifest_sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -39,28 +55,63 @@ jobs:
           python3 scripts/assemble_site.py _site
           python3 scripts/check_site.py _site
           ls -la _site _site/img
-      - name: Mirror the latest release's update files to /updates/
+      - name: Select and pin the final release
+        id: release_source
+        if: inputs.preview_only != true
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          MANIFEST_SHA256: ${{ inputs.release_manifest_sha256 }}
         run: |
           set -euo pipefail
-          mkdir -p _site/updates
-          if ! gh release view --repo "$GITHUB_REPOSITORY" --json tagName > /dev/null 2>&1; then
-            echo "no release yet"; exit 0
-          fi
-          cd _site/updates
-          gh release download --repo "$GITHUB_REPOSITORY" --clobber \
-            -p latest.json -p android.json -p SHA256SUMS.txt -p 'Humming-*.apk' \
-            -p '*.app.tar.gz' -p '*.app.tar.gz.sig' -p '*-setup.exe' -p '*-setup.exe.sig' \
-            -p '*.msi' -p '*.msi.sig' -p '*.AppImage' -p '*.AppImage.sig' -p '*.dmg' || true
-          # Each feed is mirrored on its own: a release without a desktop build still updates Android, and vice versa.
-          if [ -f latest.json ] || [ -f android.json ]; then
-            sha256sum -c --ignore-missing SHA256SUMS.txt
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/tags/* ]]; then
+            [[ "$RELEASE_TAG" == "$GITHUB_REF_NAME" ]]
           else
-            echo "the latest release has no update feed (released before 1.6): nothing mirrored"
-            rm -f ./*
+            if ! release=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest"); then
+              if history=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases \
+                  --limit 1 --json tagName) && jq -e 'type == "array" and length == 0' <<< "$history" >/dev/null; then
+                echo "::error::No published final release; use preview_only to build the site without update feeds"
+              else
+                echo "::error::Could not verify the latest final release; refusing to replace the current site"
+              fi
+              exit 1
+            fi
+            RELEASE_TAG=$(jq -er 'select(.draft == false and .prerelease == false) | .tag_name' <<< "$release")
+            MANIFEST_SHA256=$(jq -er '
+              [.assets[] | select(.name == "SHA256SUMS.txt" and .state == "uploaded") | .digest]
+              | select(length == 1) | .[0] | select(test("^sha256:[a-f0-9]{64}$")) | sub("^sha256:"; "")
+            ' <<< "$release")
           fi
-          ls -la
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$MANIFEST_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          printf 'tag=%s\nmanifest_sha256=%s\n' "$RELEASE_TAG" "$MANIFEST_SHA256" >> "$GITHUB_OUTPUT"
+      - name: Verify and mirror the pinned final release
+        id: release_mirror
+        if: inputs.preview_only != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.release_source.outputs.tag }}
+          MANIFEST_SHA256: ${{ steps.release_source.outputs.manifest_sha256 }}
+          ALLOW_MISSING: ${{ vars.RELEASE_ALLOW_MISSING }}
+        run: |
+          set -euo pipefail
+          policy=()
+          if [[ "$GITHUB_EVENT_NAME" != push || "$GITHUB_REF" != refs/tags/* ]]; then
+            # Tagged releases already had this policy enforced by the assembler before publication.
+            policy=(--allow-missing "$ALLOW_MISSING")
+          fi
+          mkdir -p _site/updates
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir _site/updates --pattern SHA256SUMS.txt
+          assets=$(python3 -m scripts.verify_pages_mirror assets _site/updates "$RELEASE_TAG" "$MANIFEST_SHA256" "${policy[@]}")
+          arguments=()
+          while IFS= read -r asset; do arguments+=(--pattern "$asset"); done <<< "$assets"
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir _site/updates "${arguments[@]}"
+          apk=$(python3 -m scripts.verify_pages_mirror verify _site/updates "$RELEASE_TAG" "$MANIFEST_SHA256" "${policy[@]}")
+          if [ -f _site/updates/latest.json ]; then
+            pip install -q pynacl
+            python3 scripts/verify_updater.py \
+              --config desktop/src-tauri/tauri.conf.json --latest _site/updates/latest.json --local-dir _site/updates
+          fi
+          echo "android_apk=$apk" >> "$GITHUB_OUTPUT"
       - name: Record whether update feeds were mirrored
         id: feeds
         run: |
@@ -73,16 +124,27 @@ jobs:
         if: steps.feeds.outputs.has_feeds == 'true'
         with:
           name: mirrored-feeds
-          path: _site/updates/*.json
+          path: |
+            _site/updates/*.json
+            _site/updates/SHA256SUMS.txt
           retention-days: 1
           if-no-files-found: ignore
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: inputs.preview_only == true
+        with:
+          name: site-preview
+          path: _site
+          retention-days: 1
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
+        if: inputs.preview_only != true
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
+        if: inputs.preview_only != true
         with:
           path: _site
 
   deploy:
     needs: build
+    if: inputs.preview_only != true
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -92,6 +154,18 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Protect Pages from a superseded or changed release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.build.outputs.release_tag }}
+          MANIFEST_SHA256: ${{ needs.build.outputs.manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" |
+            jq -e --arg tag "$RELEASE_TAG" --arg digest "sha256:$MANIFEST_SHA256" '
+              .tag_name == $tag and .draft == false and .prerelease == false and
+              ([.assets[] | select(.name == "SHA256SUMS.txt" and .state == "uploaded") | .digest] == [$digest])
+            '
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -103,6 +177,29 @@ jobs:
         with:
           name: mirrored-feeds
           path: _site/updates
+      - name: Check the live release manifest and Android APK
+        env:
+          BASE: ${{ steps.deployment.outputs.page_url }}updates
+          ANDROID_APK: ${{ needs.build.outputs.android_apk }}
+          RELEASE_TAG: ${{ needs.build.outputs.release_tag }}
+        run: |
+          set -euo pipefail
+          live=$(mktemp)
+          for i in $(seq 1 15); do
+            if curl -fSsL --proto '=https' --proto-redir '=https' --max-time 120 \
+                "$BASE/SHA256SUMS.txt?run=${GITHUB_RUN_ID:-0}-$i" > "$live" &&
+                cmp -s "$live" _site/updates/SHA256SUMS.txt; then break; fi
+            if [ "$i" = 15 ]; then echo "::error::The live checksum manifest is not from this release"; exit 1; fi
+            sleep 20
+          done
+          if [ -n "$ANDROID_APK" ]; then
+            [[ "$ANDROID_APK" == "Humming-${RELEASE_TAG#v}.apk" ]]
+            expected=$(awk -v apk="$ANDROID_APK" '$2 == apk {print $1}' _site/updates/SHA256SUMS.txt)
+            [[ "$expected" =~ ^[a-f0-9]{64}$ ]]
+            curl -fSsL --proto '=https' --proto-redir '=https' --retry 3 --max-time 120 \
+              "$BASE/$ANDROID_APK?run=${GITHUB_RUN_ID:-0}" > "$live"
+            echo "$expected  $live" | sha256sum -c -
+          fi
       - name: Check the live desktop update feed (signatures against the app's public key)
         if: hashFiles('_site/updates/latest.json') != ''
         run: |

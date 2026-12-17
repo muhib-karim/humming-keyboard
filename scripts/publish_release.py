@@ -33,6 +33,33 @@ def sha256(path):
     return "sha256:" + digest.hexdigest()
 
 
+def stable_version(tag):
+    match = re.fullmatch(r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", tag)
+    if not match:
+        raise ReleaseError(f"Unexpected stable release tag {tag!r}; expected vX.Y.Z")
+    return tuple(map(int, match.groups()))
+
+
+def require_new_stable_version(repo, tag):
+    candidate = stable_version(tag)
+    pages = json.loads(gh("api", f"repos/{repo}/releases?per_page=100", "--paginate", "--slurp"))
+    if not isinstance(pages, list) or not pages or not all(isinstance(page, list) for page in pages):
+        raise ReleaseError("Unable to verify the repository's published stable releases")
+    published = []
+    for page in pages:
+        for release in page:
+            if (not isinstance(release, dict) or type(release.get("draft")) is not bool
+                    or type(release.get("prerelease")) is not bool or not isinstance(release.get("tag_name"), str)):
+                raise ReleaseError("Unexpected release metadata; not publishing")
+            if not release["draft"] and not release["prerelease"]:
+                previous = release["tag_name"]
+                published.append((stable_version(previous), previous))
+    if published:
+        previous_version, previous = max(published)
+        if candidate <= previous_version:
+            raise ReleaseError(f"{tag} does not advance the published stable version {previous}")
+
+
 def publish(repo, tag, prerelease, directory, notes):
     tag_match = re.fullmatch(r"v\d+\.\d+\.\d+(?:-([0-9A-Za-z.-]+))?", tag)
     if not tag_match or bool(tag_match[1]) != prerelease:
@@ -80,6 +107,9 @@ def publish(repo, tag, prerelease, directory, notes):
         print(f"{tag} is already published with the expected assets; left unchanged.")
         return
 
+    if not prerelease:
+        require_new_stable_version(repo, tag)
+
     if state is None:
         release("create", tag, "--verify-tag", "--draft", "--latest=false",
                 "--title", f"Humming {tag[1:]}", "--notes-file", str(notes))
@@ -100,6 +130,9 @@ def publish(repo, tag, prerelease, directory, notes):
     if verified is None or not verified["isDraft"] or verified["apiUrl"] != state["apiUrl"]:
         raise ReleaseError(f"{tag} changed while staging; not publishing")
     compare(verified, require_all=True)
+    # Recheck after staging: a separately managed release might have appeared during upload.
+    if not prerelease:
+        require_new_stable_version(repo, tag)
     release("edit", tag, "--draft=false", f"--prerelease={str(prerelease).lower()}",
             f"--latest={str(not prerelease).lower()}", "--notes-file", str(notes))
     published = status()

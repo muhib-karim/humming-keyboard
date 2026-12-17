@@ -27,6 +27,14 @@ class FakeGitHub:
         self.writes = []
         self.corrupt_upload = False
         self.lookup_error = None
+        self.history_pages = [[]]
+        self.history_after_upload = None
+        self.history_error = None
+        self.history_queries = 0
+
+    @staticmethod
+    def history_release(tag, *, draft=False, prerelease=False):
+        return {"tag_name": tag, "draft": draft, "prerelease": prerelease}
 
     def asset(self, path):
         path = Path(path)
@@ -42,6 +50,12 @@ class FakeGitHub:
             if self.draft is None:
                 return subprocess.CompletedProcess(command, 1, "", "release not found\n")
             payload = {"apiUrl": API_URL, "isDraft": self.draft, "isPrerelease": self.prerelease}
+        elif op == ["api", f"repos/{REPO}/releases?per_page=100"]:
+            assert command[3:] == ["--paginate", "--slurp"], command
+            self.history_queries += 1
+            if self.history_error is not None:
+                return subprocess.CompletedProcess(command, 1, "", self.history_error)
+            payload = self.history_pages
         elif op == ["api", f"repos/{REPO}/releases/123/assets?per_page=100"]:
             payload = list(self.assets.values())
         else:
@@ -56,6 +70,8 @@ class FakeGitHub:
                     self.asset(path)
                     if self.corrupt_upload:
                         self.assets[Path(path).name]["digest"] = None
+                if self.history_after_upload is not None:
+                    self.history_pages = self.history_after_upload
             elif op == ["release", "edit"]:
                 assert self.draft is True and "--draft=false" in command, command
                 self.draft = False
@@ -102,10 +118,46 @@ class PublishReleaseTest(unittest.TestCase):
         self.assertFalse(self.github.draft)
 
     def test_candidate_is_not_latest(self):
+        self.github.history_pages = [[self.github.history_release("v9.0.0")]]
         code, text = self.run_cli("v1.2.3-rc1", prerelease=True)
         self.assertEqual(code, 0, text)
         self.assertIn("--latest=false", self.github.writes[-1])
         self.assertTrue(self.github.prerelease)
+        self.assertEqual(self.github.history_queries, 0)
+
+    def test_lower_or_equal_new_release_is_rejected_on_any_history_page(self):
+        history = self.github.history_release
+        self.github.history_pages = [[history("v1.0.0")], [history("v1.10.0")]]
+        for tag in ("v1.2.3", "v1.10.0"):
+            with self.subTest(tag=tag):
+                code, text = self.run_cli(tag)
+                self.assertEqual(code, 1, text)
+                self.assertIn("does not advance the published stable version v1.10.0", text)
+                self.assertEqual(self.ops(), [])
+
+    def test_higher_stable_version_ignores_drafts_and_prereleases(self):
+        history = self.github.history_release
+        self.github.history_pages = [[history("v1.9.99"), history("v9.0.0", draft=True),
+                                       history("v8.0.0-rc1", prerelease=True)]]
+        code, text = self.run_cli("v1.10.0")
+        self.assertEqual(code, 0, text)
+        self.assertEqual(self.ops(), ["create", "upload", "edit"])
+        self.assertEqual(self.github.history_queries, 2)
+
+    def test_a_newer_stable_release_during_upload_keeps_this_draft(self):
+        self.github.history_after_upload = [[self.github.history_release("v1.2.4")]]
+        code, text = self.run_cli()
+        self.assertEqual(code, 1, text)
+        self.assertIn("does not advance", text)
+        self.assertTrue(self.github.draft)
+        self.assertEqual(self.ops(), ["create", "upload"])
+
+    def test_release_history_failure_does_not_publish(self):
+        self.github.history_error = "HTTP 503: release history unavailable"
+        code, text = self.run_cli()
+        self.assertEqual(code, 1, text)
+        self.assertIn("release history unavailable", text)
+        self.assertEqual(self.ops(), [])
 
     def test_existing_draft_uploads_only_missing_verified_assets(self):
         self.github.draft = True
@@ -118,12 +170,14 @@ class PublishReleaseTest(unittest.TestCase):
 
     def test_public_matching_release_is_read_only(self):
         self.github.draft = False
+        self.github.history_pages = [[self.github.history_release("v9.0.0")]]
         self.github.asset(self.asset)
         self.github.asset(self.sums)
         code, text = self.run_cli()
         self.assertEqual(code, 0, text)
         self.assertIn("left unchanged", text)
         self.assertEqual(self.ops(), [])
+        self.assertEqual(self.github.history_queries, 0)
 
     def test_mismatching_release_assets_are_never_overwritten(self):
         for is_draft in (False, True):

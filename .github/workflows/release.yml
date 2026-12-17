@@ -18,7 +18,7 @@ permissions: {}
 
 concurrency:
   group: release-${{ github.ref }}
-  cancel-in-progress: false
+  queue: max
 
 jobs:
   android:
@@ -38,6 +38,10 @@ jobs:
 
   publish:
     needs: [android, desktop, ios]
+    # Build distinct tags in parallel; serialize the release history check and publication across tags.
+    concurrency:
+      group: humming-release-publication
+      queue: max
     # Runs even when a platform build failed, so assemble_release.py can say exactly what is missing (and stop, unless
     # the repository variable RELEASE_ALLOW_MISSING names that platform, e.g. "ios").
     if: ${{ !cancelled() }}
@@ -47,13 +51,14 @@ jobs:
     timeout-minutes: 30
     outputs:
       prerelease: ${{ steps.assemble.outputs.PRERELEASE }}
+      manifest_sha256: ${{ steps.assemble.outputs.manifest_sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           path: art
       - name: Release script tests (dry run, fake artifacts)
-        run: python3 -m unittest scripts/test_assemble_release.py scripts/test_publish_release.py
+        run: python3 -m unittest scripts/test_assemble_release.py scripts/test_publish_release.py scripts/test_verify_pages_mirror.py
       - name: Assemble the release (every platform, verify signatures, latest.json, android.json, SHA256SUMS.txt)
         id: assemble
         env:
@@ -67,6 +72,8 @@ jobs:
             python3 scripts/verify_updater.py --config desktop/src-tauri/tauri.conf.json --latest out/latest.json --local-dir out
           fi
           (cd out && sha256sum -c SHA256SUMS.txt)
+          manifest=$(sha256sum out/SHA256SUMS.txt)
+          echo "manifest_sha256=${manifest%% *}" >> "$GITHUB_OUTPUT"
           { echo "### Humming $V release files"; cat release.env; echo '```'; ls -l out; cat out/SHA256SUMS.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Create the GitHub Release (one release, every platform; "-rc" tags are pre-releases)
         env:
@@ -85,3 +92,6 @@ jobs:
       pages: write
       id-token: write
     uses: ./.github/workflows/pages.yml
+    with:
+      release_tag: ${{ github.ref_name }}
+      release_manifest_sha256: ${{ needs.publish.outputs.manifest_sha256 }}

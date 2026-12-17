@@ -90,6 +90,10 @@ does not verify:
 It also refuses a version that does not match both `desktop/src-tauri/tauri.conf.json` and
 `keyboard/gradle.properties`.
 
+The desktop feed's `pub_date` is fixed to the checked-out source commit's UTC timestamp (or a supplied
+`SOURCE_DATE_EPOCH` for an exported source tree). To resume an interrupted publication, reuse the same build
+artifacts and source; do not replace assets on a draft or a published release with a different build.
+
 ## 5. Update feeds
 
 | Feed | Read by | Contents |

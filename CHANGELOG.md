@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.1.1: Safer offline dictation and clearer recording (release candidate)
+
+**Status:** Draft only. Not published or available through the in-app updater. Verify builds, signing and device behavior on the exact candidate before release.
+
+- **Android:** The keyboard no longer waits for glide dictionaries to load before it can open. Dictation checks the live caret and keeps completed text for explicit insertion if the original field changes. Selected text, password fields and canceled dictation are protected from unintended writes.
+- **Desktop:** Clearer recording and recovery controls, plus audio capture hardening. Native editor checks use isolated fixtures rather than any open document.
+- **iOS:** Clearer recording feedback and a simpler path to practice dictation and set up the keyboard.
+- **Website:** Updated product screenshots and explanations of local dictation and supported devices.
+
+Versions: Android 2.1.1 (versionCode 2101), desktop and core 2.1.1, iOS 2.1.1 (build 2101).
+
 ## [2.1.0] - 2026-12-17
 
 Commercial-grade signal processing, developer vocabulary accuracy, anti-slop `DESIGN.md` UI overhaul across desktop/overlay/website, and 8-model CPU + NVIDIA Tesla T4 GPU multi-condition benchmarks. Versions: Android 2.1.0 (versionCode 2100), desktop and core 2.1.0, iOS 2.1.0 (build 2100).
