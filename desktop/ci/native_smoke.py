@@ -1,6 +1,6 @@
 """Launch the actual Linux Tauri binary with WebKitWebDriver, no mic or IPC mocks.
 
-Run under a disposable Xvfb and DBus session (see desktop.yml). The probe
+Run under a disposable Xvfb and DBus session (see desktop-native-smoke.yml). The probe
 checks rendered values filled by native IPC, not that a process stayed alive.
 """
 import json
@@ -40,10 +40,22 @@ def wait_for(description, deadline, probe, process):
             value = probe()
             if value:
                 return value
-        except (URLError, TimeoutError, RuntimeError) as err:
+        except (ConnectionError, URLError, TimeoutError, RuntimeError) as err:
             last = err
         time.sleep(0.2)
     raise RuntimeError(f"Timed out waiting for {description}; last error: {last or 'none'}")
+
+
+def wait_for_driver(server, native_server, process):
+    deadline = time.monotonic() + 15
+
+    def ready(origin):
+        return request(origin, "GET", "/status", timeout=1).get("ready", False)
+
+    # tauri-driver 2.0.6 can listen before its WebKit child has bound its port.
+    # Probe the child first so an early request cannot be dropped by the proxy.
+    wait_for("WebKitWebDriver /status", deadline, lambda: ready(native_server), process)
+    wait_for("tauri-driver /status", deadline, lambda: ready(server), process)
 
 
 def readiness(server, session, model_dir):
@@ -72,13 +84,14 @@ def smoke(application):
     if not os.access(app, os.X_OK):
         raise ValueError(f"Application is not executable: {app}")
     if not os.environ.get("DISPLAY") or not os.environ.get("DBUS_SESSION_BUS_ADDRESS"):
-        raise ValueError("Use xvfb-run -a dbus-run-session -- python3 desktop_native_smoke.py APP")
+        raise ValueError("Use xvfb-run -a dbus-run-session -- python3 desktop/ci/native_smoke.py APP")
     # Pick separate local ports rather than relying on any existing driver's session.
     with socket.socket() as driver_port, socket.socket() as native_port:
         driver_port.bind(("127.0.0.1", 0))
         native_port.bind(("127.0.0.1", 0))
         driver, native = driver_port.getsockname()[1], native_port.getsockname()[1]
     server = f"http://127.0.0.1:{driver}"
+    native_server = f"http://127.0.0.1:{native}"
     with TemporaryDirectory(prefix="humming-native-smoke-") as work:
         work = Path(work)
         config, data, cache, models = [work / x for x in ("config", "data", "cache", "empty-models")]
@@ -99,8 +112,8 @@ def smoke(application):
                                 env=env, start_new_session=True)
         session = None
         try:
-            wait_for("native WebDriver /status", time.monotonic() + 15,
-                     lambda: request(server, "GET", "/status", timeout=1).get("ready", False), proc)
+            wait_for_driver(server, native_server, proc)
+            # A session launch is not idempotent; only the read-only probes retry.
             value = request(server, "POST", "/session", {"capabilities": {"alwaysMatch": {
                 "tauri:options": {"application": str(app)},
             }}}, timeout=30)
@@ -112,7 +125,7 @@ def smoke(application):
             if session is not None:
                 try:
                     request(server, "DELETE", session, timeout=3)
-                except (URLError, TimeoutError, RuntimeError):
+                except (ConnectionError, URLError, TimeoutError, RuntimeError):
                     pass
             try:
                 os.killpg(proc.pid, signal.SIGTERM)
