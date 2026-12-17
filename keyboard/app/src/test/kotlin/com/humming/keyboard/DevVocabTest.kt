@@ -2,6 +2,7 @@ package com.humming.keyboard
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.floatOrNull
@@ -25,29 +26,34 @@ class DevVocabTest {
         error("core/testdata/$name not found above " + System.getProperty("user.dir"))
     }
 
+    private fun JsonObject.firstString(vararg keys: String): String? =
+        keys.firstNotNullOfOrNull { get(it)?.jsonPrimitive?.contentOrNull }
+
+    private fun JsonObject.firstStringList(vararg keys: String): List<String> =
+        keys.firstNotNullOfOrNull { get(it)?.jsonArray }
+            ?.map { it.jsonPrimitive.content }
+            ?: emptyList()
+
     @Test
     fun sharedVectors() {
         val file = findVectorsFile("dev_vocab_vectors.json")
         val parsed = Json.parseToJsonElement(file.readText().trim())
         val array: JsonArray = when (parsed) {
             is JsonArray -> parsed
-            else -> {
-                val obj = parsed.jsonObject
+            else -> parsed.jsonObject.let { obj ->
                 (obj["vectors"] ?: obj["cases"])?.jsonArray ?: error("Unexpected dev_vocab_vectors.json shape")
             }
         }
         assertTrue("need real dev_vocab vectors", array.isNotEmpty())
         for ((i, el) in array.withIndex()) {
             val v = el.jsonObject
-            val input = (v["input"] ?: v["text"] ?: v["raw"])!!.jsonPrimitive.content
-            val expect = (v["expect"] ?: v["expected"] ?: v["output"])!!.jsonPrimitive.content
-            val userTerms = (v["custom"] ?: v["user_entries"] ?: v["userTerms"] ?: v["dictionary"])
-                ?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList()
+            val input = v.firstString("input", "text", "raw")!!
+            val expect = v.firstString("expect", "expected", "output")!!
+            val userTerms = v.firstStringList("custom", "user_entries", "userTerms", "dictionary")
             val devPack = (v["dev_pack"] ?: v["devPack"])?.jsonPrimitive?.booleanOrNull ?: true
             val threshold = (v["fuzzy_threshold"] ?: v["fuzzyThreshold"])?.jsonPrimitive?.floatOrNull
                 ?: DEFAULT_FUZZY_THRESHOLD
-            val excluded = (v["excluded"] ?: v["excluded_lowercase"])
-                ?.jsonArray?.map { it.jsonPrimitive.content.lowercase() }?.toSet() ?: emptySet()
+            val excluded = v.firstStringList("excluded", "excluded_lowercase").map { it.lowercase() }.toSet()
             val got = DevVocab.applyVocab(input, userTerms, devPack, threshold, excluded)
             assertEquals("dev_vocab vector #$i ($input)", expect, got)
         }

@@ -62,11 +62,7 @@ private object AtelierPalette {
     val darkSecondary = Color(0xFFE56B8A)
 }
 
-private fun ColorScheme.withAtelierTokens(
-    isDark: Boolean,
-    isAmoled: Boolean,
-    useRoseGarnet: Boolean,
-): ColorScheme {
+private fun ColorScheme.withAtelierTokens(isDark: Boolean, isAmoled: Boolean, useRoseGarnet: Boolean): ColorScheme {
     val surfaced = if (isDark) {
         copy(
             background = if (isAmoled) Color.Black else AtelierPalette.darkBg,
@@ -147,10 +143,7 @@ fun ColorScheme.amoled(): ColorScheme = copy(background = Color.Black, surface =
 
 @Suppress("FunctionNaming", "ktlint:standard:function-naming")
 @Composable
-fun FlorisAppTheme(
-    theme: AppTheme,
-    content: @Composable () -> Unit,
-) {
+fun FlorisAppTheme(theme: AppTheme, content: @Composable () -> Unit) {
     val colors = getColorScheme(theme = theme)
     val darkTheme = theme == AppTheme.DARK ||
         theme == AppTheme.AMOLED_DARK ||

@@ -8,44 +8,119 @@ import kotlin.math.floor
  * Developer vocabulary, compound spoken phrase fusion, and indexed Soundex + Damerau-Levenshtein
  * fuzzy matcher aligned with `core/src/vocab.rs`.
  */
+private const val MIN_TERM_ALPHA_LEN = 4
+private const val MIN_DEV_FUZZY_TERM_LEN = 7
+private const val MIN_DEV_FUZZY_INPUT_LEN = 6
+private const val MAX_FUZZY_THRESHOLD = 0.5f
+private const val DEFAULT_FUZZY_THRESHOLD = 0.25f
+private const val DEV_EDIT_RATIO = 0.25f
+private const val DEV_MAX_RAW_SCORE = 0.30f
+private const val SOUNDEX_BONUS = 0.55f
+private const val DEV_SCORE_LIMIT = 0.22f
+private const val SOUNDEX_LEN = 4
+private const val BUILDER_PADDING = 16
+private const val OSA_ROWS = 3
+private const val MAX_DP_LEN = 256
+
+private val SOUNDEX_DIGITS = mapOf(
+    'B' to '1', 'F' to '1', 'P' to '1', 'V' to '1',
+    'C' to '2', 'G' to '2', 'J' to '2', 'K' to '2', 'Q' to '2', 'S' to '2', 'X' to '2', 'Z' to '2',
+    'D' to '3', 'T' to '3',
+    'L' to '4',
+    'M' to '5', 'N' to '5',
+    'R' to '6',
+)
+
+private data class PhraseRule(
+    val spokenParts: List<String>,
+    val spokenKey: String,
+    val written: String,
+    val writtenLower: String,
+)
+
+private data class VocabCandidate(
+    val index: Int,
+    val written: String,
+    val lower: String,
+    val soundex: String,
+    val fromUser: Boolean,
+    val fuzzyEligible: Boolean,
+)
+
+private data class WsToken(val ws: String, val tok: String, val pre: String, val coreLower: String, val suf: String)
+
+private fun matchesPhraseAt(tokens: List<WsToken>, start: Int, parts: List<String>): Boolean =
+    start + parts.size <= tokens.size && parts.indices.all { j ->
+        val tok = tokens[start + j]
+        when {
+            j == 0 && tok.suf.isNotEmpty() -> false
+            j in 1 until (parts.size - 1) && (tok.pre.isNotEmpty() || tok.suf.isNotEmpty()) -> false
+            j + 1 == parts.size && tok.pre.isNotEmpty() -> false
+            else -> tok.coreLower == parts[j]
+        }
+    }
+
+private fun computeMaxEdits(fromUser: Boolean, maxLen: Int, threshold: Float): Int =
+    if (fromUser) ceil(maxLen * threshold).toInt() + 1 else maxOf(1, floor(maxLen * DEV_EDIT_RATIO).toInt())
+
+private fun passesShapeAndGate(wordLower: String, cand: VocabCandidate, sameSdx: Boolean, maxEdits: Int): Boolean =
+    abs(wordLower.length - cand.lower.length) <= maxEdits &&
+        (cand.fromUser || sameSdx || wordLower[0] == cand.lower[0])
+
+@Suppress("LongParameterList")
+private fun acceptScore(
+    dist: Int,
+    maxLen: Int,
+    maxEdits: Int,
+    wordLower: String,
+    cand: VocabCandidate,
+    sameSdx: Boolean,
+    threshold: Float,
+): Float? {
+    val pluralBlocked = !cand.fromUser && dist == 1 && wordLower.endsWith('s') && !cand.lower.endsWith('s')
+    val rawScore = dist.toFloat() / maxLen.toFloat()
+    val weighted = if (sameSdx) rawScore * SOUNDEX_BONUS else rawScore
+    val limit = if (cand.fromUser) threshold else minOf(threshold, DEV_SCORE_LIMIT)
+    val withinDevRaw = cand.fromUser || rawScore <= DEV_MAX_RAW_SCORE
+    return weighted.takeIf { dist <= maxEdits && !pluralBlocked && withinDevRaw && weighted < limit }
+}
+
+private fun osaDistance(a: String, b: String, rows: Array<IntArray>): Int = when {
+    a.isEmpty() -> b.length
+    b.isEmpty() -> a.length
+    else -> {
+        val n = b.length
+        val fits = n + 1 <= rows[0].size
+        var prev2 = if (fits) rows[0] else IntArray(n + 1)
+        var prev1 = if (fits) rows[1] else IntArray(n + 1)
+        var curr = if (fits) rows[2] else IntArray(n + 1)
+        for (j in 0..n) prev1[j] = j
+        for (i in 1..a.length) {
+            fillOsaRow(a, b, i, prev2, prev1, curr)
+            val tmp = prev2
+            prev2 = prev1
+            prev1 = curr
+            curr = tmp
+        }
+        prev1[n]
+    }
+}
+
+@Suppress("LongParameterList")
+private fun fillOsaRow(a: String, b: String, i: Int, prev2: IntArray, prev1: IntArray, curr: IntArray) {
+    curr[0] = i
+    for (j in 1..b.length) {
+        val cost = if (a[i - 1] == b[j - 1]) 0 else 1
+        var v = minOf(prev1[j] + 1, curr[j - 1] + 1, prev1[j - 1] + cost)
+        val canSwap = i > 1 && j > 1
+        if (canSwap && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1]) {
+            v = minOf(v, prev2[j - 2] + 1)
+        }
+        curr[j] = v
+    }
+}
+
 internal object DevVocab {
-    private const val MIN_TERM_ALPHA_LEN = 4
-    private const val MIN_DEV_FUZZY_TERM_LEN = 7
-    private const val MIN_DEV_FUZZY_INPUT_LEN = 6
-    private const val MAX_FUZZY_THRESHOLD = 0.5f
-    private const val DEFAULT_FUZZY_THRESHOLD = 0.25f
-    private const val DEV_EDIT_RATIO = 0.25f
-    private const val DEV_MAX_RAW_SCORE = 0.30f
-    private const val SOUNDEX_BONUS = 0.55f
-    private const val DEV_SCORE_LIMIT = 0.22f
-    private const val SOUNDEX_LEN = 4
-    private const val BUILDER_PADDING = 16
-    private const val OSA_ROWS = 3
-    private const val MAX_DP_LEN = 256
-
-    private data class PhraseRule(
-        val spokenParts: List<String>,
-        val spokenKey: String,
-        val written: String,
-        val writtenLower: String,
-    )
-
-    private data class VocabCandidate(
-        val index: Int,
-        val written: String,
-        val lower: String,
-        val soundex: String,
-        val fromUser: Boolean,
-        val fuzzyEligible: Boolean,
-    )
-
-    private data class WsToken(
-        val ws: String,
-        val tok: String,
-        val pre: String,
-        val coreLower: String,
-        val suf: String,
-    )
 
     private val rawPhraseRules: List<Pair<String, String>> = listOf(
         "visual studio code" to "VS Code",
@@ -298,31 +373,16 @@ internal object DevVocab {
     }
 
     fun soundexCode(word: String): String {
-        val letters = buildString {
-            for (ch in word) {
-                if (ch in 'a'..'z' || ch in 'A'..'Z') append(ch)
-            }
-        }
+        val letters = word.filter { it in 'a'..'z' || it in 'A'..'Z' }
         if (letters.isEmpty()) return ""
-        val digitFor: (Char) -> Char = { ch ->
-            when (ch.uppercaseChar()) {
-                'B', 'F', 'P', 'V' -> '1'
-                'C', 'G', 'J', 'K', 'Q', 'S', 'X', 'Z' -> '2'
-                'D', 'T' -> '3'
-                'L' -> '4'
-                'M', 'N' -> '5'
-                'R' -> '6'
-                else -> '0'
-            }
-        }
         val out = CharArray(SOUNDEX_LEN) { '0' }
         out[0] = letters[0].uppercaseChar()
         var idx = 1
-        var prev = digitFor(letters[0])
-        for (i in 1 until letters.length) {
+        var prev = SOUNDEX_DIGITS[out[0]] ?: '0'
+        for (ch in letters.drop(1)) {
             if (idx >= SOUNDEX_LEN) break
-            val upper = letters[i].uppercaseChar()
-            val d = digitFor(upper)
+            val upper = ch.uppercaseChar()
+            val d = SOUNDEX_DIGITS[upper] ?: '0'
             if (d != '0' && d != prev) out[idx++] = d
             if (upper != 'H' && upper != 'W') prev = d
         }
@@ -370,22 +430,6 @@ internal object DevVocab {
             }
         }
         return out.toString()
-    }
-
-    private fun matchesPhraseAt(tokens: List<WsToken>, start: Int, parts: List<String>): Boolean {
-        val k = parts.size
-        if (start + k > tokens.size) return false
-        for (j in 0 until k) {
-            val tok = tokens[start + j]
-            val edgesOk = when {
-                j == 0 && tok.suf.isNotEmpty() -> false
-                j in 1 until (k - 1) && (tok.pre.isNotEmpty() || tok.suf.isNotEmpty()) -> false
-                j + 1 == k && tok.pre.isNotEmpty() -> false
-                else -> tok.coreLower == parts[j]
-            }
-            if (!edgesOk) return false
-        }
-        return true
     }
 
     private fun applyFuzzyWords(
@@ -438,33 +482,40 @@ internal object DevVocab {
         val candidates = ArrayList<VocabCandidate>(userExact.size + BUILDER_PADDING)
         candidates.addAll(userExact.values)
         if (devPack && alphaCount >= MIN_DEV_FUZZY_INPUT_LEN) {
-            val seenIds = HashSet<Int>()
-            val buckets = listOfNotNull(
-                wordSoundex.takeIf { it.isNotEmpty() }?.let { devFuzzyBySoundex[it] },
-                lower.firstOrNull()?.let { devFuzzyByFirstChar[it] },
-            )
-            for (bucket in buckets) {
-                for (cand in bucket) {
-                    val allowed = cand.lower !in excluded && !userExact.containsKey(cand.lower)
-                    if (allowed && seenIds.add(cand.index)) {
-                        candidates.add(cand)
-                    }
-                }
-            }
+            collectDevCandidates(lower, wordSoundex, userExact, excluded, candidates)
         }
         var best: String? = null
         var bestScore = Float.MAX_VALUE
         var bestOrder = Int.MAX_VALUE
         for (cand in candidates) {
             val score = scoreCandidate(lower, wordSoundex, cand, threshold, rows)
-            val tieBreak = score == bestScore && cand.index < bestOrder
-            if (score != null && (score < bestScore || tieBreak)) {
-                bestScore = score
+            val better = score != null && (score < bestScore || (score == bestScore && cand.index < bestOrder))
+            if (better) {
+                bestScore = score!!
                 bestOrder = cand.index
                 best = cand.written
             }
         }
         return best
+    }
+
+    private fun collectDevCandidates(
+        lower: String,
+        wordSoundex: String,
+        userExact: Map<String, VocabCandidate>,
+        excluded: Set<String>,
+        out: MutableList<VocabCandidate>,
+    ) {
+        val seenIds = HashSet<Int>()
+        val buckets = listOfNotNull(
+            wordSoundex.takeIf { it.isNotEmpty() }?.let { devFuzzyBySoundex[it] },
+            lower.firstOrNull()?.let { devFuzzyByFirstChar[it] },
+        )
+        for (bucket in buckets) {
+            bucket.filterTo(out) { cand ->
+                cand.lower !in excluded && !userExact.containsKey(cand.lower) && seenIds.add(cand.index)
+            }
+        }
     }
 
     private fun scoreCandidate(
@@ -475,55 +526,13 @@ internal object DevVocab {
         rows: Array<IntArray>,
     ): Float? {
         val maxLen = maxOf(wordLower.length, cand.lower.length)
-        val maxEdits = if (cand.fromUser) {
-            ceil(maxLen * threshold).toInt() + 1
-        } else {
-            maxOf(1, floor(maxLen * DEV_EDIT_RATIO).toInt())
-        }
+        val maxEdits = computeMaxEdits(cand.fromUser, maxLen, threshold)
         val sameSdx = wordSoundex.isNotEmpty() && wordSoundex == cand.soundex
-        val shapeOk = cand.fuzzyEligible && maxLen > 0 && abs(wordLower.length - cand.lower.length) <= maxEdits
-        val gateOk = cand.fromUser || sameSdx || wordLower[0] == cand.lower[0]
-        val dist = if (shapeOk && gateOk) osaDistance(wordLower, cand.lower, rows) else Int.MAX_VALUE
-        val trailingS = wordLower.endsWith('s') && !cand.lower.endsWith('s')
-        val pluralSkip = dist > maxEdits || (!cand.fromUser && trailingS && dist == 1)
-        val rawScore = if (!pluralSkip) dist.toFloat() / maxLen.toFloat() else Float.MAX_VALUE
-        val weighted = if (sameSdx) rawScore * SOUNDEX_BONUS else rawScore
-        val limit = if (cand.fromUser) threshold else minOf(threshold, DEV_SCORE_LIMIT)
-        val scoreOk = !pluralSkip && (cand.fromUser || rawScore <= DEV_MAX_RAW_SCORE) && weighted < limit
-        return weighted.takeIf { scoreOk }
-    }
-
-    private fun osaDistance(a: String, b: String, rows: Array<IntArray>): Int {
-        val m = a.length
-        val n = b.length
-        val result = when {
-            m == 0 -> n
-            n == 0 -> m
-            else -> {
-                val fits = n + 1 <= rows[0].size
-                var prev2 = if (fits) rows[0] else IntArray(n + 1)
-                var prev1 = if (fits) rows[1] else IntArray(n + 1)
-                var curr = if (fits) rows[2] else IntArray(n + 1)
-                for (j in 0..n) prev1[j] = j
-                for (i in 1..m) {
-                    curr[0] = i
-                    for (j in 1..n) {
-                        val cost = if (a[i - 1] == b[j - 1]) 0 else 1
-                        var v = minOf(prev1[j] + 1, curr[j - 1] + 1, prev1[j - 1] + cost)
-                        val canTranspose = i > 1 && j > 1
-                        if (canTranspose && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1]) {
-                            v = minOf(v, prev2[j - 2] + 1)
-                        }
-                        curr[j] = v
-                    }
-                    val tmp = prev2
-                    prev2 = prev1
-                    prev1 = curr
-                    curr = tmp
-                }
-                prev1[n]
-            }
+        val ready = maxLen > 0 && cand.fuzzyEligible && passesShapeAndGate(wordLower, cand, sameSdx, maxEdits)
+        return if (ready) {
+            acceptScore(osaDistance(wordLower, cand.lower, rows), maxLen, maxEdits, wordLower, cand, sameSdx, threshold)
+        } else {
+            null
         }
-        return result
     }
 }

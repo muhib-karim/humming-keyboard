@@ -539,7 +539,7 @@ fn apply_phrase_rules(
     out
 }
 
-fn score_dev_candidate(
+fn score_dev_candidate<'a>(
     core_lower: &str,
     word_chars: &[char],
     word_soundex: [u8; 4],
@@ -547,7 +547,7 @@ fn score_dev_candidate(
     same_sdx: bool,
     threshold: f32,
     best_score: &mut f32,
-    best: &mut Option<&'static str>,
+    best: &mut Option<&'a str>,
 ) {
     let max_len = word_chars.len().max(cand.char_len);
     if max_len == 0 {
