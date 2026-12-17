@@ -19,6 +19,15 @@ internal sealed interface DictationCaret {
             else -> bounded(text, offset, start)
         }
 
+        fun fromExtracted(
+            text: CharSequence?,
+            offset: Int,
+            start: Int,
+            end: Int,
+            partialStartOffset: Int,
+        ): DictationCaret =
+            if (text != null && partialStartOffset == -1) from(text, offset, start, end) else Rejected.UNKNOWN
+
         private fun bounded(text: CharSequence, offset: Int, start: Int): Collapsed {
             val range = DictationCursorGuard.CONTEXT_CHARS
             return Collapsed(

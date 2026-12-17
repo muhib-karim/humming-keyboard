@@ -24,10 +24,11 @@ private fun InputConnection.readExtractedCaret(range: Int): DictationCaret {
         hintMaxLines = 1
     }
     val snapshot = getExtractedText(request, 0) ?: return DictationCaret.Rejected.UNKNOWN
-    val text = snapshot.text
-    return if (snapshot.partialStartOffset >= 0 || text == null) {
-        DictationCaret.Rejected.UNKNOWN
-    } else {
-        DictationCaret.from(text, snapshot.startOffset, snapshot.selectionStart, snapshot.selectionEnd)
-    }
+    return DictationCaret.fromExtracted(
+        text = snapshot.text,
+        offset = snapshot.startOffset,
+        start = snapshot.selectionStart,
+        end = snapshot.selectionEnd,
+        partialStartOffset = snapshot.partialStartOffset,
+    )
 }

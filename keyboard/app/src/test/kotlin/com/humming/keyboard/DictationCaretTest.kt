@@ -25,6 +25,14 @@ class DictationCaretTest {
     }
 
     @Test
+    fun legacyExtractRequiresTheExactFullTextMarker() {
+        assertEquals(DictationCaret.Collapsed("text", "", 9), DictationCaret.fromExtracted("text", 5, 4, 4, -1))
+        assertEquals(DictationCaret.Rejected.UNKNOWN, DictationCaret.fromExtracted("text", 5, 4, 4, -2))
+        assertEquals(DictationCaret.Rejected.UNKNOWN, DictationCaret.fromExtracted("text", 5, 4, 4, 0))
+        assertEquals(DictationCaret.Rejected.UNKNOWN, DictationCaret.fromExtracted(null, 5, 4, 4, -1))
+    }
+
+    @Test
     fun verifiesEditorBeforeAndAfterSingleAuthoritativeRead() {
         var current = true
         var reads = 0
