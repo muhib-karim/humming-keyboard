@@ -579,7 +579,7 @@ private class TextKeyboardLayoutController(
         val glidePointer = pointerMap.findById(0)
         val handled = glidePointer?.hasTriggeredLongPress != true &&
             glideTypingDetector.onTouchEvent(event, glidePointer?.initialKey)
-        val finished = event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL
+        val finished = isGlidePointerFinished(event.actionMasked)
         if (finished) {
             if (glideTypingManager.hasActiveGesture) glideTypingManager.onGlideCancelled()
             glideAdmitted = false
@@ -1066,5 +1066,12 @@ private class TextKeyboardLayoutController(
         override fun toString(): String {
             return "${TouchPointer::class.simpleName} { id=$id, index=$index, initialKey=$initialKey, activeKey=$activeKey }"
         }
+    }
+
+    private fun isGlidePointerFinished(action: Int): Boolean = when (action) {
+        MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> true
+        // The primary pointer may finish a glide while another finger is still on the keyboard.
+        MotionEvent.ACTION_POINTER_UP -> !glideTypingManager.hasActiveGesture
+        else -> false
     }
 }
