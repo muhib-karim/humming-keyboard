@@ -17,6 +17,8 @@ data class VoiceState(
     val headset: String? = null,
     /** Nothing from this dictation is kept (keyboard incognito or voice incognito). */
     val incognito: Boolean = false,
+    val routeLabel: String = "",
+    val recoveryCanInsert: Boolean = false,
 ) {
-    enum class Phase { IDLE, PREPARING, LISTENING, FINISHING, ERROR }
+    enum class Phase { IDLE, PREPARING, LISTENING, FINISHING, RECOVERABLE, NO_SPEECH, ERROR }
 }

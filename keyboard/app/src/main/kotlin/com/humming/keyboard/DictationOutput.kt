@@ -19,6 +19,7 @@ package com.humming.keyboard
  * and no draft is ever left in the field after the dictation ends.
  * Pure Kotlin (no Android types).
  */
+@Suppress("LongParameterList") // Immutable output policy and testable editor adapters.
 class DictationOutput(
     private val field: Field,
     private val preview: (String) -> Unit,
@@ -31,6 +32,8 @@ class DictationOutput(
     /** The field this dictation started in. Null = unknown: no binding (the words go wherever the cursor is). */
     private val target: Target? = null,
     /** The field that has input focus right now (package and field id of the current editor). */
+    /** Show a live preview without ever placing transient text into a third-party app. */
+    private val editorDrafts: Boolean = true,
     private val currentTarget: () -> Target? = { target },
 ) {
     /**
@@ -126,7 +129,7 @@ class DictationOutput(
         lastPreview = text
         preview(text)
         // In another field the framework already finished our composing span: forget it so it is not replaced twice.
-        if (attached) {
+        if (attached && editorDrafts) {
             if (inOriginalField()) showDraft(text) else abandonDraft()
         }
     }
@@ -147,7 +150,7 @@ class DictationOutput(
             return
         }
         attached = true
-        if (state == State.LISTENING && live) showDraft(lastPreview)
+        if (state == State.LISTENING && live && editorDrafts) showDraft(lastPreview)
     }
 
     /** The user tapped stop: no more partials; the draft stays until the final text replaces it. */

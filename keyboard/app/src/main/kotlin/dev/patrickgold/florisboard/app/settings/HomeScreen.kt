@@ -16,41 +16,50 @@
 
 package dev.patrickgold.florisboard.app.settings
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Assignment
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SentimentSatisfiedAlt
 import androidx.compose.material.icons.filled.SmartButton
-import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Spellcheck
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Keyboard
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavController
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.LocalNavController
 import dev.patrickgold.florisboard.app.Routes
 import dev.patrickgold.florisboard.lib.compose.FlorisScreen
+import dev.patrickgold.florisboard.lib.compose.FlorisScreenContent
+import dev.patrickgold.florisboard.lib.compose.LOCAL_PRACTICE_FIELD
 import dev.patrickgold.florisboard.lib.util.InputMethodUtils
-import dev.patrickgold.jetpref.datastore.model.observeAsState
 import dev.patrickgold.jetpref.datastore.ui.Preference
 import org.florisboard.lib.compose.FlorisErrorCard
 import org.florisboard.lib.compose.FlorisWarningCard
 import org.florisboard.lib.compose.stringRes
 
 @Composable
-fun HomeScreen() = FlorisScreen {
+fun homeScreen() = FlorisScreen {
     title = stringRes(R.string.settings__home__title)
     navigationIconVisible = false
     previewFieldVisible = true
@@ -59,8 +68,6 @@ fun HomeScreen() = FlorisScreen {
     val context = LocalContext.current
 
     content {
-        val isCollapsed by prefs.internal.homeIsBetaToolboxCollapsed.observeAsState()
-
         val isFlorisBoardEnabled by InputMethodUtils.observeIsFlorisboardEnabled(foregroundOnly = true)
         val isFlorisBoardSelected by InputMethodUtils.observeIsFlorisboardSelected(foregroundOnly = true)
         if (!isFlorisBoardEnabled) {
@@ -79,114 +86,115 @@ fun HomeScreen() = FlorisScreen {
             )
         }
 
-        /*Card(modifier = Modifier.padding(8.dp)) {
-            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "Welcome to the 0.4 alpha series!",
-                        style = MaterialTheme.typography.subtitle1,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Spacer(modifier = Modifier.weight(1.0f))
-                    IconButton(onClick = { this@content.prefs.internal.homeIsBetaToolboxCollapsed.set(!isCollapsed) }) {
-                        Icon(
-                            painter = painterResource(if (isCollapsed) {
-                                R.drawable.ic_keyboard_arrow_down
-                            } else {
-                                R.drawable.ic_keyboard_arrow_up
-                            }),
-                            contentDescription = null,
-                        )
-                    }
-                }
-                if (!isCollapsed) {
-                    Text("0.4 will be quite a big release and finally work on adding support for word suggestion and inline autocorrect within the keyboard UI, at first for Latin-based languages. Additionally general improvements and bug fixes will also be made.\n")
-                    Text("Currently the alpha releases are preparations for the suggestions implementation and general improvements and bug fixes.\n")
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text("Note that this release does not contain support for word suggestions (will show the current word plus numbers as a placeholder).", color = Color.Red)
-                    Text("Please DO NOT file an issue for this. It is already more than known and a major goal for implementation in 0.4.0. Thank you!\n")
-                    Spacer(modifier = Modifier.height(16.dp))
-                }
-            }
-        }*/
-        Preference(
-            icon = Icons.Default.Search,
-            title = "Search settings",
-            summary = "Find any setting by name",
-            onClick = { navController.navigate(Routes.Settings.Search) },
+        if (isFlorisBoardSelected) practiceEntry()
+        homeKeyboardPreferences(navController).invoke(this)
+        homeAdditionalPreferences(navController).invoke(this)
+    }
+}
+
+private fun homeKeyboardPreferences(navController: NavController): FlorisScreenContent = {
+    Preference(
+        icon = Icons.Default.Search,
+        title = "Search settings",
+        summary = "Find any setting by name",
+        onClick = { navController.navigate(Routes.Settings.Search) },
+    )
+    Preference(
+        icon = Icons.Default.Mic,
+        title = "Voice",
+        summary = "Offline dictation, voice model, microphone",
+        onClick = { navController.navigate(Routes.Settings.Voice) },
+    )
+    Preference(
+        icon = Icons.Default.Language,
+        title = stringRes(R.string.settings__localization__title),
+        onClick = { navController.navigate(Routes.Settings.Localization) },
+    )
+    Preference(
+        icon = Icons.Outlined.Palette,
+        title = stringRes(R.string.settings__theme__title),
+        onClick = { navController.navigate(Routes.Settings.Theme) },
+    )
+    Preference(
+        icon = Icons.Outlined.Keyboard,
+        title = stringRes(R.string.settings__keyboard__title),
+        onClick = { navController.navigate(Routes.Settings.Keyboard) },
+    )
+    Preference(
+        icon = Icons.Default.SmartButton,
+        title = stringRes(R.string.settings__smartbar__title),
+        onClick = { navController.navigate(Routes.Settings.Smartbar) },
+    )
+    Preference(
+        icon = Icons.Default.Spellcheck,
+        title = stringRes(R.string.settings__typing__title),
+        onClick = { navController.navigate(Routes.Settings.Typing) },
+    )
+    Preference(
+        icon = Icons.Default.Gesture,
+        title = stringRes(R.string.settings__gestures__title),
+        onClick = { navController.navigate(Routes.Settings.Gestures) },
+    )
+}
+
+private fun homeAdditionalPreferences(navController: NavController): FlorisScreenContent = {
+    Preference(
+        icon = Icons.AutoMirrored.Outlined.Assignment,
+        title = stringRes(R.string.settings__clipboard__title),
+        onClick = { navController.navigate(Routes.Settings.Clipboard) },
+    )
+    Preference(
+        icon = Icons.Default.SentimentSatisfiedAlt,
+        title = stringRes(R.string.settings__media__title),
+        onClick = { navController.navigate(Routes.Settings.Media) },
+    )
+    Preference(
+        icon = Icons.Default.Lock,
+        title = "Privacy",
+        summary = "Incognito, learning, clipboard, network",
+        onClick = { navController.navigate(Routes.Settings.Privacy) },
+    )
+    Preference(
+        icon = Icons.Default.SystemUpdate,
+        title = "Updates",
+        summary = "Check for and install new versions of Humming",
+        onClick = { navController.navigate(Routes.Settings.Updates) },
+    )
+    Preference(
+        icon = Icons.Default.Extension,
+        title = stringRes(R.string.ext__home__title),
+        onClick = { navController.navigate(Routes.Ext.Home) },
+    )
+    Preference(
+        icon = Icons.Outlined.Build,
+        title = stringRes(R.string.settings__other__title),
+        onClick = { navController.navigate(Routes.Settings.Other) },
+    )
+    Preference(
+        icon = Icons.Outlined.Info,
+        title = stringRes(R.string.about__title),
+        onClick = { navController.navigate(Routes.Settings.About) },
+    )
+}
+
+@Composable
+private fun practiceEntry() {
+    val practice = LOCAL_PRACTICE_FIELD.current ?: return
+    Column(
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = stringRes(R.string.settings__practice_title),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.semantics { heading() },
         )
-        Preference(
-            icon = Icons.Default.Mic,
-            title = "Voice",
-            summary = "Offline dictation, voice model, microphone",
-            onClick = { navController.navigate(Routes.Settings.Voice) },
+        Text(
+            text = stringRes(R.string.settings__practice_description),
+            style = MaterialTheme.typography.bodyMedium,
         )
-        Preference(
-            icon = Icons.Default.Language,
-            title = stringRes(R.string.settings__localization__title),
-            onClick = { navController.navigate(Routes.Settings.Localization) },
-        )
-        Preference(
-            icon = Icons.Outlined.Palette,
-            title = stringRes(R.string.settings__theme__title),
-            onClick = { navController.navigate(Routes.Settings.Theme) },
-        )
-        Preference(
-            icon = Icons.Outlined.Keyboard,
-            title = stringRes(R.string.settings__keyboard__title),
-            onClick = { navController.navigate(Routes.Settings.Keyboard) },
-        )
-        Preference(
-            icon = Icons.Default.SmartButton,
-            title = stringRes(R.string.settings__smartbar__title),
-            onClick = { navController.navigate(Routes.Settings.Smartbar) },
-        )
-        Preference(
-            icon = Icons.Default.Spellcheck,
-            title = stringRes(R.string.settings__typing__title),
-            onClick = { navController.navigate(Routes.Settings.Typing) },
-        )
-        Preference(
-            icon = Icons.Default.Gesture,
-            title = stringRes(R.string.settings__gestures__title),
-            onClick = { navController.navigate(Routes.Settings.Gestures) },
-        )
-        Preference(
-            icon = Icons.AutoMirrored.Outlined.Assignment,
-            title = stringRes(R.string.settings__clipboard__title),
-            onClick = { navController.navigate(Routes.Settings.Clipboard) },
-        )
-        Preference(
-            icon = Icons.Default.SentimentSatisfiedAlt,
-            title = stringRes(R.string.settings__media__title),
-            onClick = { navController.navigate(Routes.Settings.Media) },
-        )
-        Preference(
-            icon = Icons.Default.Lock,
-            title = "Privacy",
-            summary = "Incognito, learning, clipboard, network",
-            onClick = { navController.navigate(Routes.Settings.Privacy) },
-        )
-        Preference(
-            icon = Icons.Default.SystemUpdate,
-            title = "Updates",
-            summary = "Check for and install new versions of Humming",
-            onClick = { navController.navigate(Routes.Settings.Updates) },
-        )
-        Preference(
-            icon = Icons.Default.Extension,
-            title = stringRes(R.string.ext__home__title),
-            onClick = { navController.navigate(Routes.Ext.Home) },
-        )
-        Preference(
-            icon = Icons.Outlined.Build,
-            title = stringRes(R.string.settings__other__title),
-            onClick = { navController.navigate(Routes.Settings.Other) },
-        )
-        Preference(
-            icon = Icons.Outlined.Info,
-            title = stringRes(R.string.about__title),
-            onClick = { navController.navigate(Routes.Settings.About) },
-        )
+        Button(onClick = { practice.focusForPractice = true }) {
+            Text(stringRes(R.string.settings__practice_action))
+        }
     }
 }

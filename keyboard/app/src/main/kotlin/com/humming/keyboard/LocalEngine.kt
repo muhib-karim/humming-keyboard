@@ -149,8 +149,8 @@ object CoreLoader {
 
     /** [engine] for one dictation; pair every call with [done]. */
     @Synchronized
-    fun acquire(ctx: Context): LocalEngine {
-        val e = engine(ctx)
+    fun acquire(ctx: Context, model: VoiceModel = ModelStore.current(ctx)): LocalEngine {
+        val e = engine(ctx, model)
         uses.acquire()
         return e
     }

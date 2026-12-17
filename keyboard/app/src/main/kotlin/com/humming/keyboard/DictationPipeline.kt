@@ -17,6 +17,13 @@ object DictationPipeline {
         val raw: String = "",
     )
 
+    internal fun runTest(clip: AudioClip): Result {
+        val transcriber = MockTranscriber()
+        if (clip.durationSeconds < MIN_SECONDS) return Result("", transcriber.label, 0, "too short")
+        val raw = transcriber.transcribe(clip)
+        return Result(raw, transcriber.label, 0, raw = raw)
+    }
+
     fun run(ctx: Context, clip: AudioClip): Result {
         val transcriber = Transcribers.create(ctx)
         if (clip.durationSeconds < MIN_SECONDS) return Result("", transcriber.label, 0, "too short")

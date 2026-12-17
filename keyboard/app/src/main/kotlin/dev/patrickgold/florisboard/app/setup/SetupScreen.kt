@@ -43,6 +43,7 @@ import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.app.LocalNavController
 import dev.patrickgold.florisboard.app.Routes
 import dev.patrickgold.florisboard.lib.compose.FlorisScreen
+import dev.patrickgold.florisboard.lib.compose.LOCAL_PRACTICE_FIELD
 import dev.patrickgold.florisboard.lib.util.InputMethodUtils
 import dev.patrickgold.florisboard.lib.util.launchUrl
 import dev.patrickgold.jetpref.datastore.model.observeAsState
@@ -57,6 +58,7 @@ fun setupScreen() = FlorisScreen {
     scrollable = true
 
     val navController = LocalNavController.current
+    val practice = LOCAL_PRACTICE_FIELD.current
     val context = LocalContext.current
     val prefs by FlorisPreferenceStore
     val scope = rememberCoroutineScope()
@@ -92,6 +94,7 @@ fun setupScreen() = FlorisScreen {
                 onEnable = { InputMethodUtils.showImeEnablerActivity(context) },
                 onSelect = { InputMethodUtils.showImePicker(context) },
                 onFinish = {
+                    practice?.focusForPractice = true
                     scope.launch { prefs.internal.isImeSetUp.set(true) }
                     navController.navigate(Routes.Settings.Home) {
                         popUpTo(Routes.Setup.Screen) {

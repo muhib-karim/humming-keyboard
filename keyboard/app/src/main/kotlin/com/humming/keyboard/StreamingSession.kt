@@ -13,6 +13,7 @@ import java.util.concurrent.TimeUnit
  */
 class StreamingSession(
     private val ctx: Context,
+    private val model: VoiceModel = ModelStore.current(ctx),
     private val onPartial: (String) -> Unit,
 ) {
     data class Result(
@@ -39,7 +40,7 @@ class StreamingSession(
     private val replacements = Prefs.replacements(app)
 
     /** False for the Multilingual model: no English clean-up rules on possibly non-English words (1.8). */
-    private val english = VoiceModels.englishCleanup(ModelStore.current(app).id)
+    private val english = VoiceModels.englishCleanup(model.id)
     @Volatile private var engine: LocalEngine? = null
     private val acquired = java.util.concurrent.atomic.AtomicBoolean(false)
     @Volatile private var closed = false
@@ -63,8 +64,8 @@ class StreamingSession(
         worker.execute {
             try {
                 CoreLoader.whyUnavailable(app)?.let { throw TranscriberUnavailable(it) }
-                if (!ModelStore.ready(app)) throw TranscriberUnavailable("the speech model is still downloading")
-                engine = CoreLoader.acquire(app)
+                if (!ModelStore.ready(app, model)) throw TranscriberUnavailable("the speech model is still downloading")
+                engine = CoreLoader.acquire(app, model)
                 acquired.set(true)
                 if (closed) releaseEngine()
             } catch (e: Throwable) {
@@ -128,7 +129,13 @@ class StreamingSession(
         val ms = (System.nanoTime() - t0) / 1_000_000
         val audioMs = seg.size * 1000L / WavRecorder.SAMPLE_RATE
         lastAudioMs = audioMs; lastSttMs = ms; lastTiming = timing
-        if (BuildConfig.DEBUG) Log.i("HUMMING", "HUMMING_SEGMENT vad=${segmenter.name} audio_ms=$audioMs stt_ms=$ms timing=$timing text=${org.json.JSONObject.quote(text)}")
+        if (BuildConfig.DEBUG) {
+            Log.i(
+                "HUMMING",
+                "HUMMING_SEGMENT vad=${segmenter.name} audio_ms=$audioMs stt_ms=$ms " +
+                    "timing=$timing chars=${text.length}",
+            )
+        }
         if (text.isEmpty() || TextCleanup.isHallucination(text)) return
         val partial = synchronized(raws) {
             raws.add(text)
@@ -143,11 +150,23 @@ class StreamingSession(
     private fun cleanText(raw: String): String {
         if (!english) return TextCleanup.neutral(raw, dictionary, replacements)
         if (!cleanMode) {
-            return TextCleanup.applyDictionary(TextCleanup.replacePhrases(raw.trim().replace(Regex("\\s+"), " "), replacements), dictionary)
+            return TextCleanup.applyDictionary(
+                TextCleanup.replacePhrases(raw.trim().replace(Regex("\\s+"), " "), replacements),
+                dictionary,
+            )
         }
-        val core = try { synchronized(CoreLoader.lock) { engine?.cleanup(raw) } ?: raw } catch (t: Throwable) { raw }
+        val core = try {
+            synchronized(CoreLoader.lock) { engine?.cleanup(raw) } ?: raw
+        } catch (t: Throwable) {
+            raw
+        }
         // A spoken list the core already formatted as bullets keeps its lines as they are.
-        if (core.contains("\n- ")) return TextCleanup.applyDictionary(TextCleanup.replacePhrases(core, replacements), dictionary)
+        if (core.contains(
+                "\n- ",
+            )
+        ) {
+            return TextCleanup.applyDictionary(TextCleanup.replacePhrases(core, replacements), dictionary)
+        }
         return TextCleanup.apply(core, dictionary, accuracyMode, fillers, replacements)
     }
 
@@ -170,8 +189,10 @@ class StreamingSession(
         closed = true
         releaseEngine()
         val ms = (System.nanoTime() - t0) / 1_000_000
-        return Result(text, raw, segmenter.segmentsEmitted, ms, if (text.isBlank()) error else null,
-            if (tail) lastAudioMs else 0, if (tail) lastSttMs else 0, if (tail) lastTiming else "{}", cmd.instruction)
+        return Result(
+            text, raw, segmenter.segmentsEmitted, ms, if (text.isBlank()) error else null,
+            if (tail) lastAudioMs else 0, if (tail) lastSttMs else 0, if (tail) lastTiming else "{}", cmd.instruction,
+        )
     }
 
     private companion object {
@@ -185,7 +206,10 @@ class StreamingSession(
         segmenter.release()
         closed = true
         // Hand the engine back only once the transcriber thread has stopped touching it.
-        Thread({ runCatching { worker.awaitTermination(60, TimeUnit.SECONDS) }; releaseEngine() }, "humming-stt-release").start()
+        Thread({
+            runCatching { worker.awaitTermination(60, TimeUnit.SECONDS) }
+            releaseEngine()
+        }, "humming-stt-release").start()
     }
 }
 
@@ -211,6 +235,7 @@ class SileroSegmenter private constructor(
     private val onSegment: (FloatArray) -> Unit,
 ) : SpeechSegmenter {
     override val name = "silero"
+
     @Volatile override var segmentsEmitted = 0
         private set
     private var released = false
@@ -262,10 +287,15 @@ class SileroSegmenter private constructor(
         fun create(ctx: Context, onSegment: (FloatArray) -> Unit): SileroSegmenter? = runCatching {
             val cfg = com.k2fsa.sherpa.onnx.VadModelConfig(
                 sileroVadModelConfig = com.k2fsa.sherpa.onnx.SileroVadModelConfig(
-                    model = ASSET, threshold = 0.45f, minSilenceDuration = 0.4f, minSpeechDuration = 0.2f,
-                    windowSize = 512, maxSpeechDuration = 12f,
+                    model = ASSET,
+                    threshold = 0.45f,
+                    minSilenceDuration = 0.4f,
+                    minSpeechDuration = 0.2f,
+                    windowSize = 512,
+                    maxSpeechDuration = 12f,
                 ),
-                sampleRate = WavRecorder.SAMPLE_RATE, numThreads = 1,
+                sampleRate = WavRecorder.SAMPLE_RATE,
+                numThreads = 1,
             )
             SileroSegmenter(com.k2fsa.sherpa.onnx.Vad(ctx.assets, cfg), onSegment)
         }.onFailure { Log.w("HUMMING", "HUMMING_VAD silero unavailable: ${it.message}") }.getOrNull()

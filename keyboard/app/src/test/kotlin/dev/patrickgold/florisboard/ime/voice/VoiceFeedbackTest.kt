@@ -49,4 +49,14 @@ class VoiceFeedbackTest {
         assertEquals(0f, VoiceWaveform.barLevel(listOf(-5f), latest), 0f)
         assertEquals(1f, VoiceWaveform.barLevel(listOf(4f), latest), 0f)
     }
+
+    @Test
+    fun voiceKeepsOrdinaryKeysVisibleButSuspendsEditingOnlyDuringCapture() {
+        val active = setOf(VoiceState.Phase.PREPARING, VoiceState.Phase.LISTENING, VoiceState.Phase.FINISHING)
+        for (phase in VoiceState.Phase.entries) {
+            assertEquals(phase in active, voiceStripBlocksKeys(phase))
+        }
+        assertEquals(VoiceFeedback.RECOVERY, VoiceFeedback.from(VoiceState.Phase.RECOVERABLE, -1))
+        assertEquals(VoiceFeedback.NO_SPEECH, VoiceFeedback.from(VoiceState.Phase.NO_SPEECH, -1))
+    }
 }

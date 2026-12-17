@@ -48,10 +48,10 @@ import dev.patrickgold.florisboard.app.ext.ExtensionImportScreenType
 import dev.patrickgold.florisboard.appContext
 import dev.patrickgold.florisboard.cacheManager
 import dev.patrickgold.florisboard.lib.FlorisLocale
-import dev.patrickgold.florisboard.lib.compose.LocalPreviewFieldController
-import dev.patrickgold.florisboard.lib.compose.PreviewKeyboardField
-import dev.patrickgold.florisboard.lib.io.ImportGate
+import dev.patrickgold.florisboard.lib.compose.LOCAL_PRACTICE_FIELD
+import dev.patrickgold.florisboard.lib.compose.previewKeyboardField
 import dev.patrickgold.florisboard.lib.compose.rememberPreviewFieldController
+import dev.patrickgold.florisboard.lib.io.ImportGate
 import dev.patrickgold.florisboard.lib.util.AppVersionUtils
 import dev.patrickgold.jetpref.datastore.model.observeAsState
 import dev.patrickgold.jetpref.datastore.ui.ProvideDefaultDialogPrefStrings
@@ -171,7 +171,7 @@ class FlorisAppActivity : ComponentActivity() {
 
         CompositionLocalProvider(
             LocalNavController provides navController,
-            LocalPreviewFieldController provides previewFieldController,
+            LOCAL_PRACTICE_FIELD provides previewFieldController,
         ) {
             ProvideDefaultDialogPrefStrings(
                 confirmLabel = stringRes(R.string.action__ok),
@@ -191,7 +191,7 @@ class FlorisAppActivity : ComponentActivity() {
                         navController = navController,
                         startDestination = if (isImeSetUp) Routes.Settings.Home::class else Routes.Setup.Screen::class,
                     )
-                    PreviewKeyboardField(previewFieldController)
+                    previewKeyboardField(previewFieldController)
                 }
             }
         }

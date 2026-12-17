@@ -83,6 +83,23 @@ adb shell pm revoke "$PKG" "$MIC_PERMISSION"
 adb shell pm clear-permission-flags "$PKG" "$MIC_PERMISSION" user-set user-fixed
 instrument mic_permission -e humming.micPermission true \
   -e class 'com.humming.keyboard.ImeSmokeTest#microphonePermissionCanBeDeniedThenGrantedFromTheKeyboard' || status=1
+# The stage uses the real IME and Fast model; only the microphone is replaced with the staged public PCM.
+# Refuse to switch networking on a physical/owned device if this emulator-only script is ever reused.
+offline_editor() (
+  [ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = "1" ] || exit 1
+  trap 'adb shell cmd connectivity airplane-mode disable >/dev/null && adb shell svc wifi enable && adb shell svc data enable' EXIT
+  adb shell cmd connectivity airplane-mode enable || exit 1
+  adb shell svc wifi disable || exit 1
+  adb shell svc data disable || exit 1
+  adb shell settings get global airplane_mode_on | tr -d '\r' | grep -qx 1 || exit 1
+  adb shell pm grant "$PKG" "$MIC_PERMISSION" || exit 1
+  instrument offline_editor -e humming.editorFixture true \
+    -e class com.humming.keyboard.VoiceEditorIntegrationTest || exit 1
+  # JUnit can report OK when assumptions skipped; require both native cases to report actual success.
+  [ "$(tr -d '\r' < "$OUT/offline_editor.txt" | grep -c '^INSTRUMENTATION_STATUS_CODE: 0$')" = 2 ]
+)
+offline_editor || status=1
+
 private_file ci/failure_hierarchy.xml "$OUT/failure_hierarchy.xml"
 adb pull /data/local/tmp/humming "$OUT/screens" > /dev/null || status=1
 
