@@ -7,7 +7,7 @@
   --muted: #50564d;
   --rule: #d8d9d0;
   --rule-strong: #7a8174;
-  --accent: #355a48;
+  --accent: #963d56;
   --on-ink: #fffefa;
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -21,7 +21,7 @@
     --muted: #b9bfb2;
     --rule: #424940;
     --rule-strong: #949e8f;
-    --accent: #b2d0ba;
+    --accent: #e8a3b3;
     --on-ink: #191b18;
   }
 }
@@ -122,22 +122,50 @@ section, [id] { scroll-margin-top: 1rem; }
 }
 .section-head p:not(.label) { max-width: 58ch; margin: .45rem 0 0; color: var(--muted); }
 .workflow { background: var(--sheet); }
-.workflow-row, .notes {
+.notes {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr);
   gap: .75rem clamp(1.25rem, 5.5vw, 5rem);
 }
-.workflow-row { padding: 1.45rem 0; border-top: 1px solid var(--rule); align-items: start; }
-.workflow-row:last-child { border-bottom: 1px solid var(--rule); }
-.workflow-row h3 {
-  margin: .1rem 0 .3rem; font: 400 clamp(1.45rem, 2.8vw, 2.5rem)/1.16 var(--serif); letter-spacing: -.028em;
-}
-.workflow-row p:not(.label), .notes p:not(.label) { margin: .5rem 0; max-width: 53ch; color: var(--muted); }
-.workflow-row details { border-block: 1px solid var(--rule); }
 summary { min-height: 2.75rem; padding-block: .6rem; font-weight: 600; cursor: pointer; }
-.capture { margin: .2rem 0 1rem; }
-.capture img { border: 1px solid var(--rule); border-radius: .28rem; }
-.capture figcaption { margin-top: .45rem; color: var(--muted); font-size: .875rem; }
-.phone-capture { max-width: 17rem; }
+.notes p:not(.label) { margin: .5rem 0; max-width: 53ch; color: var(--muted); }
+.device-gallery { border-bottom: 1px solid var(--rule); }
+.device-story { border-top: 1px solid var(--rule); }
+.device-story > summary {
+  display: flex; align-items: baseline; gap: .8rem; min-height: 3.25rem;
+  padding: .85rem .25rem; list-style: none; color: var(--ink);
+}
+.device-story > summary::-webkit-details-marker { display: none; }
+.device-story > summary::after {
+  content: ""; flex: none; width: .55rem; height: .55rem; margin-inline: auto .3rem;
+  align-self: center; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+}
+.device-story[open] > summary::after { transform: rotate(225deg); }
+.story-number { font: .82rem/1.4 ui-monospace, monospace; color: var(--muted); }
+.story-body {
+  display: grid; grid-template-columns: minmax(0, .83fr) minmax(0, 1.17fr);
+  align-items: center; gap: 1.25rem clamp(1.5rem, 5vw, 4.5rem);
+  padding-block: .55rem 1.65rem;
+}
+.story-copy h3 { margin: 0; font: 400 clamp(1.7rem, 3.8vw, 3.35rem)/1.08 var(--serif); letter-spacing: -.04em; }
+.story-copy p { max-width: 42ch; margin: .7rem 0 .3rem; color: var(--muted); }
+.story-capture { min-width: 0; margin: 0; }
+.capture-frame { overflow: hidden; aspect-ratio: 1.85; border: 1px solid var(--rule); border-radius: .4rem; }
+.capture-frame :is(picture, img) { display: block; width: 100%; height: 100%; }
+.capture-frame img { object-fit: cover; }
+.capture-android img { object-position: center 71%; }
+.capture-ios img { object-position: center 23%; }
+.capture-desktop .capture-frame { aspect-ratio: 1100 / 760; }
+.story-capture figcaption {
+  display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap;
+  gap: 0 .7rem; color: var(--muted); font-size: .83rem; margin-top: .35rem;
+}
+.story-capture figcaption a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.story-capture .original-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  .story-capture .original-light { display: none; }
+  .story-capture .original-dark { display: inline-flex; }
+}
+@media (max-width: 760px) { .story-body { grid-template-columns: minmax(0, 1fr); } }
 
 .dl-grid { border-top: 1px solid var(--rule); }
 .dl {
@@ -172,7 +200,7 @@ code { overflow-wrap: anywhere; background: var(--sheet); font-size: .9em; }
 }
 
 @media (max-width: 760px) {
-  .intro-grid, .workflow-row, .notes { grid-template-columns: minmax(0, 1fr); }
+  .intro-grid, .notes { grid-template-columns: minmax(0, 1fr); }
   .intro-grid { gap: 1.35rem; }
   .intro { padding-block: 2rem 2.5rem; }
   .intro h1 { font-size: clamp(2.9rem, 11.5vw, 4.6rem); }

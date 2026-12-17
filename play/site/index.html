@@ -84,59 +84,77 @@
       <header class="section-head" id="compare">
         <p class="label">How it works</p>
         <h2 id="workflow-title">Start where you write.</h2>
-        <p>The way you start and insert dictation depends on the device. The captures below show earlier test builds.</p>
+        <p>Choose your device to see where you speak and where your words go. Screenshots show earlier test builds, not the forthcoming 2.1 redesign.</p>
       </header>
-      <article class="workflow-row" id="capabilities">
-        <div>
-          <p class="label">Android</p>
-          <h3>Use the mic on your keyboard.</h3>
-          <p>Enable Humming and download a speech model once. Tap the mic while you’re in a text field to dictate where you type.</p>
-          <a class="text-link" href="#android">Android download</a>
-        </div>
-        <details>
-          <summary>Android test capture</summary>
-          <figure class="capture phone-capture">
-            <img src="img/emulator_typed.png" width="540" height="1200" alt="Humming’s Android keyboard in its practice field with hello typed" loading="lazy">
-            <figcaption>Earlier emulator build, showing the keyboard and practice field.</figcaption>
-          </figure>
+      <div class="device-gallery" id="capabilities">
+        <details class="device-story" name="workflow-device" open>
+          <summary><span class="story-number" aria-hidden="true">01</span> <span>Android</span></summary>
+          <div class="story-body">
+            <div class="story-copy">
+              <h3>Speak from your keyboard.</h3>
+              <p>Enable Humming and download a speech model once. In a text field, tap the keyboard mic to start and tap again to finish.</p>
+              <a class="text-link" href="#android">Get the Android app</a>
+            </div>
+            <figure class="story-capture capture-android">
+              <div class="capture-frame">
+                <picture>
+                  <img src="img/emulator_typed.png" width="540" height="1200" alt="The practice field above the keyboard contains “hello,” and the mic is on the right." loading="lazy">
+                </picture>
+              </div>
+              <figcaption>
+                <span>Android emulator · practice field, typed sample</span>
+                <a href="img/emulator_typed.png" aria-label="View full Android screenshot">Full screenshot</a>
+              </figcaption>
+            </figure>
+          </div>
         </details>
-      </article>
-      <article class="workflow-row">
-        <div>
-          <p class="label">iPhone &amp; iPad</p>
-          <h3>Dictate in the Humming app.</h3>
-          <p>Dictate US English in the app using Apple’s on-device recognizer. Copy the result, or insert it with the keyboard extension when the shared handoff is available. The extension doesn’t record audio.</p>
-          <a class="text-link" href="#ios">iPhone &amp; iPad setup</a>
-        </div>
-        <details>
-          <summary>iPhone simulator capture</summary>
-          <figure class="capture phone-capture">
-            <picture>
-              <source srcset="img/ios_dictate_dark.png" media="(prefers-color-scheme: dark)">
-              <img src="img/ios_dictate.png" width="603" height="1311" alt="Earlier Humming iPhone app with a sample transcript and copy action" loading="lazy">
-            </picture>
-            <figcaption>Earlier simulator build with sample text, not live speech.</figcaption>
-          </figure>
+        <details class="device-story" name="workflow-device">
+          <summary><span class="story-number" aria-hidden="true">02</span> <span>iPhone &amp; iPad</span></summary>
+          <div class="story-body">
+            <div class="story-copy">
+              <h3>Record in the app. Insert from the keyboard.</h3>
+              <p>Dictate US English in Humming using Apple’s on-device recognizer. Copy the result, or insert it from the keyboard extension if the shared handoff is available. The extension doesn’t record audio.</p>
+              <a class="text-link" href="#ios">See iPhone and iPad setup</a>
+            </div>
+            <figure class="story-capture capture-ios">
+              <div class="capture-frame">
+                <picture>
+                  <source srcset="img/ios_dictate_dark.png" media="(prefers-color-scheme: dark)">
+                  <img src="img/ios_dictate.png" width="603" height="1311" alt="The Humming app shows a sample transcript and indicates offline recognition." loading="lazy">
+                </picture>
+              </div>
+              <figcaption>
+                <span>iPhone simulator · sample transcript, not live speech</span>
+                <a class="original-light" href="img/ios_dictate.png" aria-label="View full iPhone &amp; iPad screenshot">Full screenshot</a>
+                <a class="original-dark" href="img/ios_dictate_dark.png" aria-label="View full iPhone &amp; iPad screenshot">Full screenshot</a>
+              </figcaption>
+            </figure>
+          </div>
         </details>
-      </article>
-      <article class="workflow-row">
-        <div>
-          <p class="label">Windows, macOS &amp; Linux</p>
-          <h3>Start with a shortcut.</h3>
-          <p>Use the desktop shortcut to dictate in the app you’re working in. If automatic insertion is unavailable, use <strong>Try it here</strong> in Humming, or copy from <strong>History</strong> if it’s enabled.</p>
-          <a class="text-link" href="#windows">Desktop downloads</a>
-        </div>
-        <details>
-          <summary>Desktop test capture</summary>
-          <figure class="capture">
-            <picture>
-              <source srcset="img/desktop_home_dark.png" media="(prefers-color-scheme: dark)">
-              <img src="img/desktop_home.png" width="1100" height="760" alt="Earlier desktop Humming workspace with a model selector, shortcuts, and test field" loading="lazy">
-            </picture>
-            <figcaption>Earlier desktop build. Your app may look different.</figcaption>
-          </figure>
+        <details class="device-story" name="workflow-device">
+          <summary><span class="story-number" aria-hidden="true">03</span> <span>Windows, macOS &amp; Linux</span></summary>
+          <div class="story-body">
+            <div class="story-copy">
+              <h3>Hold a shortcut while you write.</h3>
+              <p>Use the global shortcut in your editor. If automatic insertion is unavailable, use <strong>Try it here</strong> in Humming, or copy from <strong>History</strong> if it’s enabled.</p>
+              <a class="text-link" href="#windows">Find desktop downloads</a>
+            </div>
+            <figure class="story-capture capture-desktop">
+              <div class="capture-frame">
+                <picture>
+                  <source srcset="img/desktop_home_dark.png" media="(prefers-color-scheme: dark)">
+                  <img src="img/desktop_home.png" width="1100" height="760" alt="The desktop Dictation view shows shortcuts, local speech models, and a Try it here field." loading="lazy">
+                </picture>
+              </div>
+              <figcaption>
+                <span>Desktop test build · sample data, not a measured session</span>
+                <a class="original-light" href="img/desktop_home.png" aria-label="View full Windows, macOS &amp; Linux screenshot">Full screenshot</a>
+                <a class="original-dark" href="img/desktop_home_dark.png" aria-label="View full Windows, macOS &amp; Linux screenshot">Full screenshot</a>
+              </figcaption>
+            </figure>
+          </div>
         </details>
-      </article>
+      </div>
     </div>
   </section>
 

@@ -61,8 +61,8 @@ CI runs relevant checks on pull requests when platform code changes.
   require Apple's on-device U.S. English recogniser and do not fall back to online recognition.
 - **No account or word quota.** On desktop you can set a recording limit. Longer dictations use more memory
   because desktop buffers audio until you stop.
-- **Drafts while you speak.** Android can show an underlined draft in your text field. On desktop the overlay
-  previews words before insertion; on iPhone the draft appears in the Humming app.
+- **Drafts while you speak.** Android and desktop can preview words as you dictate; on iPhone the draft appears
+  in the Humming app.
 - **Clean text.** Clean mode removes fillers and stutters and applies self-corrections ("3, no, 4pm" → "4pm");
   Accuracy mode also removes hedge fillers. Lists by voice, "scratch that", custom words with spoken → written
   replacements, spoken punctuation and voice commands on all platforms.
@@ -73,11 +73,15 @@ CI runs relevant checks on pull requests when platform code changes.
 - **Private, and checked in code.** No analytics, no ads. An Android source test checks app and library files for
   direct network APIs outside a short list. It is not a runtime network monitor ([Privacy](#privacy)).
 
-### New in 2.1: Dev Vocabulary, Sinc DSP, Idle Unload & Design System Overhaul
+### In development for 2.1: developer vocabulary, audio processing and interface changes
+
+These changes describe the development branch. [GitHub Releases](https://github.com/muhib-karim/humming-keyboard/releases/latest) lists the current public build.
 
 - **Developer Vocabulary & Compound Fusion (`core/src/vocab.rs`, `DevVocab.kt`)**: fuses spoken multi-word developer terms (`"git hub"` → `GitHub`, `"cube cuddle"` → `kubectl`, `"oauth 2"` → `OAuth2`, `"json rpc"` → `JSON-RPC`) and applies Soundex + bounded Levenshtein dictionary matching with stop-word/plural guards (`-1.0%` to `-1.49%` WER on `tech_dev_vocab` with `0.0%` clean/other regression).
 - **Anti-Aliased Sinc DSP, 80 Hz HPF & Auto RAM Unload (`core/src/dsp.rs`, `stt.rs`, `audio.rs`)**: Hann-windowed sinc resampling, always-on 80 Hz high-pass filter, opt-in stationary noise suppression, configurable idle ONNX unload timer with auto-wake, and optional `cpal` start/stop chimes.
-- **Anti-Slop `DESIGN.md` Desktop, Overlay & Web Overhaul**: pinned 196px navigation rail, hairline Settings rows, neutral `Remote` speaker badges, matte Ink 5-bar floating overlay pill (`DICTATE` / `WHISPER` / `COMMAND`), and audited responsive homepage.
+- **Android recording strip:** the live preview stays in Humming rather than writing into the active text field
+  before you stop. See the [development dictation flow](#android-dictation-flow-in-development-for-21).
+- **Desktop and website design:** quieter recording controls, a persistent navigation rail, and device-specific setup guidance on the website.
 - **CPU + NVIDIA Tesla T4 GPU Multi-Condition Audit ([`AUDIT.md`](AUDIT.md))**: 8-model 7-condition benchmark (`v2-colab-multicondition-wer.json`) + DSP/Vocab A/B gate (`v2.1-ab-gate.json`), where `humming_best` (0.31% clean) and `humming_multi` (0.62% clean) beat `faster-whisper large-v3-turbo` on Tesla T4 GPU (`1.09%` clean).
 
 ### New in 2.0: Dual-Track Botless Meetings, Built-in Local MCP, Live Drafts & Whisper Mode
@@ -410,7 +414,7 @@ CI table above for claims. With 73 clips, gaps under about half a point are nois
 <img src="docs/screenshots/desktop_settings_dark.png" width="380" alt="Desktop settings, AI polish, local HTTP API &amp; MCP server, dark">
 </p>
 
-These captures show earlier builds and sample data; your current interface may look different. The walkthroughs
+These captures show earlier builds and sample data, not the forthcoming 2.1 redesign. The walkthroughs
 exercise the visible dictation flow with prerecorded or scripted samples, not a live microphone.
 
 Watch the [Android](docs/screenshots/android_dictation.gif), [iOS](docs/screenshots/ios_walkthrough.gif), or
@@ -429,18 +433,23 @@ Watch the [Android](docs/screenshots/android_dictation.gif), [iOS](docs/screensh
 | [`scripts/`](scripts/) | Release assembly, update-signature verification, site assembly and checks (Python). |
 | [`docs/`](docs/) | Documentation, screenshots, benchmark outputs, audits. |
 
+### Android dictation flow (in development for 2.1)
+
+This diagram covers the 2.1 development branch, not the current public release.
+
 ```mermaid
 flowchart LR
     Mic[Microphone<br/>16 kHz mono] --> VAD[Silero VAD<br/>cut at pauses]
     VAD --> ASR[Parakeet on sherpa-onnx<br/>on-device]
     ASR --> Clean[Clean-up rules<br/>Clean / Accuracy mode,<br/>custom words, voice commands, lists]
     Clean --> Join[Fit to the sentence<br/>around the cursor]
-    Join --> Draft[Underlined draft<br/>while speaking]
-    Draft --> Commit[Final text<br/>committed once on stop]
+    ASR --> Preview[Partial words in the keyboard strip<br/>not yet inserted]
+    Join --> Commit[Final text at the original field<br/>or keep a recovery draft]
 ```
 
-The Android dictation path, traced from the source (every box links to its code in the
-[interactive version](docs/android-architecture.html); open it from a clone, GitHub shows HTML as source):
+For comparison, the legacy Android pipeline illustration links to its source in the
+[interactive version](docs/android-architecture.html). It predates the 2.1 recording strip and recovery flow.
+Open it from a clone; GitHub shows HTML as source.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/android-architecture-dark.png">

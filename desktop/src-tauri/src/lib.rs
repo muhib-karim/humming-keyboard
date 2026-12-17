@@ -22,6 +22,8 @@ mod headless_e2e;
 #[cfg(all(test, target_os = "linux"))]
 mod native_delivery_e2e;
 
+#[cfg(all(test, any(target_os = "macos", target_os = "windows")))]
+mod native_control_fixture;
 use stt::SherpaEngine;
 use serde::Serialize;
 use std::path::PathBuf;
