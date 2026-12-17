@@ -103,13 +103,18 @@ class VoiceEditorIntegrationTest {
     }
 
     private fun captureFixtureWindow(base: File) {
-        if (!fixtureEmulator || !fixtureIsForeground()) return
+        if (!fixtureEmulator || !fixtureIsForeground() || Thread.currentThread().isInterrupted) return
         runCatching { device.takeScreenshot(File("${base.path}.png")) }
-        if (Thread.currentThread().isInterrupted || !fixtureIsForeground()) return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            inst.uiAutomation.clearCache()
+        if (!Thread.currentThread().isInterrupted && fixtureIsForeground()) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+                !Thread.currentThread().isInterrupted
+            ) {
+                inst.uiAutomation.clearCache()
+            }
+            if (!Thread.currentThread().isInterrupted) {
+                runCatching { device.dumpWindowHierarchy(File("${base.path}.xml")) }
+            }
         }
-        runCatching { device.dumpWindowHierarchy(File("${base.path}.xml")) }
     }
 
     private fun fixtureIsForeground(): Boolean = inst.uiAutomation.windows.any { window ->
