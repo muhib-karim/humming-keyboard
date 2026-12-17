@@ -6,12 +6,12 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Humming — Private Keyboard &amp; Offline Voice Dictation</title>
-<meta name="description" content="Talk, and it types — locally on your own hardware. Humming is an open-source keyboard and desktop dictation engine for Android, iPhone, Windows, macOS, and Linux with zero accounts and zero cloud audio.">
+<meta name="description" content="Humming is free, open-source voice typing for Android, iPhone, iPad, macOS, Windows, and Linux. Dictate offline after setup, without creating an account.">
 <link rel="canonical" href="https://muhib-karim.github.io/humming-keyboard/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Humming">
 <meta property="og:title" content="Humming — Private Keyboard &amp; Offline Voice Dictation">
-<meta property="og:description" content="Local Parakeet &amp; Moonshine dictation, Command Mode, botless Meeting Notepad, and loopback MCP server across Android, iOS, and desktop.">
+<meta property="og:description" content="Free, open-source voice typing. Dictate offline after setup on your phone or computer.">
 <meta property="og:url" content="https://muhib-karim.github.io/humming-keyboard/">
 <meta property="og:image" content="https://muhib-karim.github.io/humming-keyboard/img/social-preview.png">
 <meta property="og:image:width" content="1280">
@@ -19,7 +19,7 @@
 <meta property="og:image:alt" content="Humming offline voice keyboard and desktop dictation overview">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Humming — Private Keyboard &amp; Offline Voice Dictation">
-<meta name="twitter:description" content="Talk, and it types. Offline Parakeet &amp; Moonshine speech recognition with zero accounts and zero subscriptions.">
+<meta name="twitter:description" content="Free, open-source voice typing for your phone and computer. Offline by default, no account needed.">
 <meta name="twitter:image" content="https://muhib-karim.github.io/humming-keyboard/img/social-preview.png">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -28,7 +28,7 @@
 <link rel="stylesheet" href="assets/site.css">
 <script src="assets/site.js" defer></script>
 </head>
-<body>
+<body class="home">
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="top">
@@ -37,13 +37,12 @@
       <img src="icon-192.png" alt="" width="28" height="28">
       <span>Humming</span>
     </a>
-    <nav class="nav" aria-label="Primary">
-      <a href="#demo">Pipeline</a>
-      <a href="#capabilities">Architecture</a>
-      <a href="#bench">Benchmarks</a>
-      <a href="#compare">Compare</a>
-      <a href="#support">Support</a>
-      <a class="btn btn-primary" href="#download">Download</a>
+    <nav class="nav home-nav" aria-label="Primary">
+      <a href="#demo">Examples</a>
+      <a href="#proof">Screenshots</a>
+      <a href="#privacy">Privacy</a>
+      <a class="nav-source" href="https://github.com/muhib-karim/humming-keyboard">Source code</a>
+      <a class="btn btn-primary" href="#download">Download<span aria-hidden="true"> &darr;</span></a>
     </nav>
   </div>
 </header>
@@ -52,76 +51,71 @@
   <section class="hero" aria-labelledby="hero-title">
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker">v2.1 &middot; Apache-2.0 &middot; Android, iOS, Desktop</p>
-        <h1 id="hero-title">Talk, and it types.<br>On your own hardware.</h1>
-        <p class="lead">Offline voice typing powered by NVIDIA Parakeet and Moonshine, built directly into a full mobile keyboard and a lightweight desktop app. Zero accounts, zero telemetry, zero subscriptions.</p>
+        <p class="kicker">Offline by default</p>
+        <h1 id="hero-title">Talk, and it types.<br><span>On your device.</span></h1>
+        <p class="lead">Humming turns what you say into text you can send. Use it from your Android keyboard, on iPhone and iPad, or with a shortcut on your desktop. No account needed.</p>
         <div class="cta">
-          <a class="btn btn-primary" href="#download">Download free</a>
-          <a class="btn btn-ghost" href="#bench">Inspect benchmarks</a>
-          <a class="btn btn-ghost" href="https://github.com/muhib-karim/humming-keyboard">View source</a>
+          <a class="btn btn-primary" href="#download">Download Humming <span aria-hidden="true">&darr;</span></a>
+          <a class="btn btn-ghost" href="#demo">See a dictation example <span aria-hidden="true">&rarr;</span></a>
         </div>
-        <dl class="hero-specs">
-          <div>
-            <dt>01 / Local Engines</dt>
-            <dd>5 ONNX models (<code>sherpa-onnx</code> 1.13.8) + Apple on-device recognizer, pinned by SHA-256.</dd>
-          </div>
-          <div>
-            <dt>02 / Dev Vocab &amp; DSP</dt>
-            <dd>Hann-windowed sinc resampling, 80&nbsp;Hz high-pass, compound coding phrase fusion &amp; fuzzy matching.</dd>
-          </div>
-          <div>
-            <dt>03 / Audited Privacy</dt>
-            <dd><code>NetworkAuditTest</code> fails CI on stray network calls; optional MCP runs strictly on <code>127.0.0.1</code>.</dd>
-          </div>
-        </dl>
+        <p class="hero-detail">Free and open source <span aria-hidden="true">&middot;</span> Apache-2.0</p>
       </div>
 
-      <div class="hero-stage" aria-label="Product previews">
-        <div class="frame desktop-shot">
-          <div class="frame-bar">
-            <span class="frame-dot"></span>
-            <span class="frame-title">Humming Desktop &middot; Fast CPU</span>
-          </div>
-          <picture>
-            <source srcset="img/desktop_home.png" media="(prefers-color-scheme: light)">
-            <img src="img/desktop_home_dark.png" width="1180" height="800" alt="Humming desktop app showing dictation shortcut, local status, productivity metrics, model list, and offline test box">
-          </picture>
+      <figure class="voice-card">
+        <div class="voice-card-header">
+          <span class="voice-window" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span>Humming / Dictation</span>
+          <span class="voice-status">Offline</span>
         </div>
-        <div class="frame phone-shot">
-          <div class="frame-bar">
-            <span class="frame-dot"></span>
-            <span class="frame-title">Android &middot; Offline</span>
+        <div class="voice-card-body">
+          <p class="voice-label">01 / You say</p>
+          <p class="voice-input">&ldquo;Um, can we meet at three, no wait, at four instead?&rdquo;</p>
+          <div class="voice-wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="voice-output">
+            <p class="voice-label">02 / Humming types</p>
+            <p class="voice-result">Can we meet at four instead?</p>
           </div>
-          <img src="img/android_dictation.gif" width="360" height="800" alt="Android keyboard tapping mic and streaming local speech draft into a message">
         </div>
-      </div>
+        <figcaption>Illustrative example of on-device cleanup.</figcaption>
+      </figure>
+
+      <nav class="platform-strip" aria-label="Downloads by platform">
+        <span>Find your download</span>
+        <ul>
+          <li><a href="#android">Android</a></li>
+          <li><a href="#ios">iPhone &amp; iPad</a></li>
+          <li><a href="#windows">Windows</a></li>
+          <li><a href="#macos">macOS</a></li>
+          <li><a href="#linux">Linux</a></li>
+        </ul>
+      </nav>
     </div>
   </section>
 
   <section id="demo" class="section band" aria-labelledby="demo-title">
     <div class="wrap">
       <header class="section-head">
-        <span class="sec-idx">01 / PIPELINE</span>
+        <span class="sec-idx">01 / DICTATION EXAMPLES</span>
         <div>
-          <h2 id="demo-title">Deterministic cleanup before keystroke injection</h2>
-          <p>Every platform shares the same on-device normalization pipeline: spoken phrase fusion, custom fuzzy vocabulary, self-corrections, and optional Command Mode or MCP dispatch.</p>
+          <h2 id="demo-title">From spoken draft to clean text</h2>
+          <p>Explore examples of what you say and what Humming produces. This web demo uses sample text and does not access your microphone. Features vary by platform.</p>
         </div>
       </header>
 
       <div class="demo-panel">
         <div class="tablist" role="tablist" aria-label="Cleanup and workflow examples">
-          <button type="button" class="tab-btn" role="tab" id="tab-demo-clean" aria-selected="true" data-demo="clean">Clean &amp; Correct</button>
-          <button type="button" class="tab-btn" role="tab" id="tab-demo-vocab" aria-selected="false" data-demo="vocab">Dev Vocab</button>
-          <button type="button" class="tab-btn" role="tab" id="tab-demo-lists" aria-selected="false" data-demo="lists">Spoken Lists</button>
-          <button type="button" class="tab-btn" role="tab" id="tab-demo-edit" aria-selected="false" data-demo="edit">Voice Edit</button>
-          <button type="button" class="tab-btn" role="tab" id="tab-demo-command" aria-selected="false" data-demo="command">Command Mode</button>
-          <button type="button" class="tab-btn" role="tab" id="tab-demo-meetings" aria-selected="false" data-demo="meetings">Meetings</button>
-          <button type="button" class="tab-btn" role="tab" id="tab-demo-mcp" aria-selected="false" data-demo="mcp">Local MCP</button>
-          <button type="button" class="tab-btn" role="tab" id="tab-demo-whisper" aria-selected="false" data-demo="whisper">Whisper Mode</button>
-          <button type="button" class="tab-btn" role="tab" id="tab-demo-bangla" aria-selected="false" data-demo="bangla">Bangla</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-demo-clean" aria-selected="true" aria-controls="demo-panel" data-demo="clean">Clean &amp; Correct</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-demo-vocab" aria-selected="false" aria-controls="demo-panel" data-demo="vocab">Dev Vocab</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-demo-lists" aria-selected="false" aria-controls="demo-panel" data-demo="lists">Spoken Lists</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-demo-edit" aria-selected="false" aria-controls="demo-panel" data-demo="edit">Voice Edit</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-demo-command" aria-selected="false" aria-controls="demo-panel" data-demo="command">Command Mode</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-demo-meetings" aria-selected="false" aria-controls="demo-panel" data-demo="meetings">Meetings</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-demo-mcp" aria-selected="false" aria-controls="demo-panel" data-demo="mcp">Local MCP</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-demo-whisper" aria-selected="false" aria-controls="demo-panel" data-demo="whisper">Whisper Mode</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-demo-bangla" aria-selected="false" aria-controls="demo-panel" data-demo="bangla">Bangla</button>
         </div>
 
-        <div class="demo-stage" role="region" aria-live="polite">
+        <div class="demo-stage" id="demo-panel" role="tabpanel" aria-labelledby="tab-demo-clean" tabindex="0" aria-live="polite">
           <div class="demo-col">
             <div class="demo-label"><span id="demo-in-label">Raw speech (spoken aloud)</span></div>
             <pre id="demo-in-text" class="demo-code">"um so let's meet at 3, no wait, 4pm and uh bring the printed slides"</pre>
@@ -134,7 +128,57 @@
             <pre id="demo-out-text" class="demo-code">Let's meet at 4pm and bring the printed slides.</pre>
           </div>
         </div>
-        <p id="demo-meta" class="demo-meta">Removes fillers and stutters, applies self-corrections, and punctuates on-device across Android, iOS, and desktop.</p>
+        <p id="demo-meta" class="demo-meta">Clean mode can remove fillers, apply a spoken correction, and add punctuation on device.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="download" class="section" aria-labelledby="download-title">
+    <div class="wrap">
+      <header class="section-head">
+        <span class="sec-idx">02 / DOWNLOAD</span>
+        <div>
+          <h2 id="download-title">Choose your platform</h2>
+          <p>Get Humming from <a href="https://github.com/muhib-karim/humming-keyboard/releases/latest">GitHub Releases</a>. The release page includes checksums and additional installer formats. <span id="dl-version"></span></p>
+        </div>
+      </header>
+
+      <div class="dl-grid">
+        <article class="dl" id="android" data-platform="android">
+          <h3>Android</h3>
+          <p class="platform-meta">Android 8+</p>
+          <p>A full offline-capable keyboard. Install the APK, enable Humming, and download a speech model before your first dictation.</p>
+          <span class="file" data-file>Latest GitHub APK</span>
+          <a class="btn btn-primary" href="https://github.com/muhib-karim/humming-keyboard/releases/latest" data-link>Get Android APK</a>
+        </article>
+        <article class="dl" id="ios" data-platform="ios">
+          <h3>iPhone &amp; iPad</h3>
+          <p class="platform-meta">iOS &amp; iPadOS 16+</p>
+          <p>Sideload the unsigned IPA using AltStore, Sideloadly, or Xcode. The guide explains setup and re-signing.</p>
+          <span class="file">Sideload instructions</span>
+          <a class="btn btn-ghost" href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/IOS_SIDELOAD.md">Open sideload guide</a>
+        </article>
+        <article class="dl" id="windows" data-platform="windows">
+          <h3>Windows</h3>
+          <p class="platform-meta">Windows 10 / 11 &middot; x64</p>
+          <p>Use the setup installer or get the MSI from the release page. The current unsigned installer may trigger SmartScreen.</p>
+          <span class="file" data-file>Latest Windows installer</span>
+          <a class="btn btn-ghost" href="https://github.com/muhib-karim/humming-keyboard/releases/latest" data-link>Get Windows installer</a>
+        </article>
+        <article class="dl" id="macos" data-platform="macos">
+          <h3>macOS</h3>
+          <p class="platform-meta">macOS 11+ &middot; Intel &amp; Apple silicon</p>
+          <p>Use the universal DMG, then grant Microphone and Accessibility permissions. macOS may show an unsigned-app warning.</p>
+          <span class="file" data-file>Latest macOS .dmg</span>
+          <a class="btn btn-ghost" href="https://github.com/muhib-karim/humming-keyboard/releases/latest" data-link>Get macOS DMG</a>
+        </article>
+        <article class="dl" id="linux" data-platform="linux">
+          <h3>Linux</h3>
+          <p class="platform-meta">Linux &middot; x86-64</p>
+          <p>Use the AppImage or get the .deb from the release page. On native Wayland, copy dictation from History when auto-paste is unavailable.</p>
+          <span class="file" data-file>Latest Linux bundle</span>
+          <a class="btn btn-ghost" href="https://github.com/muhib-karim/humming-keyboard/releases/latest" data-link>Get Linux AppImage</a>
+        </article>
       </div>
     </div>
   </section>
@@ -142,18 +186,18 @@
   <section id="capabilities" class="section" aria-labelledby="cap-title">
     <div class="wrap">
       <header class="section-head">
-        <span class="sec-idx">02 / ARCHITECTURE</span>
+        <span class="sec-idx">03 / FEATURES</span>
         <div>
-          <h2 id="cap-title">Engineered to replace cloud dictation &amp; meeting bots</h2>
-          <p>Built from shared Rust core crates (<code>humming_core</code>), native Kotlin/Compose on Android, SwiftUI on iPhone, and Tauri v2 on Windows, macOS, and Linux.</p>
+          <h2 id="cap-title">Tools for typing, editing, and meeting notes</h2>
+          <p>A touchscreen keyboard on Android, an on-device dictation app and keyboard extension on iOS, and a shortcut-driven desktop app. Additional tools depend on the app you use.</p>
         </div>
       </header>
 
       <div class="matrix">
         <article class="matrix-cell">
           <span class="cell-num">01</span>
-          <h3>Dual-Track Botless Meetings</h3>
-          <p>Captures your mic (<code>[You]</code>) alongside system loopback audio (<code>[Remote]</code> via WASAPI, PulseAudio/PipeWire monitor, or macOS BlackHole) without joining calls as a bot. Includes split notes, Markdown export, and cross-meeting search.</p>
+          <h3>Meeting notes without a call bot</h3>
+          <p>The desktop app can record your mic and, when configured, system audio on separate tracks. Export Markdown or search past meetings. macOS system audio requires a loopback device.</p>
         </article>
         <article class="matrix-cell">
           <span class="cell-num">02</span>
@@ -162,13 +206,13 @@
         </article>
         <article class="matrix-cell">
           <span class="cell-num">03</span>
-          <h3>Dev Vocab &amp; Fuzzy Engine</h3>
-          <p>Built-in compound phrase fusion (<code>git hub</code> &rarr; <code>GitHub</code>, <code>cube cuddle</code> &rarr; <code>kubectl</code>) paired with Soundex + bounded Levenshtein dictionary matching and per-app overrides.</p>
+          <h3>Developer vocabulary</h3>
+          <p>Developer vocabulary can turn “git hub” into “GitHub” or “cube cuddle” into “kubectl”. Use custom words for names and phrases you dictate often.</p>
         </article>
         <article class="matrix-cell">
           <span class="cell-num">04</span>
-          <h3>Anti-Aliased Audio DSP</h3>
-          <p>Hann-windowed sinc resampler eliminates 48&nbsp;kHz-to-16&nbsp;kHz aliasing, paired with an 80&nbsp;Hz high-pass filter, optional stationary noise suppression, and idle RAM unload.</p>
+          <h3>Audio tuned for dictation</h3>
+          <p>Desktop audio processing includes anti-aliased resampling and optional stationary noise suppression. When idle, the desktop app can unload the model to save memory.</p>
         </article>
         <article class="matrix-cell">
           <span class="cell-num">05</span>
@@ -177,8 +221,8 @@
         </article>
         <article class="matrix-cell">
           <span class="cell-num">06</span>
-          <h3>Complete Mobile Keyboards</h3>
-          <p>Full Android keyboard built on FlorisBoard (Apache-2.0) with glide typing, clipboard history, Avro Bangla phonetic typing, custom themes, plus native iPhone keyboard and app.</p>
+          <h3>Keyboards for your phone</h3>
+          <p>Android includes glide typing, clipboard history, Avro-style Bangla typing, and themes. On iPhone and iPad, dictate in the app and insert the saved text from the keyboard extension.</p>
         </article>
       </div>
     </div>
@@ -187,17 +231,17 @@
   <section id="proof" class="section band" aria-labelledby="proof-sec-title">
     <div class="wrap">
       <header class="section-head">
-        <span class="sec-idx">03 / INTERFACES</span>
+        <span class="sec-idx">04 / PRODUCT TOUR</span>
         <div>
-          <h2 id="proof-sec-title">Unedited captures across every platform</h2>
-          <p>Real screenshots from Android 14 CI emulator runs, Linux/macOS/Windows desktop builds, and iOS Test/Sideload builds.</p>
+          <h2 id="proof-sec-title">A look at the apps</h2>
+          <p>Screenshots from the Android keyboard, iOS app and extension, and desktop workspace.</p>
         </div>
       </header>
 
       <div class="tablist" role="tablist" aria-label="Platform screenshots">
-        <button type="button" class="tab-btn" role="tab" id="tab-plat-android" aria-selected="true" data-plat="android">Android Keyboard</button>
-        <button type="button" class="tab-btn" role="tab" id="tab-plat-desktop" aria-selected="false" data-plat="desktop">Desktop &amp; Meetings</button>
-        <button type="button" class="tab-btn" role="tab" id="tab-plat-ios" aria-selected="false" data-plat="ios">iPhone &amp; Android 14 CI</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-plat-android" aria-selected="true" aria-controls="panel-android" data-plat="android">Android Keyboard</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-plat-desktop" aria-selected="false" aria-controls="panel-desktop" data-plat="desktop">Desktop &amp; Meetings</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-plat-ios" aria-selected="false" aria-controls="panel-ios" data-plat="ios">iPhone &amp; Android 14 CI</button>
       </div>
 
       <div id="panel-android" class="plat-panel" role="tabpanel" aria-labelledby="tab-plat-android" tabindex="0">
@@ -211,7 +255,10 @@
             <figcaption>Punctuated draft committed on device</figcaption>
           </figure>
           <figure class="shot-card">
-            <img src="img/android_swipe.gif" width="360" height="800" alt="Android glide typing across keyboard keys" loading="lazy">
+            <picture>
+              <source srcset="img/android_keyboard_dark.png" media="(prefers-reduced-motion: reduce)">
+              <img src="img/android_swipe.gif" width="360" height="800" alt="Android glide typing across keyboard keys" loading="lazy">
+            </picture>
             <figcaption>Offline glide typing &amp; 6-language predictions</figcaption>
           </figure>
           <figure class="shot-card">
@@ -263,10 +310,40 @@
     </div>
   </section>
 
+  <section id="privacy" class="section band" aria-labelledby="privacy-title">
+    <div class="wrap">
+      <header class="section-head">
+        <span class="sec-idx">05 / PRIVACY</span>
+        <div>
+          <h2 id="privacy-title">Your voice stays with you by default</h2>
+          <p>Offline mode transcribes on your device. Optional online features are called out in settings and in the privacy policy. The Android code includes a test that checks for unexpected network calls.</p>
+        </div>
+      </header>
+      <div class="matrix matrix-4">
+        <article class="matrix-cell">
+          <h3>Zero telemetry</h3>
+          <p>No account, analytics SDKs, or crash uploads. Offline dictation does not send audio or transcripts to an external service.</p>
+        </article>
+        <article class="matrix-cell">
+          <h3>A simple website</h3>
+          <p>No third-party scripts, fonts, or tracking on this site. Read the <a href="privacy.html">Privacy Policy</a>.</p>
+        </article>
+        <article class="matrix-cell">
+          <h3>Pinned model hashes</h3>
+          <p>Every ONNX archive is verified against hardcoded SHA-256 checksums before extraction.</p>
+        </article>
+        <article class="matrix-cell">
+          <h3>Optional AI cleanup</h3>
+          <p>Local Ollama uses your own machine. If you choose a remote provider, the configured feature sends text to that provider.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
   <section id="bench" class="section" aria-labelledby="bench-title">
     <div class="wrap">
       <header class="section-head">
-        <span class="sec-idx">04 / BENCHMARKS</span>
+        <span class="sec-idx">06 / BENCHMARKS</span>
         <div>
           <h2 id="bench-title">Reproducible speech accuracy &amp; speed</h2>
           <p>Measured with the benchmark scripts in the repository using the exact <code>sherpa-onnx 1.13.8</code> ONNX Int8 runtime shipped in Android and desktop releases.</p>
@@ -424,179 +501,32 @@
   <section id="compare" class="section band" aria-labelledby="compare-title">
     <div class="wrap">
       <header class="section-head">
-        <span class="sec-idx">05 / COMPARISON</span>
+        <span class="sec-idx">07 / COMPARISON</span>
         <div>
-          <h2 id="compare-title">Humming vs alternatives</h2>
-          <p>Documented facts and explicit trade-offs. Cloud models still win on unrestricted noisy/rare-slang contexts; Humming wins on offline ownership, installer footprint, and cross-OS reach.</p>
+          <h2 id="compare-title">When Humming is a good fit</h2>
+          <p>Choose the workflow you need. The same project supports several operating systems, but how you dictate and insert text varies.</p>
         </div>
       </header>
 
-      <div class="table-wrap" role="region" aria-labelledby="compare-title" tabindex="0">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">System Keyboard</th>
-              <th scope="col">Default Voice Engine</th>
-              <th scope="col">Source &amp; Account</th>
-              <th scope="col">Desktop Companion</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">Humming Keyboard</th>
-              <td>Offline (Parakeet / Moonshine / Apple local)</td>
-              <td>Apache-2.0 &middot; No account</td>
-              <td>macOS, Windows, Linux</td>
-            </tr>
-            <tr>
-              <th scope="row">Gboard</th>
-              <td>Cloud / Pixel on-device only</td>
-              <td>Proprietary &middot; Google</td>
-              <td>None</td>
-            </tr>
-            <tr>
-              <th scope="row">SwiftKey</th>
-              <td>Cloud / OS dictation</td>
-              <td>Proprietary &middot; Microsoft</td>
-              <td>None</td>
-            </tr>
-            <tr>
-              <th scope="row">HeliBoard</th>
-              <td>Hands off to OS voice IME</td>
-              <td>GPL-3.0 &middot; No account</td>
-              <td>None</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="table-wrap mt-24" role="region" aria-label="Dictation apps comparison" tabindex="0">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Dictation / Meeting Tool</th>
-              <th scope="col">Offline Local STT</th>
-              <th scope="col">Mobile Keyboards</th>
-              <th scope="col">Botless Dual Meetings + MCP</th>
-              <th scope="col">Pricing</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">Humming</th>
-              <td>Yes (CPU + GPU accel)</td>
-              <td>Android + iOS</td>
-              <td>Yes + local <code>127.0.0.1</code> MCP</td>
-              <td>Free &middot; Apache-2.0</td>
-            </tr>
-            <tr>
-              <th scope="row">Wispr Flow</th>
-              <td>No (cloud upload)</td>
-              <td>iOS / Desktop</td>
-              <td>No local MCP</td>
-              <td>Paid subscription</td>
-            </tr>
-            <tr>
-              <th scope="row">Superwhisper</th>
-              <td>Yes</td>
-              <td>iOS (no Android)</td>
-              <td>No</td>
-              <td>Paid / tiered</td>
-            </tr>
-            <tr>
-              <th scope="row">Handy</th>
-              <td>Yes</td>
-              <td>None</td>
-              <td>Desktop dictation only</td>
-              <td>Open source</td>
-            </tr>
-            <tr>
-              <th scope="row">Granola</th>
-              <td>Cloud transcription</td>
-              <td>None</td>
-              <td>Paid cloud meetings</td>
-              <td>Paid subscription</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <p class="muted small mt-16"><strong>Honest limitations:</strong> iOS binary requires free self-signing until App Store review; desktop builds are self-signed by Humming's updater key rather than EV/Apple notarization certificates; heavy 5&nbsp;dB café noise degrades small CPU models vs large server Whisper.</p>
-    </div>
-  </section>
-
-  <section id="download" class="section" aria-labelledby="download-title">
-    <div class="wrap">
-      <header class="section-head">
-        <span class="sec-idx">06 / INSTALL</span>
-        <div>
-          <h2 id="download-title">Download Humming</h2>
-          <p>Every artifact ships on <a href="https://github.com/muhib-karim/humming-keyboard/releases/latest">GitHub Releases</a> alongside <code>SHA256SUMS.txt</code>. <span id="dl-version"></span></p>
-        </div>
-      </header>
-
-      <div class="dl-grid">
-        <div class="dl" data-platform="android">
-          <h3>Android</h3>
-          <p>Android 8.0+ APK with built-in Parakeet &amp; Moonshine model downloads, SHA-256 verification, and 6-hour update checks.</p>
-          <span class="file" data-file>Latest GitHub APK</span>
-          <a class="btn btn-primary" href="https://github.com/muhib-karim/humming-keyboard/releases/latest" data-link>Get .apk</a>
-        </div>
-        <div class="dl" data-platform="windows">
-          <h3>Windows</h3>
-          <p>Windows 10/11 x64 NSIS setup &amp; MSI (~8.9&nbsp;MB). Signed self-updates with WASAPI dual-track meetings.</p>
-          <span class="file" data-file>Latest Windows installer</span>
-          <a class="btn btn-ghost" href="https://github.com/muhib-karim/humming-keyboard/releases/latest" data-link>Get .exe</a>
-        </div>
-        <div class="dl" data-platform="macos">
-          <h3>macOS</h3>
-          <p>Universal Apple Silicon + Intel <code>.dmg</code> for macOS 11+ with optional CoreML acceleration.</p>
-          <span class="file" data-file>Latest macOS .dmg</span>
-          <a class="btn btn-ghost" href="https://github.com/muhib-karim/humming-keyboard/releases/latest" data-link>Get .dmg</a>
-        </div>
-        <div class="dl" data-platform="linux">
-          <h3>Linux</h3>
-          <p>x86_64 AppImage &amp; Debian <code>.deb</code> package with PulseAudio/PipeWire monitor loopback capture.</p>
-          <span class="file" data-file>Latest Linux bundle</span>
-          <a class="btn btn-ghost" href="https://github.com/muhib-karim/humming-keyboard/releases/latest" data-link>Get .AppImage</a>
-        </div>
-        <div class="dl" data-platform="ios">
-          <h3>iPhone &amp; iPad</h3>
-          <p>iOS 16+ unsigned <code>.ipa</code> using Apple on-device dictation. Install with AltStore, Sideloadly, or Xcode.</p>
-          <span class="file">Sideload instructions</span>
-          <a class="btn btn-ghost" href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/IOS_SIDELOAD.md">Sideload guide</a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="privacy" class="section band" aria-labelledby="privacy-title">
-    <div class="wrap">
-      <header class="section-head">
-        <span class="sec-idx">07 / PRIVACY &amp; CODE</span>
-        <div>
-          <h2 id="privacy-title">Checked by code tests, not just a policy page</h2>
-          <p>Every pull request runs <code>NetworkAuditTest</code>, <code>ktlint</code>, <code>detekt</code>, <code>CodeQL</code>, <code>gitleaks</code>, and HTML CSP verification.</p>
-        </div>
-      </header>
-      <div class="matrix matrix-4">
+      <div class="matrix matrix-3">
         <article class="matrix-cell">
-          <h3>Zero telemetry</h3>
-          <p>No accounts, no crash uploads, no analytics SDKs. Audio stays on your phone or workstation.</p>
+          <h3>Dictate from the keyboard</h3>
+          <p>On Android, tap the mic key in Humming’s full keyboard and insert text where you type. Working offline requires a one-time model download.</p>
+          <a class="btn btn-ghost" href="#android">Android setup</a>
         </article>
         <article class="matrix-cell">
-          <h3>Strict CSP web</h3>
-          <p>This site serves zero third-party scripts, fonts, or inline styles. Read the <a href="privacy.html">Privacy Policy</a>.</p>
+          <h3>Dictate in an app</h3>
+          <p>On iPhone and iPad, Humming uses Apple’s on-device recognizer in the app. Use the keyboard extension to insert the text. iOS installation is by sideloading.</p>
+          <a class="btn btn-ghost" href="#ios">iPhone and iPad setup</a>
         </article>
         <article class="matrix-cell">
-          <h3>Pinned model hashes</h3>
-          <p>Every ONNX archive is verified against hardcoded SHA-256 checksums before extraction.</p>
-        </article>
-        <article class="matrix-cell">
-          <h3>Loopback BYOK AI</h3>
-          <p>Optional Ollama runs 100% offline on <code>127.0.0.1</code>; remote BYOK keys stay off by default.</p>
+          <h3>Dictate with a shortcut</h3>
+          <p>Use a shortcut on Windows, macOS, or Linux. On native Wayland, copy results from History when Humming can’t paste directly into another app.</p>
+          <a class="btn btn-ghost" href="#download">Desktop setup options</a>
         </article>
       </div>
+
+      <p class="muted small mt-16">Want to compare other dictation apps and keyboards? See the <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/COMPETITORS.md">project’s comparison notes</a>.</p>
     </div>
   </section>
 
@@ -605,8 +535,8 @@
       <header class="section-head">
         <span class="sec-idx">08 / FUND SIGNING</span>
         <div>
-          <h2 id="support-title">Apache-2.0 forever. Support code-signing certificates.</h2>
-          <p>Contributions directly pay for Apple Developer &amp; Microsoft Authenticode signing keys so future macOS and Windows builds launch with zero OS warnings.</p>
+          <h2 id="support-title">Support independent development</h2>
+          <p>Humming is open source under Apache-2.0. Sponsorship helps fund development and work toward signed desktop installers.</p>
         </div>
       </header>
 
@@ -652,11 +582,11 @@
         </details>
         <details>
           <summary>Does Humming connect to external servers?</summary>
-          <p>No for voice dictation, local Ollama cleanup, Meeting Notepad, or the built-in <code>127.0.0.1</code> MCP server. Internet connections happen only when you click to download a model archive, check for releases, or opt into remote BYOK APIs / GIF search.</p>
+          <p>Offline dictation and local Ollama cleanup run on your device. Model downloads and update checks use the internet. Optional features such as Android’s Online voice mode, remote AI cleanup, and GIF search use external services. See the <a href="privacy.html">privacy policy</a> for details.</p>
         </details>
         <details>
           <summary>Why do Windows and macOS show a warning on first run?</summary>
-          <p>Current releases are not yet signed with paid EV Authenticode or Apple Developer certificates. Self-updates remain cryptographically signed by Humming's updater public key.</p>
+          <p>Current installers are not signed with Windows or Apple developer certificates. Humming signs self-update bundles separately. Check the <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/README.md#install">installation guide</a> for your platform.</p>
         </details>
       </div>
     </div>
@@ -673,6 +603,8 @@
       <p class="foot-title">Product</p>
       <ul>
         <li><a href="#download">Download</a></li>
+        <li><a href="#proof">Screenshots</a></li>
+        <li><a href="#bench">Benchmarks</a></li>
         <li><a href="https://github.com/muhib-karim/humming-keyboard/blob/main/CHANGELOG.md">Changelog</a></li>
         <li><a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/USER_GUIDE.md">User guide</a></li>
         <li><a href="https://github.com/muhib-karim/humming-keyboard/blob/main/AUDIT.md">Audit report</a></li>

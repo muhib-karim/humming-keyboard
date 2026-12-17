@@ -3,6 +3,7 @@
 (function () {
   "use strict";
   var REPO = "https://github.com/muhib-karim/humming-keyboard/releases/download/";
+  var MIRROR = "https://muhib-karim.github.io/humming-keyboard/updates/";
 
   function json(url) {
     return fetch(url, { cache: "no-store" }).then(function (r) {
@@ -11,31 +12,60 @@
     });
   }
 
-  function base(url) { return String(url || "").split("/").pop(); }
+  // The two feeds are mirrored independently. A missing or malformed feed must
+  // never overwrite the static GitHub Releases link for another platform.
+  function validVersion(value) {
+    return typeof value === "string" && /^\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$/.test(value);
+  }
 
-  function setReleaseLink(platform, file, tag) {
+  function assetName(url, version) {
+    if (typeof url !== "string") return "";
+    var direct = REPO + "v" + version + "/";
+    if (url.indexOf(direct) === 0) return url.slice(direct.length);
+    if (url.indexOf(MIRROR) === 0) return url.slice(MIRROR.length);
+    return "";
+  }
+
+  function setReleaseLink(platform, file, tag, extension) {
     var card = document.querySelector('.dl[data-platform="' + platform + '"]');
-    if (!card || !file) return;
+    var expected = (platform === "android" ? "Humming-" : "Humming_") + tag + extension;
+    if (!card || !validVersion(tag) || file !== expected) return false;
     var link = card.querySelector("[data-link]");
     var label = card.querySelector("[data-file]");
     if (link) link.href = REPO + "v" + tag + "/" + encodeURIComponent(file);
-    if (label) {
-      label.textContent = file;
-      label.title = file;
-    }
+    if (label) label.textContent = file;
+    return true;
   }
 
-  Promise.all([json("updates/latest.json"), json("updates/android.json")]).then(function (res) {
-    var desk = res[0], android = res[1], p = desk.platforms || {}, v = desk.version;
-    if (!v) return;
-    setReleaseLink("android", android.apk, android.versionName || v);
-    if (p["windows-x86_64-nsis"]) setReleaseLink("windows", base(p["windows-x86_64-nsis"].url), v);
-    if (p["linux-x86_64-appimage"]) setReleaseLink("linux", base(p["linux-x86_64-appimage"].url), v);
-    var app = p["darwin-aarch64-app"] && base(p["darwin-aarch64-app"].url);
-    if (app) setReleaseLink("macos", app.replace(/\.app\.tar\.gz$/, ".dmg"), v);
+  var releaseVersions = {};
+  function showVersion(platform, version) {
+    releaseVersions[platform] = version;
     var ver = document.getElementById("dl-version");
-    if (ver) ver.textContent = "Current release: v" + v + ".";
-  }).catch(function () { /* keep static links to GitHub latest release */ });
+    if (!ver) return;
+    var android = releaseVersions.Android;
+    var desktop = releaseVersions.Desktop;
+    ver.textContent = android && android === desktop
+      ? "Current release: v" + android + "."
+      : [android && "Android: v" + android, desktop && "Desktop: v" + desktop].filter(Boolean).join(" · ") + ".";
+  }
+
+  json("updates/latest.json").then(function (desk) {
+    if (!desk || !validVersion(desk.version) || !desk.platforms) return;
+    var v = desk.version, p = desk.platforms;
+    var namedAsset = function (key) { return assetName(p[key] && p[key].url, v); };
+    var windows = setReleaseLink("windows", namedAsset("windows-x86_64-nsis"), v, "_x64-setup.exe");
+    var linux = setReleaseLink("linux", namedAsset("linux-x86_64-appimage"), v, "_amd64.AppImage");
+    var app = namedAsset("darwin-aarch64-app");
+    var mac = app.endsWith(".app.tar.gz")
+      && setReleaseLink("macos", app.replace(/\.app\.tar\.gz$/, ".dmg"), v, "_universal.dmg");
+    if (windows || linux || mac) showVersion("Desktop", v);
+  }).catch(function () { /* keep the static desktop links */ });
+
+  json("updates/android.json").then(function (android) {
+    if (android && setReleaseLink("android", android.apk, android.versionName, ".apk")) {
+      showVersion("Android", android.versionName);
+    }
+  }).catch(function () { /* keep the static Android link */ });
 
   function setupArrowKeyNav(tabButtons, activate) {
     tabButtons.forEach(function (btn, idx) {
@@ -61,7 +91,7 @@
       outLabel: "Typed into your app",
       badge: "100% offline · Clean mode",
       outText: "Let's meet at 4pm and bring the printed slides.",
-      meta: "Removes fillers and stutters, applies self-corrections, and punctuates on-device across Android, iOS, and desktop."
+      meta: "Clean mode can remove fillers, apply a spoken correction, and add punctuation on device."
     },
     vocab: {
       inLabel: "Raw speech + compound dev dictation",
@@ -77,15 +107,15 @@
       outLabel: "Formatted Markdown list",
       badge: "100% offline · Smart lists",
       outText: "Groceries:\n- Eggs\n- Oat milk\n- Sourdough",
-      meta: "Recognizes both \"bullet point\" commands and natural \"first, ... second, ... third, ...\" sequences identically across platforms."
+      meta: "Say “bullet point” to make a list, or use a sequence like “first, second, third” in supported modes."
     },
     edit: {
       inLabel: "Existing text + voice command",
       inText: "In field: \"See you Tuesday at noon\"\nYou say: \"change Tuesday to Thursday\"",
       outLabel: "Edited in place",
-      badge: "100% offline · 36 shared vectors",
+      badge: "Offline · Edit by voice",
       outText: "See you Thursday at noon",
-      meta: "Whole-utterance guard prevents ordinary dictation like \"change the oil to synthetic\" from triggering edits."
+      meta: "Speak the edit as its own phrase when you want to change text you have already entered."
     },
     command: {
       inLabel: "Selected text + Ctrl/Cmd+Shift+E",
@@ -93,15 +123,15 @@
       outLabel: "Rewritten right over selection",
       badge: "Local Ollama or BYOK · Command Mode",
       outText: "Could we reschedule our call to next week? Please let me know what times work best for you.",
-      meta: "Supports offline local Ollama or optional BYOK API keys — audio never leaves your device."
+      meta: "Desktop Command Mode can use local Ollama. If you choose a remote provider, selected text is sent to that provider, not your audio."
     },
     meetings: {
       inLabel: "Dual-track mic + system audio + notes",
       inText: "Notes: \"- confirm WASAPI loopback\"\n[00:14 · You]: \"Does WASAPI capture remote speakers without a bot?\"\n[00:26 · Remote]: \"Yes, send the release notes by Friday.\"",
       outLabel: "Synthesized Markdown + speaker citations",
-      badge: "100% offline · Dual-track · No call bot",
+      badge: "Dual-track example · No call bot",
       outText: "## Action Items\n- [00:26 · Remote] Send the release notes by Friday.\n- [00:14 · You] Confirm WASAPI loopback capture & tag release.",
-      meta: "Records mic [You] alongside system audio [Remote] on Windows WASAPI or Unix/Mac loopback monitors."
+      meta: "On desktop, capture your mic and supported system-audio sources separately. macOS requires a loopback device for system audio."
     },
     mcp: {
       inLabel: "Claude Desktop / Cursor -> POST /mcp",
@@ -115,7 +145,7 @@
       inLabel: "Soft voice (-50 dB quiet room)",
       inText: "[80 Hz HPF -> Whisper Mode +4.5x auto-gain + -54 dB VAD + rolling live overlay draft]",
       outLabel: "Crisp punctuation without shouting",
-      badge: "100% offline · Whisper Mode + Sinc DSP",
+      badge: "Offline · Desktop Whisper Mode",
       outText: "Push the release branch after lunch and close the open issues.",
       meta: "80 Hz high-pass filtering and anti-aliased sinc resampling keep quiet articulation clear."
     },
@@ -135,6 +165,7 @@
       var key = btn.getAttribute("data-demo");
       var d = DEMOS[key];
       if (!d) return;
+      document.getElementById("demo-panel").setAttribute("aria-labelledby", btn.id);
       demoTabs.forEach(function (t) {
         var on = t === btn;
         t.setAttribute("aria-selected", on ? "true" : "false");
