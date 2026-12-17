@@ -17,6 +17,7 @@ type Settings = {
   quick_start?: boolean; auto_update: boolean;
   llm_provider: string; llm_endpoint: string; llm_model: string; llm_api_key: string; llm_polish_dictation: boolean;
   local_api_enabled: boolean; local_api_port: number; local_api_token: string;
+  dev_vocab_pack: boolean; vocab_fuzzy_threshold: number; noise_suppression: boolean; model_unload_mins: number; audio_feedback: boolean;
   schema: number; // settings file format; kept as received so one-time migrations do not run again
 };
 type UpdateStatus = { state: string; current: string; latest: string | null; notes: string | null; message: string; done: number; total: number; last_checked: number; can_install: boolean };
@@ -422,6 +423,12 @@ function fillSettings() {
     else el.value = String(v);
   }
   $("#hk-hint").textContent = prettyHotkey(settings.hotkey);
+  const kbdHk = document.querySelector("#kbd-hotkey");
+  if (kbdHk) kbdHk.textContent = prettyHotkey(settings.hotkey) || "off";
+  const kbdCmd = document.querySelector("#kbd-cmd-hotkey");
+  if (kbdCmd) kbdCmd.textContent = settings.command_hotkey ? prettyHotkey(settings.command_hotkey) : "off";
+  const kbdRepaste = document.querySelector("#kbd-repaste-hotkey");
+  if (kbdRepaste) kbdRepaste.textContent = settings.repaste_hotkey ? prettyHotkey(settings.repaste_hotkey) : "off";
   const cmdHint = document.querySelector("#cmd-hk-hint");
   if (cmdHint) cmdHint.textContent = settings.command_hotkey ? prettyHotkey(settings.command_hotkey) : "off";
   const tokView = document.querySelector<HTMLInputElement>("#api-token-view");

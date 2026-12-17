@@ -2,104 +2,133 @@ html, body {
   margin: 0;
   background: transparent;
   overflow: hidden;
-  font: 600 13px/1 -apple-system, "Segoe UI", system-ui, sans-serif;
+  font: 600 12.5px/1 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
 }
+
 .bar {
   box-sizing: border-box;
-  min-height: 46px;
-  margin: 6px 10px;
-  border-radius: 22px;
-  background: rgba(15, 15, 19, 0.92);
-  backdrop-filter: saturate(1.5) blur(16px);
-  -webkit-backdrop-filter: saturate(1.5) blur(16px);
-  border: 1px solid rgba(229, 72, 107, 0.44);
-  color: #f4f4f7;
+  min-height: 40px;
+  margin: 8px 10px;
+  border-radius: 999px;
+  background: #111116;
+  border: 1px solid #2a2a34;
+  color: #f2f2f6;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 5px;
-  padding: 9px 16px;
-  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.48), 0 0 18px rgba(229, 72, 107, 0.24);
-  transition: border-color 180ms ease, box-shadow 180ms ease;
+  gap: 6px;
+  padding: 8px 14px;
+  box-shadow: none;
+  transition: border-color 140ms ease;
 }
+
+body.has-preview .bar {
+  border-radius: 16px;
+}
+
 .bar-row {
   display: flex;
   align-items: center;
   gap: 10px;
   width: 100%;
-  min-height: 22px;
+  min-height: 20px;
 }
+
 .rec-dot {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: #ff4d6a;
   flex: none;
-  box-shadow: 0 0 8px rgba(255, 77, 106, 0.8);
-  animation: pulse 1.3s ease-in-out infinite;
+  animation: recBlink 1.4s ease-in-out infinite;
 }
+
+.mode-chip {
+  font: 700 10.5px/1 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  letter-spacing: 0.08em;
+  color: #f2f2f6;
+  background: #1d1d24;
+  border: 1px solid #353542;
+  padding: 3px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
 .bars {
   display: flex;
   align-items: center;
-  gap: 3px;
-  height: 22px;
+  gap: 3.5px;
+  height: 18px;
 }
+
 .bars i {
   display: block;
   width: 3px;
-  height: 22px;
+  height: 18px;
   border-radius: 999px;
-  background: linear-gradient(180deg, #eb4c7b, #ca349c);
+  background: #f0607f;
   transform-origin: center;
-  transform: scaleY(0.18);
+  transform: scaleY(0.32);
   will-change: transform;
 }
-#label {
-  white-space: nowrap;
-  letter-spacing: -0.01em;
-}
+
 .timer {
   margin-left: auto;
-  font: 600 11px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  color: #a3a3b0;
+  font: 600 11px/1 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  color: #9a9aa6;
   font-variant-numeric: tabular-nums;
 }
+
 .preview {
-  font: 500 11.5px/1.25 -apple-system, "Segoe UI", system-ui, sans-serif;
-  color: rgba(244, 244, 247, 0.84);
+  font: 500 11.5px/1.25 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #d6d6df;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid #25252e;
   padding-top: 4px;
 }
+
 body.command .bar {
-  border-color: rgba(255, 199, 107, 0.55);
-  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.48), 0 0 18px rgba(255, 199, 107, 0.22);
+  border-color: #d99b38;
 }
+
+body.command .mode-chip {
+  color: #ffc76b;
+  border-color: #5c4620;
+}
+
 body.command .rec-dot {
   background: #ffc76b;
-  box-shadow: 0 0 8px rgba(255, 199, 107, 0.85);
 }
+
 body.command .bars i {
-  background: linear-gradient(180deg, #ffc76b, #eb4c7b);
+  background: #ffc76b;
 }
+
 body.busy .bar {
-  border-color: rgba(138, 180, 255, 0.48);
-  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.48), 0 0 18px rgba(138, 180, 255, 0.22);
+  border-color: #353542;
 }
+
+body.busy .mode-chip {
+  color: #9a9aa6;
+}
+
 body.busy .rec-dot {
-  background: #8ab4ff;
-  box-shadow: 0 0 8px rgba(138, 180, 255, 0.8);
+  background: #9a9aa6;
 }
+
 body.busy .bars i {
-  background: linear-gradient(180deg, #8ab4ff, #ca349c);
+  background: #f0607f;
+  opacity: 0.65;
 }
-@keyframes pulse {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.35); opacity: 0.55; }
+
+@keyframes recBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
 }
+
 @media (prefers-reduced-motion: reduce) {
   .rec-dot { animation: none; }
 }

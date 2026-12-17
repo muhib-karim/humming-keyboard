@@ -1,10 +1,10 @@
 import { listen } from "@tauri-apps/api/event";
 
 const bars = document.getElementById("bars")!;
-const label = document.getElementById("label")!;
+const modeChip = document.getElementById("mode-chip")!;
 const timer = document.getElementById("timer")!;
 const preview = document.getElementById("preview")!;
-const N = 11;
+const N = 5;
 const MID = (N - 1) / 2;
 for (let i = 0; i < N; i++) bars.appendChild(document.createElement("i"));
 const els = Array.from(bars.children) as HTMLElement[];
@@ -20,26 +20,31 @@ listen<string>("partial-transcript", (e) => {
   if (!clean) {
     preview.hidden = true;
     preview.textContent = "";
+    document.body.classList.remove("has-preview");
     return;
   }
   preview.textContent = clean.length > 56 ? "…" + clean.slice(-55).trimStart() : clean;
   preview.hidden = false;
+  document.body.classList.add("has-preview");
 });
 listen<{ state: string; message?: string }>("status", (e) => {
   const st = e.payload.state;
   const msg = e.payload.message || "";
-  const isCmd = msg.toLowerCase().includes("command") || msg.toLowerCase().includes("rewriting");
+  const lower = msg.toLowerCase();
+  const isCmd = lower.includes("command") || lower.includes("rewriting");
+  const isWhisper = lower.includes("whisper");
   document.body.classList.toggle("busy", st === "transcribing");
   document.body.classList.toggle("command", isCmd);
   if (st === "recording") {
     startedAt = Date.now();
-    label.textContent = isCmd ? "Command Mode" : "Listening";
+    modeChip.textContent = isCmd ? "COMMAND" : isWhisper ? "WHISPER" : "DICTATE";
   } else if (st === "transcribing") {
-    label.textContent = isCmd ? "Rewriting" : "Transcribing";
+    modeChip.textContent = isCmd ? "REWRITE" : "WORKING";
   } else {
-    label.textContent = "Listening";
+    modeChip.textContent = "DICTATE";
     preview.hidden = true;
     preview.textContent = "";
+    document.body.classList.remove("has-preview");
   }
 });
 
@@ -51,11 +56,11 @@ function frame() {
   const sec = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
   timer.textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
   els.forEach((el, i) => {
-    const dist = 1 - Math.abs(i - MID) / (MID + 1.2);
-    const wave = 0.32 + 0.68 * Math.abs(Math.sin(t + i * 0.62));
+    const dist = 1 - Math.abs(i - MID) / (MID + 1.0);
+    const wave = 0.38 + 0.62 * Math.abs(Math.sin(t + i * 0.85));
     const h = busy
-      ? 0.22 + 0.42 * dist * Math.abs(Math.sin(t * 0.75 + i * 0.55))
-      : 0.14 + smooth * wave * (0.45 + 0.55 * dist);
+      ? 0.30 + 0.42 * dist * Math.abs(Math.sin(t * 0.75 + i * 0.65))
+      : Math.max(0.28, 0.28 + smooth * wave * (0.45 + 0.55 * dist));
     el.style.transform = `scaleY(${Math.min(1, h).toFixed(3)})`;
   });
   level *= 0.90;

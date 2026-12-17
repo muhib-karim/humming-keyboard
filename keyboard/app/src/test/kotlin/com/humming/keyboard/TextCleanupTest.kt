@@ -217,4 +217,12 @@ class TextCleanupTest {
         assertEquals("I think so.", clean("er, I think so"))
         assertEquals("I think so.", clean("Er, I think so."))
     }
+
+    @Test
+    fun devCompoundPhrasesNormalizeCleanly() {
+        assertEquals(
+            "Push GitHub changes with TypeScript and PostgreSQL.",
+            clean("push git hub changes with type script and post gres"),
+        )
+    }
 }

@@ -1,10 +1,13 @@
 # Changelog
 
-## [Unreleased]
+## [2.1.0] - 2026-12-17
 
-- **Rust Acceleration Crate (`rust/humming-core`, `desktop/src/humming-core-bridge.ts`)**: Added fat-LTO Rust crate with C-ABI header (`include/humming_core.h`) and `wasm-pack` web/nodejs targets accelerating Avro Bangla phonetic transliteration (7.05x speedup), Trie/BK-tree Damerau-Levenshtein autocorrect over 8k words (339.89x speedup), zero-regex Command-Mode intent parsing, and Energy+ZCR VAD framing (2.22x speedup) with 100%-parity JS/TS fallback (`HUMMING_FORCE_JS=1`).
-- **Local HTTP/MCP API Security (`desktop/src-tauri/src/local_api.rs`)**: Hardened Bearer token generation with OS CSPRNG (`/dev/urandom` + OS-seeded `RandomState`), capped concurrent loopback worker threads at 32 (returning 503 on saturation), and added 10 s socket write timeouts.
-- **Hot-Path Allocation & Math Cleanup (`core/src/vad.rs`, `BanglaPhonetic.kt`, `VoiceCommands.kt`)**: Precomputed linear-power VAD threshold eliminating per-frame `sqrt()`/`log10()`, avoided unnecessary String allocations in `BanglaPhonetic.normalize()` and word-start checks, and eliminated duplicate sentence regex passes in `VoiceCommands.apply()`.
+Commercial-grade signal processing, developer vocabulary accuracy, anti-slop `DESIGN.md` UI overhaul across desktop/overlay/website, and 8-model CPU + NVIDIA Tesla T4 GPU multi-condition benchmarks. Versions: Android 2.1.0 (versionCode 2100), desktop and core 2.1.0, iOS 2.1.0 (build 2100).
+
+- **Developer Vocabulary & Compound Fusion (`core/src/vocab.rs`, `DevVocab.kt`)**: Added Soundex + bounded Levenshtein matching, curated developer vocabulary pack, and spoken compound phrase fusion (`git hub` -> `GitHub`, `cube cuddle` -> `kubectl`, `OAuth 2` -> `OAuth2`, `JSON RPC` -> `JSON-RPC`) guarded against English stop-words and singular/plural inflections. Verified `0.00%` regression on `clean`/`test_other` and `-1.00%` to `-1.49%` WER reduction on `tech_dev_vocab`.
+- **Anti-Aliased Sinc DSP, 80 Hz HPF & Idle RAM Unload (`core/src/dsp.rs`, `desktop/src-tauri/src/{audio,stt,settings,lib}.rs`)**: Replaced linear resampling with Hann-windowed sinc interpolation, added an always-on 80 Hz high-pass filter (improving `noisy_5db` WER across Fast/Best/Multi) with opt-in noise suppression, added idle ONNX model RAM unload with auto-wake, and added `cpal` start/stop chimes.
+- **`DESIGN.md` Anti-Slop Desktop, Overlay & Web Overhaul (`desktop/`, `play/site/`)**: Restyled the desktop app with a pinned 196px navigation rail, Rose Pink controls, hairline Settings rows with `kbd` caps, full-width Meetings layout with neutral `Remote` badges, matte Ink floating 5-bar overlay pill, and responsive mobile-safe homepage (`check_site.py` 0 problems).
+- **8-Model CPU + NVIDIA Tesla T4 GPU Audit & Hardening (`docs/bench/`, `rust/humming-core`)**: Published CPU + Tesla T4 GPU 7-condition benchmark (`v2-colab-multicondition-wer.json`), DSP/Vocab A/B gate (`v2.1-ab-gate.json`), PulseAudio E2E (`v2-colab-headless-e2e.json`), fat-LTO `humming-core` C-ABI/WASM acceleration, CSPRNG local API token hardening, and linear-power VAD optimization.
 
 ## [2.0.0] - 2026-11-27
 

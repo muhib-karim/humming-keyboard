@@ -86,6 +86,89 @@ pub fn apply_whisper_gain(samples: &[f32]) -> Vec<f32> {
     samples.iter().map(|&s| (s * gain).clamp(-0.95, 0.95)).collect()
 }
 
+/// Synthesizes a soft non-intrusive Hann-enveloped tone cue at `sample_rate` Hz.
+fn synthesize_cue_pcm(is_start: bool, sample_rate: u32) -> Vec<f32> {
+    let dur_ms = if is_start { 64usize } else { 56usize };
+    let n = (sample_rate as usize * dur_ms) / 1000;
+    if n == 0 {
+        return Vec::new();
+    }
+    let f0 = if is_start { 660.0f32 } else { 587.33f32 };
+    let f1 = if is_start { 880.0f32 } else { 440.0f32 };
+    let mid = n / 2;
+    let mut phase = 0.0f32;
+    (0..n)
+        .map(|i| {
+            let freq = if i < mid { f0 } else { f1 };
+            phase += 2.0 * std::f32::consts::PI * freq / (sample_rate as f32);
+            let env = 0.5 * (1.0 - (2.0 * std::f32::consts::PI * (i as f32) / (n as f32)).cos());
+            phase.sin() * env * 0.055
+        })
+        .collect()
+}
+
+/// Plays a quiet feedback chime on the default output device without blocking or failing headless sessions.
+pub fn play_cue(is_start: bool) {
+    std::thread::Builder::new()
+        .name("humming-cue".into())
+        .spawn(move || {
+            let host = cpal::default_host();
+            let Some(dev) = host.default_output_device() else { return };
+            let Ok(cfg) = dev.default_output_config() else { return };
+            let rate = cfg.sample_rate().0.max(8_000);
+            let channels = cfg.channels().max(1) as usize;
+            let pcm = synthesize_cue_pcm(is_start, rate);
+            if pcm.is_empty() {
+                return;
+            }
+            let pos = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+            let pos_cb = pos.clone();
+            let stream_cfg = cpal::StreamConfig {
+                channels: cfg.channels(),
+                sample_rate: cfg.sample_rate(),
+                buffer_size: cpal::BufferSize::Default,
+            };
+            let stream = match cfg.sample_format() {
+                cpal::SampleFormat::I16 => dev.build_output_stream(
+                    &stream_cfg,
+                    move |data: &mut [i16], _| {
+                        let cur = pos_cb.fetch_add(data.len() / channels, std::sync::atomic::Ordering::SeqCst);
+                        for (idx, frame) in data.chunks_mut(channels).enumerate() {
+                            let s = pcm.get(cur + idx).copied().unwrap_or(0.0);
+                            let v = (s.clamp(-1.0, 1.0) * (i16::MAX as f32)) as i16;
+                            for ch in frame.iter_mut() {
+                                *ch = v;
+                            }
+                        }
+                    },
+                    |_| {},
+                    None,
+                ),
+                cpal::SampleFormat::F32 => dev.build_output_stream(
+                    &stream_cfg,
+                    move |data: &mut [f32], _| {
+                        let cur = pos_cb.fetch_add(data.len() / channels, std::sync::atomic::Ordering::SeqCst);
+                        for (idx, frame) in data.chunks_mut(channels).enumerate() {
+                            let s = pcm.get(cur + idx).copied().unwrap_or(0.0);
+                            for ch in frame.iter_mut() {
+                                *ch = s;
+                            }
+                        }
+                    },
+                    |_| {},
+                    None,
+                ),
+                _ => return,
+            };
+            if let Ok(s) = stream {
+                if s.play().is_ok() {
+                    std::thread::sleep(Duration::from_millis(85));
+                }
+            }
+        })
+        .ok();
+}
+
 /// Most 16 kHz samples kept for one dictation. 0 = no limit (the default): record until the user stops.
 fn sample_cap(max_seconds: u32) -> usize {
     if max_seconds == 0 { usize::MAX } else { crate::stt::SAMPLE_RATE as usize * max_seconds as usize }
@@ -330,7 +413,16 @@ impl Recorder {
 
 #[cfg(test)]
 mod tests {
-    use super::{apply_whisper_gain, sample_cap, Down16};
+    use super::{apply_whisper_gain, sample_cap, synthesize_cue_pcm, Down16};
+
+    #[test]
+    fn cue_synthesis_handles_start_and_stop() {
+        let start = synthesize_cue_pcm(true, 16_000);
+        let stop = synthesize_cue_pcm(false, 16_000);
+        assert!(start.len() > 500 && stop.len() > 500);
+        assert!(start.iter().all(|s| s.is_finite() && s.abs() <= 0.1));
+        assert!(stop.iter().all(|s| s.is_finite() && s.abs() <= 0.1));
+    }
 
     #[test]
     fn no_cap_by_default_and_seconds_to_samples_otherwise() {

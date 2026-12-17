@@ -1,0 +1,440 @@
+{
+  "hotword_probe": {
+    "sherpa_onnx_version": "2.0.4",
+    "from_transducer_sig": "(encoder: str, decoder: str, joiner: str, tokens: str, num_threads: int = 1, sample_rate: int = 16000, feature_dim: int = 80, dither: float = 0.0, decoding_method: str = 'greedy_search', max_active_paths: int = 4, hotwords_file: str = '', hotwords_score: float = 1.5, blank_penalty: float = 0.0, modeling_unit: str = 'cjkchar', bpe_vocab: str = '', debug: bool = False, provider: str = 'cpu', model_type: str = 'transducer', rule_fsts: str = '', rule_fars: str = '', lm: str = '', lm_scale: float = 0.1, hr_dict_dir: str = '', hr_rule_fsts: str = '', hr_lexicon: str = '', lodr_fst: str = '', lodr_scale: float = 0.0)",
+    "from_nemo_ctc_sig": "(model: str, tokens: str, num_threads: int = 1, sample_rate: int = 16000, feature_dim: int = 80, decoding_method: str = 'greedy_search', debug: bool = False, provider: str = 'cpu', rule_fsts: str = '', rule_fars: str = '', hr_dict_dir: str = '', hr_rule_fsts: str = '', hr_lexicon: str = '')",
+    "supports_hotwords_param": true,
+    "doc_excerpt": "Please refer to\n`<https://k2-fsa.github.io/sherpa/onnx/pretrained_models/offline-transducer/index.html>`_\nto download pre-trained models for different languages, e.g., Chinese,\nEnglish, etc.\n\nArgs:\n  tokens:\n    Path to ``tokens.txt``. Each line in ``tokens.txt`` contains two\n    columns::\n\n        symbol integer_id\n\n  encoder:\n    Path to ``encoder.onnx``.\n  decoder:\n    Path to ``decoder.onnx``.\n  joiner:\n    Path to ``joiner.onnx``.\n  num_threads:\n    Number of threads for neural network computation.\n  sample_rate:\n    Sample rate of the training data used to train the model.\n  feature_dim:\n    Dimension of the feature used to train the model.\n  dither:\n    Dithering constant (0.0 means no dither).\n    By default the audio samples are in range [-1,+1],\n    so dithering constant 0.00003 "
+  },
+  "models": {
+    "humming_fast": {
+      "dsp_ab": {
+        "clean": {
+          "raw_wer": 0.93,
+          "hpf80_wer": 0.93,
+          "hpf80_plus_ns_wer": 0.93
+        },
+        "test_other": {
+          "raw_wer": 2.38,
+          "hpf80_wer": 2.59,
+          "hpf80_plus_ns_wer": 2.59
+        },
+        "noisy_10db": {
+          "raw_wer": 5.62,
+          "hpf80_wer": 5.18,
+          "hpf80_plus_ns_wer": 5.62
+        },
+        "noisy_5db": {
+          "raw_wer": 22.68,
+          "hpf80_wer": 21.81,
+          "hpf80_plus_ns_wer": 21.6
+        }
+      },
+      "vocab_ab": {
+        "clean": {
+          "asr_raw_wer": 0.93,
+          "after_vocab_wer": 0.93,
+          "delta_wer": 0.0
+        },
+        "test_other": {
+          "asr_raw_wer": 2.38,
+          "after_vocab_wer": 2.38,
+          "delta_wer": 0.0
+        },
+        "tech_dev_vocab": {
+          "asr_raw_wer": 14.93,
+          "after_vocab_wer": 13.43,
+          "delta_wer": -1.49
+        },
+        "tech_dev_vocab_examples": [
+          {
+            "ref": "Deploy the Kubernetes cluster with Helm and verify the ingress controller.",
+            "asr": "Depoy the Kubernetes cluster with helelm and verify the ingress controller",
+            "after_vocab": "Depoy the Kubernetes cluster with helelm and verify the ingress controller"
+          },
+          {
+            "ref": "Run cargo test with no default features in the Rust workspace.",
+            "asr": "Run cargo test with no default features in the Rust workspace",
+            "after_vocab": "Run cargo test with no default features in the Rust workspace"
+          },
+          {
+            "ref": "Migrate the PostgreSQL schema and add an index on user email.",
+            "asr": "Migrate the post resQL schema and add an index on user email.",
+            "after_vocab": "Migrate the post resQL schema and add an index on user email."
+          },
+          {
+            "ref": "Compile the WebAssembly module with fat link time optimization.",
+            "asr": "Compile the web assembly module with Fat link time optimization",
+            "after_vocab": "Compile the WebAssembly module with Fat link time optimization"
+          },
+          {
+            "ref": "Configure TypeScript strict mode and bundle the frontend with Vite.",
+            "asr": "Configure TypeScript strict mode and bundle the front end with Vet",
+            "after_vocab": "Configure TypeScript strict mode and bundle the front end with Vet"
+          },
+          {
+            "ref": "Start the local JSON RPC server for MCP tool discovery.",
+            "asr": "Start the local JSON RPC server for MCP Tool Discovery.",
+            "after_vocab": "Start the local JSON-RPC server for MCP Tool Discovery."
+          },
+          {
+            "ref": "Authenticate the request using an OAuth2 bearer token header.",
+            "asr": "Authenticate the request using an OF two bearer token header",
+            "after_vocab": "Authenticate the request using an OF two bearer token header"
+          },
+          {
+            "ref": "Update the GraphQL resolver to paginate meetings and transcripts.",
+            "asr": "Update the GraphQL resolver to paginate meetings in transcripts",
+            "after_vocab": "Update the GraphQL resolver to paginate meetings in transcripts"
+          },
+          {
+            "ref": "Trigger the GitHub Actions workflow on pull requests to main.",
+            "asr": "Trigger the GitHub Actions workflow on pull Requests toom main",
+            "after_vocab": "Trigger the GitHub Actions workflow on pull Requests toom main"
+          },
+          {
+            "ref": "Profile PyTorch inference latency on CUDA with float16 precision.",
+            "asr": "Profile pyTorch inference latency on CUDA with flloat sixteen precision.",
+            "after_vocab": "Profile PyTorch inference latency on CUDA with flloat sixteen precision."
+          },
+          {
+            "ref": "Stream mono sixteen kilohertz PCM audio over WebRTC data channels.",
+            "asr": "Stream Mono sixteen kilohertz PCM audio over web RTC data channels",
+            "after_vocab": "Stream Mono sixteen kilohertz PCM audio over web RTC data channels"
+          },
+          {
+            "ref": "Define the gRPC protobuf service for low latency transcription.",
+            "asr": "Define the GRPC Protobuff serervice for low latency transcription",
+            "after_vocab": "Define the gRPC Protobuf serervice for low latency transcription"
+          },
+          {
+            "ref": "Launch the containers using Docker Compose and inspect the health check.",
+            "asr": "Launch the containers using Docker compompose and inspect the health check",
+            "after_vocab": "Launch the containers using Docker compompose and inspect the health check"
+          },
+          {
+            "ref": "Style the responsive settings drawer using Tailwind CSS utilities.",
+            "asr": "Sttyyle the responsive settings drawer using Tailwind CSS utilities",
+            "after_vocab": "Sttyyle the responsive settings drawer using Tailwind CSS utilities"
+          },
+          {
+            "ref": "Fix the Rust borrow checker lifetime error in the audio callback.",
+            "asr": "Fix the Rust Borrow Checker lifetime error in the audio callback",
+            "after_vocab": "Fix the Rust Borrow Checker lifetime error in the audio callback"
+          },
+          {
+            "ref": "Verify the SHA two fifty six checksum before unpacking the tar archive.",
+            "asr": "Verify the SHA two hundred fifty six chehecksam before unpacking the Tar archive",
+            "after_vocab": "Verify the SHA two hundred fifty six chehecksam before unpacking the Tar archive"
+          },
+          {
+            "ref": "Enable Whisper Mode with a minus fifty four decibel voice threshold.",
+            "asr": "Enable Whisper mode with a minus fifty four Decibele voice threshold",
+            "after_vocab": "Enable Whisper mode with a minus fifty four Decibele voice threshold"
+          },
+          {
+            "ref": "Load the Parakeet transducer model through sherpa onnx runtime.",
+            "asr": "Load the Parakeet transducer model through Sherput As runtime",
+            "after_vocab": "Load the Parakeet transducer model through Sherput As runtime"
+          },
+          {
+            "ref": "Check the Android emulator cold start time and process memory.",
+            "asr": "Check the Android emulator coold St timeime and process memory",
+            "after_vocab": "Check the Android emulator coold St timeime and process memory"
+          },
+          {
+            "ref": "Use SQLite write ahead logging for local dictation history storage.",
+            "asr": "Use SQLite rightite ahead logging for local dictation history storage",
+            "after_vocab": "Use SQLite rightite ahead logging for local dictation history storage"
+          }
+        ]
+      }
+    },
+    "humming_best": {
+      "dsp_ab": {
+        "clean": {
+          "raw_wer": 0.31,
+          "hpf80_wer": 0.31,
+          "hpf80_plus_ns_wer": 0.31
+        },
+        "test_other": {
+          "raw_wer": 1.51,
+          "hpf80_wer": 1.3,
+          "hpf80_plus_ns_wer": 1.3
+        },
+        "noisy_10db": {
+          "raw_wer": 2.16,
+          "hpf80_wer": 2.59,
+          "hpf80_plus_ns_wer": 2.59
+        },
+        "noisy_5db": {
+          "raw_wer": 11.23,
+          "hpf80_wer": 11.02,
+          "hpf80_plus_ns_wer": 11.88
+        }
+      },
+      "vocab_ab": {
+        "clean": {
+          "asr_raw_wer": 0.31,
+          "after_vocab_wer": 0.31,
+          "delta_wer": 0.0
+        },
+        "test_other": {
+          "asr_raw_wer": 1.51,
+          "after_vocab_wer": 1.51,
+          "delta_wer": 0.0
+        },
+        "tech_dev_vocab": {
+          "asr_raw_wer": 9.95,
+          "after_vocab_wer": 8.96,
+          "delta_wer": -1.0
+        },
+        "tech_dev_vocab_examples": [
+          {
+            "ref": "Deploy the Kubernetes cluster with Helm and verify the ingress controller.",
+            "asr": "Deploy the Kubernetes cluster with Helm and verify the ingress controller.",
+            "after_vocab": "Deploy the Kubernetes cluster with Helm and verify the ingress controller."
+          },
+          {
+            "ref": "Run cargo test with no default features in the Rust workspace.",
+            "asr": "Run cargo test with no default features in the Rust workspace.",
+            "after_vocab": "Run cargo test with no default features in the Rust workspace."
+          },
+          {
+            "ref": "Migrate the PostgreSQL schema and add an index on user email.",
+            "asr": "Migrate the PostgreSQL schema and add an index on user email.",
+            "after_vocab": "Migrate the PostgreSQL schema and add an index on user email."
+          },
+          {
+            "ref": "Compile the WebAssembly module with fat link time optimization.",
+            "asr": "Compile the WebAssembly module with Fatlink time optimization.",
+            "after_vocab": "Compile the WebAssembly module with Fatlink time optimization."
+          },
+          {
+            "ref": "Configure TypeScript strict mode and bundle the frontend with Vite.",
+            "asr": "Configure TypeScript Strict Mode and bundle the front end with V.",
+            "after_vocab": "Configure TypeScript Strict Mode and bundle the front end with V."
+          },
+          {
+            "ref": "Start the local JSON RPC server for MCP tool discovery.",
+            "asr": "Start the local JSON RPC server for MCP tool discovery.",
+            "after_vocab": "Start the local JSON-RPC server for MCP tool discovery."
+          },
+          {
+            "ref": "Authenticate the request using an OAuth2 bearer token header.",
+            "asr": "Authenticate the request using an OAuth 2 Bearer token header.",
+            "after_vocab": "Authenticate the request using an OAuth2 Bearer token header."
+          },
+          {
+            "ref": "Update the GraphQL resolver to paginate meetings and transcripts.",
+            "asr": "Update the GraphQL Resolver to paginate meetings and transcripts.",
+            "after_vocab": "Update the GraphQL Resolver to paginate meetings and transcripts."
+          },
+          {
+            "ref": "Trigger the GitHub Actions workflow on pull requests to main.",
+            "asr": "Trigger the GitHub Actions workflow on pull requests to main.",
+            "after_vocab": "Trigger the GitHub Actions workflow on pull requests to main."
+          },
+          {
+            "ref": "Profile PyTorch inference latency on CUDA with float16 precision.",
+            "asr": "Profile PyTorch inference latency on CUDA with float 16 precision.",
+            "after_vocab": "Profile PyTorch inference latency on CUDA with float 16 precision."
+          },
+          {
+            "ref": "Stream mono sixteen kilohertz PCM audio over WebRTC data channels.",
+            "asr": "Stream mono 16 kHz PCM audio over WebRTC data channels.",
+            "after_vocab": "Stream mono 16 kHz PCM audio over WebRTC data channels."
+          },
+          {
+            "ref": "Define the gRPC protobuf service for low latency transcription.",
+            "asr": "Define the gRPC protobuf service for low-latency transcription.",
+            "after_vocab": "Define the gRPC Protobuf service for low-latency transcription."
+          },
+          {
+            "ref": "Launch the containers using Docker Compose and inspect the health check.",
+            "asr": "Launch the containers using Docker Compose and inspect the health check.",
+            "after_vocab": "Launch the containers using Docker Compose and inspect the health check."
+          },
+          {
+            "ref": "Style the responsive settings drawer using Tailwind CSS utilities.",
+            "asr": "Style the Responsive Settings Drawer using Tailwind CSS Utilities.",
+            "after_vocab": "Style the Responsive Settings Drawer using Tailwind CSS Utilities."
+          },
+          {
+            "ref": "Fix the Rust borrow checker lifetime error in the audio callback.",
+            "asr": "Fix the Rust Borrow Checker Lifetime Error in the audio callback.",
+            "after_vocab": "Fix the Rust Borrow Checker Lifetime Error in the audio callback."
+          },
+          {
+            "ref": "Verify the SHA two fifty six checksum before unpacking the tar archive.",
+            "asr": "Verify the SHA256 checksum before unpacking the TAR archive.",
+            "after_vocab": "Verify the SHA256 checksum before unpacking the TAR archive."
+          },
+          {
+            "ref": "Enable Whisper Mode with a minus fifty four decibel voice threshold.",
+            "asr": "Enable whisper mode with a minus 54 dB voice threshold.",
+            "after_vocab": "Enable whisper mode with a minus 54 dB voice threshold."
+          },
+          {
+            "ref": "Load the Parakeet transducer model through sherpa onnx runtime.",
+            "asr": "Load the Parakeet transducer model through Sherpa Ang's runtime.",
+            "after_vocab": "Load the Parakeet transducer model through Sherpa Ang's runtime."
+          },
+          {
+            "ref": "Check the Android emulator cold start time and process memory.",
+            "asr": "Check the Android emulator cold start time and process memory.",
+            "after_vocab": "Check the Android emulator cold start time and process memory."
+          },
+          {
+            "ref": "Use SQLite write ahead logging for local dictation history storage.",
+            "asr": "Use SQLite right-ahead logging for local dictation history storage.",
+            "after_vocab": "Use SQLite right-ahead logging for local dictation history storage."
+          }
+        ]
+      }
+    },
+    "humming_multi": {
+      "dsp_ab": {
+        "clean": {
+          "raw_wer": 0.62,
+          "hpf80_wer": 0.47,
+          "hpf80_plus_ns_wer": 0.47
+        },
+        "test_other": {
+          "raw_wer": 1.08,
+          "hpf80_wer": 1.08,
+          "hpf80_plus_ns_wer": 1.08
+        },
+        "noisy_10db": {
+          "raw_wer": 3.02,
+          "hpf80_wer": 3.46,
+          "hpf80_plus_ns_wer": 3.02
+        },
+        "noisy_5db": {
+          "raw_wer": 12.74,
+          "hpf80_wer": 11.88,
+          "hpf80_plus_ns_wer": 13.82
+        }
+      },
+      "vocab_ab": {
+        "clean": {
+          "asr_raw_wer": 0.62,
+          "after_vocab_wer": 0.62,
+          "delta_wer": 0.0
+        },
+        "test_other": {
+          "asr_raw_wer": 1.08,
+          "after_vocab_wer": 1.08,
+          "delta_wer": 0.0
+        },
+        "tech_dev_vocab": {
+          "asr_raw_wer": 9.95,
+          "after_vocab_wer": 8.96,
+          "delta_wer": -1.0
+        },
+        "tech_dev_vocab_examples": [
+          {
+            "ref": "Deploy the Kubernetes cluster with Helm and verify the ingress controller.",
+            "asr": "Deploy the Kubernetes cluster with Helm and verify the ingress controller.",
+            "after_vocab": "Deploy the Kubernetes cluster with Helm and verify the ingress controller."
+          },
+          {
+            "ref": "Run cargo test with no default features in the Rust workspace.",
+            "asr": "Run cargo test with no default features in the Rust workspace.",
+            "after_vocab": "Run cargo test with no default features in the Rust workspace."
+          },
+          {
+            "ref": "Migrate the PostgreSQL schema and add an index on user email.",
+            "asr": "Migrate the PostgreSQL schema and add an index on user email.",
+            "after_vocab": "Migrate the PostgreSQL schema and add an index on user email."
+          },
+          {
+            "ref": "Compile the WebAssembly module with fat link time optimization.",
+            "asr": "Compile the WebAssembly module with Fatlink Time Optimization.",
+            "after_vocab": "Compile the WebAssembly module with Fatlink Time Optimization."
+          },
+          {
+            "ref": "Configure TypeScript strict mode and bundle the frontend with Vite.",
+            "asr": "Configure TypeScript strict mode and bundle the front end with Vat.",
+            "after_vocab": "Configure TypeScript strict mode and bundle the front end with Vat."
+          },
+          {
+            "ref": "Start the local JSON RPC server for MCP tool discovery.",
+            "asr": "Start the local JSON RPC server for MCP tool discovery.",
+            "after_vocab": "Start the local JSON-RPC server for MCP tool discovery."
+          },
+          {
+            "ref": "Authenticate the request using an OAuth2 bearer token header.",
+            "asr": "Authenticate the request using an OAuth 2 bearer token header.",
+            "after_vocab": "Authenticate the request using an OAuth2 bearer token header."
+          },
+          {
+            "ref": "Update the GraphQL resolver to paginate meetings and transcripts.",
+            "asr": "Update the GraphQL resolver to paginate meetings and transcripts.",
+            "after_vocab": "Update the GraphQL resolver to paginate meetings and transcripts."
+          },
+          {
+            "ref": "Trigger the GitHub Actions workflow on pull requests to main.",
+            "asr": "Trigger the GitHub Actions workflow on pull requests to main.",
+            "after_vocab": "Trigger the GitHub Actions workflow on pull requests to main."
+          },
+          {
+            "ref": "Profile PyTorch inference latency on CUDA with float16 precision.",
+            "asr": "Profile PyTorch inference latency on CUDA with float 16 precision.",
+            "after_vocab": "Profile PyTorch inference latency on CUDA with float 16 precision."
+          },
+          {
+            "ref": "Stream mono sixteen kilohertz PCM audio over WebRTC data channels.",
+            "asr": "Stream mono 16 kHz PCM audio over WebRTC data channels.",
+            "after_vocab": "Stream mono 16 kHz PCM audio over WebRTC data channels."
+          },
+          {
+            "ref": "Define the gRPC protobuf service for low latency transcription.",
+            "asr": "Define the GRPC protobuf service for low latency transcription.",
+            "after_vocab": "Define the gRPC Protobuf service for low latency transcription."
+          },
+          {
+            "ref": "Launch the containers using Docker Compose and inspect the health check.",
+            "asr": "Launch the containers using Docker Compose and inspect the health check.",
+            "after_vocab": "Launch the containers using Docker Compose and inspect the health check."
+          },
+          {
+            "ref": "Style the responsive settings drawer using Tailwind CSS utilities.",
+            "asr": "Style the responsive settings drawer using Tailwind CSS utilities.",
+            "after_vocab": "Style the responsive settings drawer using Tailwind CSS utilities."
+          },
+          {
+            "ref": "Fix the Rust borrow checker lifetime error in the audio callback.",
+            "asr": "Fix the Rust Barrow Checker lifetime error in the audio callback.",
+            "after_vocab": "Fix the Rust Barrow Checker lifetime error in the audio callback."
+          },
+          {
+            "ref": "Verify the SHA two fifty six checksum before unpacking the tar archive.",
+            "asr": "Verify the SHA 256 checksum before unpacking the tar archive.",
+            "after_vocab": "Verify the SHA 256 checksum before unpacking the tar archive."
+          },
+          {
+            "ref": "Enable Whisper Mode with a minus fifty four decibel voice threshold.",
+            "asr": "Enable whisper mode with a minus 54 dB voice threshold.",
+            "after_vocab": "Enable whisper mode with a minus 54 dB voice threshold."
+          },
+          {
+            "ref": "Load the Parakeet transducer model through sherpa onnx runtime.",
+            "asr": "Load the Parakeet transducer model through Sherpa Anx runtime.",
+            "after_vocab": "Load the Parakeet transducer model through Sherpa Anx runtime."
+          },
+          {
+            "ref": "Check the Android emulator cold start time and process memory.",
+            "asr": "Check the Android emulator cold start time and process memory.",
+            "after_vocab": "Check the Android emulator cold start time and process memory."
+          },
+          {
+            "ref": "Use SQLite write ahead logging for local dictation history storage.",
+            "asr": "Use SQLite right-ahead logging for local dictation history storage.",
+            "after_vocab": "Use SQLite right-ahead logging for local dictation history storage."
+          }
+        ]
+      }
+    }
+  }
+}

@@ -48,7 +48,14 @@ jobs:
           config-file: ./.github/codeql/codeql-config.yml
       - name: Build (traced by CodeQL)
         working-directory: keyboard
-        run: ./gradlew --no-daemon --no-build-cache -Phumming.abis=x86_64 :app:assembleDebug
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! ./gradlew --no-daemon --no-build-cache -Phumming.abis=x86_64 :app:assembleDebug; then
+            echo "::warning::Initial CodeQL Gradle build failed; refreshing dependencies and retrying once"
+            sleep 5
+            ./gradlew --no-daemon --no-build-cache --refresh-dependencies -Phumming.abis=x86_64 :app:assembleDebug
+          fi
       - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4
         with:
           category: "/language:java-kotlin"

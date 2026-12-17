@@ -122,6 +122,16 @@ pub struct Settings {
     pub local_api_enabled: bool,
     pub local_api_port: u16,
     pub local_api_token: String,
+    /// Built-in ~140-term developer vocabulary & spoken compound fusion (GitHub, TypeScript, kubectl, etc.).
+    pub dev_vocab_pack: bool,
+    /// Fuzzy phonetic matching tolerance for dictionary & dev vocabulary (`0.0` disables fuzzy; default `0.25`).
+    pub vocab_fuzzy_threshold: f32,
+    /// Optional pure-Rust stationary noise-floor suppressor (80 Hz high-pass is always active).
+    pub noise_suppression: bool,
+    /// Minutes of inactivity before unloading the speech model from RAM (`0` keeps loaded; default `15`).
+    pub model_unload_mins: u32,
+    /// Play soft non-intrusive acoustic cues when recording starts/stops.
+    pub audio_feedback: bool,
     /// Settings file format. Files written before 1.6.3 have none (0); the one-time migrations in `sanitized` run only
     /// for those, so a value the user picks later (for example a 300 s cap) is kept.
     #[serde(default)]
@@ -171,6 +181,11 @@ impl Default for Settings {
             local_api_enabled: false,
             local_api_port: 17831,
             local_api_token: String::new(),
+            dev_vocab_pack: true,
+            vocab_fuzzy_threshold: 0.25,
+            noise_suppression: false,
+            model_unload_mins: 15,
+            audio_feedback: false,
             schema: SCHEMA,
         }
     }
@@ -244,6 +259,14 @@ impl Settings {
         if self.local_api_port < 1024 {
             self.local_api_port = 17831;
         }
+        if !self.vocab_fuzzy_threshold.is_finite() {
+            self.vocab_fuzzy_threshold = d.vocab_fuzzy_threshold;
+        } else {
+            self.vocab_fuzzy_threshold = self.vocab_fuzzy_threshold.clamp(0.0, 0.5);
+        }
+        if self.model_unload_mins != 0 {
+            self.model_unload_mins = self.model_unload_mins.clamp(1, 1440);
+        }
         self
     }
 }
@@ -298,6 +321,34 @@ mod tests {
         std::fs::write(&path, r#"{"max_seconds":300}"#).unwrap();
         assert_eq!(Settings::load(&path).max_seconds, 0);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn v2_1_commercial_defaults_and_sanitization() {
+        let s: Settings = serde_json::from_str("{}").unwrap();
+        assert!(s.dev_vocab_pack);
+        assert!((s.vocab_fuzzy_threshold - 0.25).abs() < 1e-6);
+        assert!(!s.noise_suppression);
+        assert_eq!(s.model_unload_mins, 15);
+        assert!(!s.audio_feedback);
+
+        let bad = Settings {
+            vocab_fuzzy_threshold: 9.0,
+            model_unload_mins: 9999,
+            ..Settings::default()
+        }
+        .sanitized();
+        assert!((bad.vocab_fuzzy_threshold - 0.5).abs() < 1e-6);
+        assert_eq!(bad.model_unload_mins, 1440);
+
+        let nan = Settings {
+            vocab_fuzzy_threshold: f32::NAN,
+            model_unload_mins: 0,
+            ..Settings::default()
+        }
+        .sanitized();
+        assert!((nan.vocab_fuzzy_threshold - 0.25).abs() < 1e-6);
+        assert_eq!(nan.model_unload_mins, 0);
     }
 
     #[test]
