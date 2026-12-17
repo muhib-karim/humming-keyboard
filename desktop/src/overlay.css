@@ -1,13 +1,13 @@
 :root {
   color-scheme: dark;
-  --ink: #111116;
-  --line: #353542;
-  --line-soft: #2a2a34;
-  --text: #f2f2f6;
-  --muted: #aaaab6;
-  --meter-idle: #71717f;
-  --rose: #f0607f;
-  --rec: #ff4d6a;
+  --ink: #211f23;
+  --line: #62555d;
+  --line-soft: #3b343a;
+  --text: #f5f0e9;
+  --muted: #bdb2ae;
+  --meter-idle: #8f8189;
+  --rose: #e8a3b3;
+  --rec: #e8a3b3;
   --amber: #ffc76b;
   --voice: var(--rose);
   --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;

@@ -159,6 +159,26 @@
     }
   };
 
+  var productTabs = Array.from(document.querySelectorAll("[data-product]"));
+  if (productTabs.length) {
+    function showProduct(button) {
+      productTabs.forEach(function (tab) {
+        var selected = tab === button;
+        var panel = document.getElementById(tab.getAttribute("aria-controls"));
+        tab.setAttribute("aria-selected", String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        panel.hidden = !selected;
+        panel.tabIndex = selected ? 0 : -1;
+      });
+    }
+    productTabs.forEach(function (tab) {
+      tab.addEventListener("click", function () { showProduct(tab); });
+    });
+    setupArrowKeyNav(productTabs, showProduct);
+    showProduct(productTabs[window.matchMedia("(min-width: 851px)").matches ? 1 : 0]);
+    document.querySelector(".product-tabs").hidden = false;
+  }
+
   var sampleButtons = Array.from(document.querySelectorAll("[data-sample]"));
   if (sampleButtons.length) {
     // Static examples: these controls never request microphone access or send data.

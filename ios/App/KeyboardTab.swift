@@ -19,6 +19,7 @@ struct KeyboardTab: View {
                     Text("Try it").font(.headline).padding(.top, 6)
                     Text(tryText.isEmpty ? "Type with the keyboard below, or tap the strip to insert your dictation." : tryText)
                         .foregroundColor(tryText.isEmpty ? .secondary : .primary)
+                        .accessibilityIdentifier("keyboard-preview-output")
                         .frame(maxWidth: .infinity, minHeight: 60, alignment: .topLeading)
                         .padding(12)
                         .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))

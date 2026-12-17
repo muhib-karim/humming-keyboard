@@ -6,7 +6,13 @@ import UIKit
 struct DictateView: View {
     @EnvironmentObject var dictation: Dictation
     @EnvironmentObject var settings: AppSettings
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
     @State private var copiedText: String?
+
+    private var palette: DictatePalette {
+        DictatePalette(dark: colorScheme == .dark, highContrast: contrast == .increased)
+    }
 
     var body: some View {
         NavigationStack {
@@ -21,16 +27,24 @@ struct DictateView: View {
                 .padding(.vertical, 12)
                 .frame(maxWidth: .infinity)
             }
-            .background(Color(.systemGroupedBackground))
+            .background(palette.canvas)
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 primaryAction
                     .frame(maxWidth: 600)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
                     .frame(maxWidth: .infinity)
-                    .background(.bar)
+                    .background(palette.canvas)
+                    .overlay(alignment: .top) {
+                        Rectangle().fill(palette.line).frame(height: 1)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
             }
             .navigationTitle("Humming")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(palette.canvas, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
         }
     }
 
@@ -52,25 +66,37 @@ struct DictateView: View {
         }
     }
 
-    private var offlineChip: some View { Chip(text: "On-device", systemImage: "lock.shield") }
-    private var accuracyChip: some View { Chip(text: "Accuracy mode", systemImage: "scope") }
+    private var offlineChip: some View { Chip(text: "On-device", systemImage: "lock.shield", palette: palette) }
+    private var accuracyChip: some View { Chip(text: "Accuracy mode", systemImage: "scope", palette: palette) }
+
+    private var surface: some View {
+        RoundedRectangle(cornerRadius: 16, style: .continuous)
+            .fill(palette.surface)
+            .overlay {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(palette.line, lineWidth: 1)
+                    .allowsHitTesting(false)
+            }
+    }
 
     private var captureCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 5) {
                 Label(stateTitle, systemImage: stateIcon)
-                    .font(.headline)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundColor(dictation.phase == .listening ? palette.accent : palette.ink)
                     .accessibilityAddTraits(.isHeader)
                 Text(stateDetail)
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
+                    .font(.footnote)
+                    .foregroundColor(palette.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            DictationWaveform(listening: dictation.phase == .listening, takeLevel: dictation.takeMicrophoneLevel)
+            DictationWaveform(listening: dictation.phase == .listening, palette: palette,
+                              takeLevel: dictation.takeMicrophoneLevel)
         }
         .padding(16)
-        .background(RoundedRectangle(cornerRadius: 20).fill(Color(.secondarySystemGroupedBackground)))
+        .background(surface)
     }
 
     private var primaryAction: some View {
@@ -80,11 +106,11 @@ struct DictateView: View {
             Label(micTitle, systemImage: micIcon)
                 .font(.headline)
                 .fixedSize(horizontal: false, vertical: true)
-                .foregroundColor(.white)
+                .foregroundColor(palette.onAccent)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 4)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Brand.accentStrong))
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(palette.accent))
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("mic")
@@ -92,10 +118,14 @@ struct DictateView: View {
 
     private var transcriptCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Transcript").font(.headline).accessibilityAddTraits(.isHeader)
+            Text("Transcript")
+                .font(.title3.weight(.semibold))
+                .foregroundColor(palette.ink)
+                .accessibilityAddTraits(.isHeader)
             transcript
                 .font(.body)
-                .frame(maxWidth: .infinity, minHeight: 56, alignment: .topLeading)
+                .lineSpacing(4)
+                .frame(maxWidth: .infinity, minHeight: 72, alignment: .topLeading)
 
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) {
@@ -110,7 +140,7 @@ struct DictateView: View {
             }
         }
         .padding(16)
-        .background(RoundedRectangle(cornerRadius: 20).fill(Color(.secondarySystemGroupedBackground)))
+        .background(surface)
     }
 
     private var copyButton: some View {
@@ -124,6 +154,8 @@ struct DictateView: View {
                 .frame(minHeight: 44)
         }
         .buttonStyle(.bordered)
+        .tint(palette.accent)
+        .accessibilityHint("Copies the transcript so you can paste it elsewhere.")
         .disabled(dictation.committed.isEmpty)
     }
 
@@ -142,11 +174,11 @@ struct DictateView: View {
     @ViewBuilder private var transcript: some View {
         if dictation.committed.isEmpty && dictation.partial.isEmpty {
             Text("Your words will appear here as you speak.")
-                .foregroundColor(.secondary)
+                .foregroundColor(palette.muted)
         } else {
-            (Text(dictation.committed)
+            (Text(dictation.committed).foregroundColor(palette.ink)
                 + Text(dictation.committed.isEmpty || dictation.partial.isEmpty ? "" : " ")
-                + Text(dictation.partial).foregroundColor(.secondary))
+                + Text(dictation.partial).foregroundColor(palette.muted))
                 .textSelection(.enabled)
         }
     }
@@ -171,7 +203,7 @@ struct DictateView: View {
 
     private var stateDetail: String {
         switch dictation.phase {
-        case .idle: return "Your voice stays on this iPhone."
+        case .idle: return "Your voice stays on this device."
         case .preparing: return "Humming is checking speech and microphone permissions."
         case .listening: return "Speak naturally. Tap Stop when you’re done."
         case .unavailable(let message): return message
@@ -197,16 +229,49 @@ struct DictateView: View {
     }
 }
 
+/// Shared Humming visual tones. Semantic foreground and accent-fill pairs retain contrast in each appearance.
+private struct DictatePalette {
+    let canvas: Color
+    let surface: Color
+    let ink: Color
+    let muted: Color
+    let line: Color
+    let accent: Color
+    let onAccent: Color
+
+    init(dark: Bool, highContrast: Bool) {
+        canvas = Self.color(dark ? 0x171519 : 0xF6F3EE)
+        surface = Self.color(dark ? 0x211F23 : 0xFFFCF8)
+        ink = Self.color(dark ? 0xF5F0E9 : 0x191719)
+        muted = highContrast ? ink : Self.color(dark ? 0xBDB2AE : 0x61585A)
+        line = highContrast ? ink.opacity(0.48) : Self.color(dark ? 0x3B343A : 0xDDD5CE)
+        accent = Self.color(dark ? 0xE8A3B3 : 0x963D56)
+        onAccent = Self.color(dark ? 0x211F23 : 0xFFFCF8)
+    }
+
+    private static func color(_ hex: UInt32) -> Color {
+        Color(red: Double((hex >> 16) & 0xFF) / 255,
+              green: Double((hex >> 8) & 0xFF) / 255,
+              blue: Double(hex & 0xFF) / 255)
+    }
+}
+
 private struct Chip: View {
     var text: String
     var systemImage: String
+    var palette: DictatePalette
+
     var body: some View {
         Label(text, systemImage: systemImage)
             .font(.caption.weight(.semibold))
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 10).padding(.vertical, 5)
-            .background(Capsule().fill(Brand.accent.opacity(0.10)))
-            .foregroundColor(.primary)
+            .background(Capsule().fill(palette.surface))
+            .overlay {
+                Capsule().strokeBorder(palette.line, lineWidth: 1)
+                    .allowsHitTesting(false)
+            }
+            .foregroundColor(palette.ink)
     }
 }
 
@@ -214,30 +279,32 @@ private struct DictationWaveform: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let listening: Bool
+    let palette: DictatePalette
     let takeLevel: () -> Float
 
     var body: some View {
         Group {
             if listening && !reduceMotion {
-                LiveDictationWaveform(takeLevel: takeLevel)
+                LiveDictationWaveform(tint: palette.accent, takeLevel: takeLevel)
             } else {
-                WaveformBars(levels: Array(repeating: 0, count: 15), listening: listening)
+                WaveformBars(levels: Array(repeating: 0, count: 15), tint: listening ? palette.accent : palette.muted)
             }
         }
         .frame(height: 38)
         .frame(maxWidth: .infinity)
-        .background(Capsule().fill(Color(.tertiarySystemFill)))
+        .background(Capsule().fill(palette.canvas))
         .accessibilityHidden(true)
     }
 }
 
 private struct LiveDictationWaveform: View {
+    let tint: Color
     let takeLevel: () -> Float
     @State private var levels = Array(repeating: Float(0), count: 15)
     private let timer = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        WaveformBars(levels: levels, listening: true)
+        WaveformBars(levels: levels, tint: tint)
             .onAppear { _ = takeLevel() }
             .onReceive(timer) { _ in
                 levels.removeFirst()
@@ -248,13 +315,13 @@ private struct LiveDictationWaveform: View {
 
 private struct WaveformBars: View {
     let levels: [Float]
-    let listening: Bool
+    let tint: Color
 
     var body: some View {
         HStack(spacing: 4) {
             ForEach(levels.indices, id: \.self) { i in
                 Capsule()
-                    .fill(listening ? Brand.accentText : Color(.tertiaryLabel))
+                    .fill(tint)
                     .frame(width: 4, height: 3 + 22 * CGFloat(levels[i]))
             }
         }

@@ -44,15 +44,37 @@
     </nav>
     <main>
       <section id="tab-home" class="tab active">
-        <header class="page-head">
-          <h1>Talk, and it types.</h1>
-          <p class="lead">Hold <kbd id="hk-hint">Ctrl+Shift+Space</kbd> in any app to dictate, or select text and hold
-            <kbd id="cmd-hk-hint">Ctrl+Shift+E</kbd> for Command Mode. Runs offline on this machine.</p>
+        <header class="page-head dictation-head">
+          <p class="dictation-kicker">Humming / Voice workspace</p>
+          <h1>Dictation</h1>
+          <p class="lead">Speak naturally. Keep your focus.</p>
         </header>
-        <div class="card status-card">
-          <span id="status-pill" class="pill">starting</span>
-          <span id="status-msg"></span>
-          <span id="provider-badge" class="pill ml-auto mono-pill">CPU</span>
+        <section class="card dictation-workspace" id="try-workspace" data-capture="ready" aria-labelledby="try-title">
+          <div class="dictation-toolbar">
+            <div>
+              <h2 id="try-title">Try it here</h2>
+              <p class="muted">Dictate into this window without typing into another app.</p>
+            </div>
+            <span id="provider-badge" class="mono-pill dictation-provider" hidden></span>
+          </div>
+          <div class="dictation-capture">
+            <div class="capture-readout">
+              <span id="status-pill" class="pill loading" role="status">Getting ready</span>
+              <div id="try-meter" class="capture-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+            <button type="button" id="try-btn" class="primary" disabled>Start talking</button>
+            <p id="status-msg" class="capture-message">Starting Humming…</p>
+          </div>
+          <div class="dictation-transcript">
+            <h3 class="dictation-kicker">Transcript</h3>
+            <p id="try-empty" class="muted">Your words will appear here when you stop.</p>
+            <div id="try-out" class="out" aria-live="polite"></div>
+            <details id="try-source" hidden><summary>What the model heard</summary><div id="try-raw" class="out raw"></div></details>
+          </div>
+        </section>
+        <div class="dictation-shortcuts" aria-label="Dictation shortcuts">
+          <span>Dictate in any app <kbd id="hk-hint">Ctrl+Shift+Space</kbd></span>
+          <span id="command-shortcut">Edit selected text <kbd id="cmd-hk-hint">Ctrl+Shift+E</kbd></span>
         </div>
         <div class="stats-grid" aria-label="Productivity stats">
           <div class="stat-tile"><div class="stat-val" id="stat-words">0</div><div class="stat-lbl">Words dictated</div></div>
@@ -64,13 +86,6 @@
           <h2>Speech engine</h2>
           <p class="muted">NVIDIA Parakeet &amp; Moonshine ONNX models. Download once, verify by SHA-256, and run locally with automatic standby unload.</p>
           <div id="model-list"></div>
-        </div>
-        <div class="card">
-          <h2>Try it here</h2>
-          <p class="muted">Click, talk, click again. The result renders below instead of pasting into another window.</p>
-          <button type="button" id="try-btn" class="primary">Start talking</button>
-          <div id="try-out" class="out" aria-live="polite"></div>
-          <details><summary>What the model heard</summary><div id="try-raw" class="out raw"></div></details>
         </div>
         <div class="card tips" id="tips"></div>
       </section>

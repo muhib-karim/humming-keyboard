@@ -52,33 +52,55 @@
     <div class="wrap hero-grid">
       <div class="hero-copy">
         <p class="kicker">Private voice typing</p>
-        <h1 id="hero-title">Say it messy.<br><span>Send it clean.</span></h1>
-        <p class="lead">Voice typing for your phone and computer. Offline by default, with no account or subscription.</p>
+        <h1 id="hero-title">Your voice, in writing.</h1>
+        <p class="lead">Dictate a message, write a note, or get a draft started. Humming transcribes on your device, offline by default.</p>
         <div class="cta">
           <a class="btn btn-primary" href="#download">Download Humming <span aria-hidden="true">&darr;</span></a>
-          <a class="hero-link" href="#proof">See the apps</a>
+          <a class="hero-link" href="#sample">Try an example</a>
+        </div>
+        <p class="hero-detail">Open source. No account needed.</p>
+      </div>
+
+      <div class="hero-proof" aria-label="Humming product screenshots">
+        <div class="product-proof-head">
+          <span class="proof-label">In the apps</span>
+          <div class="product-tabs" role="tablist" aria-label="Product preview by platform" hidden>
+            <button type="button" role="tab" id="hero-tab-android" aria-selected="true" aria-controls="hero-android" data-product="android">Android</button>
+            <button type="button" role="tab" id="hero-tab-desktop" aria-selected="false" aria-controls="hero-desktop" tabindex="-1" data-product="desktop">Desktop</button>
+            <button type="button" role="tab" id="hero-tab-ios" aria-selected="false" aria-controls="hero-ios" tabindex="-1" data-product="ios">iPhone</button>
+          </div>
+        </div>
+        <div class="product-view" id="hero-android" role="tabpanel" aria-labelledby="hero-tab-android" tabindex="0">
+          <figure>
+            <div class="product-art product-android">
+              <img src="img/emulator_typed.png" width="540" height="1200" alt="Humming’s Android keyboard, with a pink microphone key, writing 'hello' in its typing test field">
+            </div>
+            <figcaption><strong>Android keyboard</strong><span>Cropped screenshot from an earlier test build.</span></figcaption>
+          </figure>
+        </div>
+        <div class="product-view" id="hero-desktop" role="tabpanel" aria-labelledby="hero-tab-desktop" hidden>
+          <figure>
+            <div class="product-art product-desktop">
+              <picture>
+                <source srcset="img/desktop_home_dark.png" media="(prefers-color-scheme: dark)">
+                <img src="img/desktop_home.png" width="1100" height="760" alt="Humming’s desktop workspace showing the dictation shortcut, speech model, and dictation status" loading="lazy">
+              </picture>
+            </div>
+            <figcaption><strong>Desktop workspace</strong><span>Cropped screenshot from an earlier test build.</span></figcaption>
+          </figure>
+        </div>
+        <div class="product-view" id="hero-ios" role="tabpanel" aria-labelledby="hero-tab-ios" hidden>
+          <figure>
+            <div class="product-art product-ios">
+              <picture>
+                <source srcset="img/ios_dictate_dark.png" media="(prefers-color-scheme: dark)">
+                <img src="img/ios_dictate.png" width="603" height="1311" alt="Humming’s iPhone app displaying a dictated message and an Offline status" loading="lazy">
+              </picture>
+            </div>
+            <figcaption><strong>iPhone dictation</strong><span>Cropped screenshot from an earlier test build.</span></figcaption>
+          </figure>
         </div>
       </div>
-      <figure class="transcript" aria-labelledby="transcript-title">
-        <figcaption class="transcript-caption">
-          <strong id="transcript-title">Try an example</strong><span>No microphone needed</span>
-        </figcaption>
-        <div aria-live="polite" aria-atomic="true">
-          <div class="transcript-row transcript-before">
-            <h2>What you say</h2>
-            <p id="sample-before">&ldquo;Um, let&rsquo;s meet at 3, no wait, 4pm.&rdquo;</p>
-          </div>
-          <div class="transcript-row transcript-after">
-            <h2>What you send</h2>
-            <p id="sample-after">Let&rsquo;s meet at 4pm.</p>
-          </div>
-        </div>
-        <div class="transcript-actions" role="group" aria-label="Sample dictation examples" hidden>
-          <button type="button" data-sample="clean" aria-pressed="true">Clean</button>
-          <button type="button" data-sample="list" aria-pressed="false">List</button>
-          <button type="button" data-sample="edit" aria-pressed="false">Edit</button>
-        </div>
-      </figure>
 
       <nav class="platform-strip" aria-label="Downloads by platform">
         <span>Available on</span>
@@ -93,13 +115,46 @@
     </div>
   </section>
 
+  <section id="sample" class="section sample-section" aria-labelledby="sample-heading">
+    <div class="wrap sample-grid">
+      <header class="section-head">
+        <div>
+          <h2 id="sample-heading">Speak naturally. Keep the text you meant.</h2>
+          <p>Clean mode can remove filler words and apply simple spoken corrections. This example lets you see the difference without turning on a microphone.</p>
+          <a class="hero-link" href="#demo">Explore more examples</a>
+        </div>
+      </header>
+      <figure class="transcript" aria-labelledby="transcript-title">
+        <figcaption class="transcript-caption">
+          <strong id="transcript-title">Interactive example</strong><span>Sample text only</span>
+        </figcaption>
+        <div aria-live="polite" aria-atomic="true">
+          <div class="transcript-row transcript-before">
+            <h3>What you say</h3>
+            <p id="sample-before">&ldquo;Um, let&rsquo;s meet at 3, no wait, 4pm.&rdquo;</p>
+          </div>
+          <div class="transcript-row transcript-after">
+            <h3>What Humming types</h3>
+            <p id="sample-after">Let&rsquo;s meet at 4pm.</p>
+          </div>
+        </div>
+        <div class="transcript-actions" role="group" aria-label="Sample dictation examples" hidden>
+          <button type="button" data-sample="clean" aria-pressed="true">Clean</button>
+          <button type="button" data-sample="list" aria-pressed="false">List</button>
+          <button type="button" data-sample="edit" aria-pressed="false">Edit</button>
+        </div>
+      </figure>
+
+    </div>
+  </section>
+
   <section id="proof" class="section band" aria-labelledby="proof-sec-title">
     <div class="wrap">
       <header class="section-head">
-        <span class="sec-idx">01 / THE APPS</span>
+        <span class="sec-idx">Platform gallery</span>
         <div>
-          <h2 id="proof-sec-title">Voice typing where you work</h2>
-          <p>See the real Android keyboard, iPhone app and extension, and the desktop workspace for Windows, macOS, and Linux.</p>
+          <h2 id="proof-sec-title">Get to know the apps.</h2>
+          <p>Earlier test captures of the Android keyboard, the iPhone app and extension, and the desktop workspace.</p>
         </div>
       </header>
 
@@ -178,7 +233,7 @@
   <section id="demo" class="section band" aria-labelledby="demo-title">
     <div class="wrap">
       <header class="section-head">
-        <span class="sec-idx">02 / DICTATION EXAMPLES</span>
+        <span class="sec-idx">Dictation examples</span>
         <div>
           <h2 id="demo-title">From spoken draft to clean text</h2>
           <p>Explore examples of what you say and what Humming produces. This web demo uses sample text and does not access your microphone. Features vary by platform.</p>
@@ -216,10 +271,10 @@
     </div>
   </section>
 
-  <section id="download" class="section" aria-labelledby="download-title">
+  <section id="download" class="section download-section" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head">
-        <span class="sec-idx">03 / DOWNLOAD</span>
+        <span class="sec-idx">Downloads</span>
         <div>
           <h2 id="download-title">Choose your platform</h2>
           <p>Get Humming from <a href="https://github.com/muhib-karim/humming-keyboard/releases/latest">GitHub Releases</a>. The release page includes checksums and additional installer formats. <span id="dl-version"></span></p>
@@ -269,7 +324,7 @@
   <section id="capabilities" class="section" aria-labelledby="cap-title">
     <div class="wrap">
       <header class="section-head">
-        <span class="sec-idx">04 / FEATURES</span>
+        <span class="sec-idx">Features</span>
         <div>
           <h2 id="cap-title">Tools for typing, editing, and meeting notes</h2>
           <p>A touchscreen keyboard on Android, an on-device dictation app and keyboard extension on iOS, and a shortcut-driven desktop app. Additional tools depend on the app you use.</p>
@@ -314,7 +369,7 @@
   <section id="privacy" class="section band" aria-labelledby="privacy-title">
     <div class="wrap">
       <header class="section-head">
-        <span class="sec-idx">05 / PRIVACY</span>
+        <span class="sec-idx">Privacy</span>
         <div>
           <h2 id="privacy-title">Your voice stays with you by default</h2>
           <p>Offline mode transcribes on your device. Optional online features are called out in settings and in the privacy policy. The Android code includes a test that checks for unexpected network calls.</p>
@@ -344,7 +399,7 @@
   <section id="bench" class="section" aria-labelledby="bench-title">
     <div class="wrap">
       <header class="section-head">
-        <span class="sec-idx">06 / BENCHMARKS</span>
+        <span class="sec-idx">Benchmarks</span>
         <div>
           <h2 id="bench-title">Reproducible speech accuracy &amp; speed</h2>
           <p>Measured with the benchmark scripts in the repository using the exact <code>sherpa-onnx 1.13.8</code> ONNX Int8 runtime shipped in Android and desktop releases.</p>
@@ -502,7 +557,7 @@
   <section id="compare" class="section band" aria-labelledby="compare-title">
     <div class="wrap">
       <header class="section-head">
-        <span class="sec-idx">07 / COMPARISON</span>
+        <span class="sec-idx">Choose your workflow</span>
         <div>
           <h2 id="compare-title">When Humming is a good fit</h2>
           <p>Choose the workflow you need. The same project supports several operating systems, but how you dictate and insert text varies.</p>
@@ -534,7 +589,7 @@
   <section id="support" class="section" aria-labelledby="support-title">
     <div class="wrap">
       <header class="section-head">
-        <span class="sec-idx">08 / FUND SIGNING</span>
+        <span class="sec-idx">Support</span>
         <div>
           <h2 id="support-title">Support independent development</h2>
           <p>Humming is open source under Apache-2.0. Sponsorship helps fund development and work toward signed desktop installers.</p>
@@ -567,7 +622,7 @@
   <section id="faq" class="section band" aria-labelledby="faq-title">
     <div class="wrap">
       <header class="section-head">
-        <span class="sec-idx">09 / FAQ</span>
+        <span class="sec-idx">FAQ</span>
         <div>
           <h2 id="faq-title">Common questions</h2>
         </div>
@@ -595,6 +650,10 @@
 </main>
 
 <footer class="foot">
+  <div class="wrap foot-action">
+    <div><h2>Try Humming on your device.</h2><p>No account required. Choose the installer for your platform.</p></div>
+    <a href="#download" class="btn btn-primary">Choose a download <span aria-hidden="true">&darr;</span></a>
+  </div>
   <div class="wrap foot-grid">
     <div>
       <a class="brand" href="./"><img src="icon-192.png" alt="" width="28" height="28"><span>Humming</span></a>

@@ -6,7 +6,7 @@
 #    (bypassing -noaudio missing emulator mic hardware), verifies silence gate + Parakeet decode + cleanup, and
 #    captures post-voice PSS memory (voice_e2e.json + meminfo_after_voice.txt).
 # 3. ImeSmokeTest + HummingE2eTest: enables Humming, completes onboarding, navigates Privacy & Typing settings,
-#    verifies Bangla phonetic & AutoCorrectUndo on ART, and exercises typing + Delete key (screenshots in screens/).
+#    verifies Bangla phonetic & AutoCorrectUndo on ART, and exercises typing, Delete and the microphone dialog.
 # 4. Cold start & idle PSS of the release-like "benchmark" build: one warmup launch, then ten `am start -W`
 #    cold launches after force-stop (cold_start.txt + meminfo_idle.txt).
 # Exits non-zero when a test fails; the measurements and screenshots are kept either way.
@@ -76,6 +76,13 @@ adb shell dumpsys meminfo "$PKG" > "$OUT/meminfo_after_voice.txt" || true
 
 instrument smoke -e class com.humming.keyboard.ImeSmokeTest || status=1
 instrument humming_e2e -e class com.humming.keyboard.HummingE2eTest || status=1
+
+# Revoking can terminate a running app, so reset permission between instrumentation invocations.
+MIC_PERMISSION=android.permission.RECORD_AUDIO
+adb shell pm revoke "$PKG" "$MIC_PERMISSION"
+adb shell pm clear-permission-flags "$PKG" "$MIC_PERMISSION" user-set user-fixed
+instrument mic_permission -e humming.micPermission true \
+  -e class 'com.humming.keyboard.ImeSmokeTest#microphonePermissionCanBeDeniedThenGrantedFromTheKeyboard' || status=1
 private_file ci/failure_hierarchy.xml "$OUT/failure_hierarchy.xml"
 adb pull /data/local/tmp/humming "$OUT/screens" > /dev/null || status=1
 

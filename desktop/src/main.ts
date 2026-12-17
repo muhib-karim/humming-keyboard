@@ -1,5 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { describeCapture } from "./overlay-model";
+import { makeLevelMeter } from "./level-meter";
 
 type Dict = { spoken: string; written: string; apps?: string[] };
 type ToneRule = { apps: string[]; tone: string; instructions: string };
@@ -35,6 +37,8 @@ let selectedMeetingId: number | null = null;
 let recordingMeetingId: number | null = null;
 let downloading: string | null = null;
 let testing = false;
+let tryPending = false;
+let captureStatus: Status = { state: "loading", message: "Starting Humming…" };
 
 function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -78,18 +82,31 @@ function show(tab: string) {
 document.querySelectorAll<HTMLButtonElement>("nav.side button").forEach((b) => b.addEventListener("click", () => show(b.dataset.tab!)));
 
 // ---------------- status ----------------
-const LABELS: Record<string, string> = {
-  no_model: "needs a model", loading: "loading", ready: "ready", recording: "listening", transcribing: "transcribing", error: "problem",
-};
-function renderStatus(s: Status) {
-  const pill = $("#status-pill");
-  pill.textContent = LABELS[s.state] ?? s.state;
-  pill.className = `pill ${s.state}`;
-  $("#status-msg").textContent = s.message || (s.state === "ready" ? `Hold ${prettyHotkey(settings?.hotkey ?? "")} anywhere to dictate.` : "");
+const tryMeter = makeLevelMeter($("#try-meter"));
+
+function renderTryActions() {
+  const { state } = captureStatus;
   const btn = $<HTMLButtonElement>("#try-btn");
-  btn.disabled = !(s.state === "ready" || s.state === "recording" || s.state === "error");
-  if (s.state !== "recording" && testing && s.state !== "transcribing") testing = false;
-  btn.textContent = testing ? "Stop and transcribe" : "Start talking";
+  const ownRecording = state === "recording" && testing;
+  btn.disabled = tryPending || !(state === "ready" || state === "error" || ownRecording);
+  btn.textContent = ownRecording || (tryPending && testing) ? "Stop and transcribe" : "Start talking";
+  $("#try-workspace").dataset.capture = ownRecording ? "recording" : state === "recording" ? "external" : state;
+  if (!ownRecording) tryMeter.reset();
+}
+
+function renderStatus(s: Status) {
+  captureStatus = s;
+  const label = describeCapture(s, "dictate").label;
+  const pill = $("#status-pill");
+  if (pill.textContent !== label) pill.textContent = label;
+  pill.className = `pill ${s.state}`;
+  const fallback = s.state === "recording" ? (testing ? "Speak now. Stop to see your transcript." : "Dictating into another app.")
+    : s.state === "no_model" ? "Choose a speech model below to get started."
+    : s.state === "transcribing" ? "Turning your speech into text."
+    : s.state === "ready" ? "Microphone is off until you start." : "";
+  $("#status-msg").textContent = s.state === "recording" ? fallback : s.message || fallback;
+  if (testing && ["ready", "error", "no_model"].includes(s.state)) testing = false;
+  renderTryActions();
 }
 
 // ---------------- models ----------------
@@ -125,12 +142,34 @@ async function loadModels() {
 }
 
 // ---------------- try it ----------------
+function showTryResult(text: string, raw = "") {
+  $("#try-empty").hidden = Boolean(text);
+  $("#try-out").textContent = text;
+  $("#try-raw").textContent = raw;
+  const source = $<HTMLDetailsElement>("#try-source");
+  source.hidden = !raw;
+  if (!raw) source.open = false;
+}
+
 $("#try-btn").addEventListener("click", async () => {
+  if (tryPending) return;
+  tryPending = true;
+  const stopping = testing;
+  if (!stopping) {
+    testing = true;
+    showTryResult("");
+  }
+  renderTryActions();
   try {
-    if (!testing) { testing = true; $("#try-out").textContent = ""; $("#try-raw").textContent = ""; await invoke("test_start"); }
-    else { testing = false; await invoke("test_stop"); }
-  } catch (e) { testing = false; $("#try-out").textContent = String(e); }
-  renderStatus(await invoke<Status>("get_status"));
+    await invoke(stopping ? "test_stop" : "test_start");
+    renderStatus(await invoke<Status>("get_status"));
+  } catch (e) {
+    testing = false;
+    showTryResult(String(e));
+  } finally {
+    tryPending = false;
+    renderTryActions();
+  }
 });
 
 // ---------------- history ----------------
@@ -423,6 +462,8 @@ function fillSettings() {
     else el.value = String(v);
   }
   $("#hk-hint").textContent = prettyHotkey(settings.hotkey);
+  $("#cmd-hk-hint").textContent = prettyHotkey(settings.command_hotkey);
+  $("#command-shortcut").hidden = !settings.command_hotkey;
   const kbdHk = document.querySelector("#kbd-hotkey");
   if (kbdHk) kbdHk.textContent = prettyHotkey(settings.hotkey) || "off";
   const kbdCmd = document.querySelector("#kbd-cmd-hotkey");
@@ -574,13 +615,19 @@ async function boot() {
   $("#version").textContent = `v${info.version} · ${info.os} ${info.arch}`;
   $("#paths").textContent = `Models: ${info.models_dir} · History: ${info.history_file}`;
   const pbadge = document.querySelector("#provider-badge");
-  if (pbadge && info.provider) pbadge.textContent = info.provider.toUpperCase();
+  if (pbadge && info.provider) {
+    pbadge.textContent = info.provider.toUpperCase();
+    $<HTMLElement>("#provider-badge").hidden = false;
+  }
   renderStatus(await invoke<Status>("get_status"));
   loadStats();
   await loadModels();
   loadDevices();
 
   await listen<Status>("status", (e) => renderStatus(e.payload));
+  await listen<number>("level", (e) => {
+    if (testing && captureStatus.state === "recording") tryMeter.sample(e.payload);
+  });
   await listen<UpdateStatus>("update-status", (e) => renderUpdate(e.payload));
   renderUpdate(await invoke<UpdateStatus>("update_status"));
   await listen<string>("navigate", (e) => show(e.payload));
@@ -602,8 +649,7 @@ async function boot() {
   });
   await listen<DictationEvent>("dictation", (e) => {
     if (!e.payload.to_focused_app) {
-      $("#try-out").textContent = e.payload.entry.text || "(heard nothing)";
-      $("#try-raw").textContent = e.payload.entry.raw;
+      showTryResult(e.payload.error || e.payload.entry.text || "No speech detected. Try speaking a little closer to the microphone.", e.payload.entry.raw);
     }
     loadStats();
     if (document.querySelector("#tab-history.active")) loadHistory();

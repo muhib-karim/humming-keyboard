@@ -1,23 +1,23 @@
 :root {
   /* Humming DESIGN.md + docs/BRAND.md tokens. Every text/surface pair >= 4.5:1 WCAG AA. */
-  --bg: #f6f6f8;
-  --fg: #16161a;
-  --muted: #5b5b66;
-  --card: #ffffff;
-  --surface-2: #efeff3;
-  --line: #e2e2e9;
-  --line-strong: #c9c9d4;
-  --accent: #e5486b;
-  --accent-strong: #c93a5b;
-  --accent-pressed: #b03050;
-  --accent-ink: #b03050;
+  --bg: #f6f3ee;
+  --fg: #191719;
+  --muted: #61585a;
+  --card: #fffcf8;
+  --surface-2: #eee8e2;
+  --line: #ddd5ce;
+  --line-strong: #b6a9a6;
+  --accent: #963d56;
+  --accent-strong: #963d56;
+  --accent-pressed: #7e2c42;
+  --accent-ink: #7e2c42;
   --ok: #136b3d;
   --warn: #8a5a00;
   --danger: #b71c1c;
   --pill-ok: #dff5e7;
-  --pill-rec: #fde3ea;
+  --pill-rec: #f9e8eb;
   --pill-rec-ink: #a32a48;
-  --pill-busy: #efeff3;
+  --pill-busy: #eee8e2;
   --pill-busy-ink: #3e3e4a;
   --pill-warn: #fff1d6;
   --radius-s: 6px;
@@ -34,22 +34,22 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0f0f13;
-    --fg: #f2f2f6;
-    --muted: #9a9aa6;
-    --card: #16161b;
-    --surface-2: #1d1d24;
-    --line: #25252e;
-    --line-strong: #353542;
-    --accent: #f0607f;
-    --accent-ink: #f0607f;
+    --bg: #171519;
+    --fg: #f5f0e9;
+    --muted: #bdb2ae;
+    --card: #211f23;
+    --surface-2: #2a262b;
+    --line: #3b343a;
+    --line-strong: #62555d;
+    --accent: #e8a3b3;
+    --accent-ink: #e8a3b3;
     --ok: #6ce0a2;
     --warn: #ffc76b;
     --danger: #ff8a80;
     --pill-ok: #162e22;
     --pill-rec: #351a24;
-    --pill-rec-ink: #ff8fa3;
-    --pill-busy: #25252e;
+    --pill-rec-ink: #e8a3b3;
+    --pill-busy: #3b343a;
     --pill-busy-ink: #d4d4df;
     --pill-warn: #332812;
   }
@@ -119,7 +119,7 @@ nav.side .brand-mark {
   width: 24px;
   height: 24px;
   border-radius: 6px;
-  background: linear-gradient(155deg, #eb4c7b, #ca349c);
+  background: var(--accent-strong);
   display: grid;
   place-items: center;
   flex: none;
@@ -364,11 +364,6 @@ code {
 .pill.transcribing, .pill.loading { background: var(--pill-busy); color: var(--pill-busy-ink); border-color: transparent; }
 .pill.error, .pill.no_model { background: var(--pill-warn); color: var(--warn); border-color: transparent; }
 
-.status-card {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
 
 /* Precision tabular metrics strip with 1px hairline separators */
 .stats-grid {
@@ -552,3 +547,138 @@ label.check { display: flex; gap: 8px; align-items: center; padding: 5px 0; }
 }
 .save-bar { padding: 12px 0 4px; border-top: 1px solid var(--line); margin-top: 14px; }
 .tips ul { margin: 6px 0 0 18px; padding: 0; }
+
+/* Dictation is the workstation's primary surface; the engine catalog is secondary. */
+.dictation-head { margin-bottom: 18px; }
+.dictation-head h1 { margin: 2px 0 2px; font-size: clamp(1.6rem, 3vw, 2.1rem); font-weight: 650; }
+.dictation-head .lead { margin: 0; }
+
+.dictation-kicker {
+  margin: 0;
+  color: var(--muted);
+  font: 650 10px/1.4 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.card.dictation-workspace {
+  border-radius: 14px;
+  padding: 0;
+  overflow: clip;
+}
+
+.dictation-toolbar, .dictation-capture, .dictation-transcript { padding: 14px 16px; }
+.dictation-toolbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.dictation-toolbar h2 { margin: 0 0 2px; font-size: 16px; }
+.dictation-toolbar p { margin: 0; }
+
+.dictation-provider {
+  color: var(--muted);
+  padding: 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  flex: none;
+}
+
+.dictation-capture {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px 10px;
+  align-items: center;
+  background: var(--surface-2);
+  border-block: 1px solid var(--line);
+}
+
+.capture-readout {
+  display: flex;
+  align-items: center;
+  gap: 10px 16px;
+  flex-wrap: wrap;
+}
+.capture-readout .pill { background: transparent; color: var(--fg); padding: 0; border: 0; font-weight: 650; }
+.capture-readout .pill::before {
+  content: "";
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--muted);
+  border-radius: 50%;
+  margin-right: 7px;
+  flex: none;
+}
+.capture-readout .pill.recording::before {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.capture-readout .pill.error::before, .capture-readout .pill.no_model::before {
+  border: 2px solid var(--warn);
+  border-radius: 2px;
+}
+
+.capture-meter { display: flex; align-items: center; gap: 5px; height: 23px; }
+.capture-meter i {
+  display: block;
+  width: 5px;
+  height: 22px;
+  border-radius: 9px;
+  background: var(--muted);
+  transform: scaleY(var(--level, 0.13));
+}
+[data-capture="recording"] .capture-meter i {
+  background: var(--accent);
+  transition: transform 60ms linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .capture-meter i { transform: scaleY(0.13); }
+}
+
+.capture-message {
+  grid-column: 1/-1;
+  min-height: 1.4em;
+  margin: 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+#try-btn { min-height: 44px; white-space: nowrap; }
+
+.dictation-transcript { min-height: 104px; }
+.dictation-transcript .out { overflow-wrap: anywhere; }
+.dictation-transcript .out:empty { min-height: 0; margin: 0; }
+#try-empty { margin: 6px 0 0; }
+.dictation-transcript summary { color: var(--muted); cursor: pointer; min-height: 28px; padding-block: 4px; }
+.dictation-transcript details { margin-top: 7px; border-top: 1px solid var(--line); }
+.dictation-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  color: var(--muted);
+  padding: 3px 0;
+  font-size: 12px;
+}
+.dictation-shortcuts kbd { margin-inline-start: 4px; white-space: nowrap; }
+#tab-home .stats-grid { border-radius: 12px; }
+
+@media (max-width: 800px) {
+  nav.side { width: 151px; }
+  main { padding: 20px 20px 28px; }
+  .dictation-head { margin-bottom: 12px; }
+  .dictation-toolbar, .dictation-capture, .dictation-transcript { padding: 11px 12px; }
+}
+@media (max-width: 560px) {
+  nav.side { width: 52px; padding-inline: 4px; }
+  nav.side .brand { margin-inline: auto; }
+  nav.side button { min-height: 44px; justify-content: center; padding-inline: 4px; }
+  nav.side button span, nav.side .brand > span:last-child, nav.side .foot {
+    clip-path: inset(50%);
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  main { padding-inline: 10px; }
+  .dictation-capture { grid-template-columns: 1fr; }
+  #try-btn { justify-self: start; }
+}

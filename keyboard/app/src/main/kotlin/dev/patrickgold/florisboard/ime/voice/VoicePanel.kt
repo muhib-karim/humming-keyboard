@@ -44,7 +44,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -62,20 +61,50 @@ private const val FULL_PERCENT = 100
 private const val SECONDS_PER_MINUTE = 60L
 private const val BAR_MIDPOINT = 0.5f
 
+// The shared Humming visual language is local to dictation, not the user's keyboard theme.
+private data class VoicePanelPalette(
+    val canvas: Color,
+    val surface: Color,
+    val ink: Color,
+    val muted: Color,
+    val line: Color,
+    val rose: Color,
+)
+
+@Suppress("MagicNumber") // Design token literals.
+private val LightVoicePanel = VoicePanelPalette(
+    canvas = Color(0xFFF6F3EE),
+    surface = Color(0xFFFFFCF8),
+    ink = Color(0xFF191719),
+    muted = Color(0xFF61585A),
+    line = Color(0xFFDDD5CE),
+    rose = Color(0xFF963D56),
+)
+
+@Suppress("MagicNumber") // Design token literals.
+private val DarkVoicePanel = VoicePanelPalette(
+    canvas = Color(0xFF171519),
+    surface = Color(0xFF211F23),
+    ink = Color(0xFFF5F0E9),
+    muted = Color(0xFFBDB2AE),
+    line = Color(0xFF3B343A),
+    rose = Color(0xFFE8A3B3),
+)
+
 /** Fits the existing IME height, with a scrollable draft and distinct actions and status. */
 @Composable
 fun VoiceInputLayout(isNight: Boolean, height: Dp, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val state by HummingVoice.state.collectAsState()
-    val palette = if (isNight) HummingPalette.Dark else HummingPalette.Light
+    val palette = if (isNight) DarkVoicePanel else LightVoicePanel
     val feedback = VoiceFeedback.from(state.phase, state.downloadPct)
 
     Column(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
-            .background(palette.background)
+            .background(palette.canvas)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -107,7 +136,7 @@ fun VoiceInputLayout(isNight: Boolean, height: Dp, modifier: Modifier = Modifier
 }
 
 @Composable
-private fun VoiceOptions(palette: HummingPalette, state: VoiceState, modifier: Modifier, onToggle: () -> Unit) {
+private fun VoiceOptions(palette: VoicePanelPalette, state: VoiceState, modifier: Modifier, onToggle: () -> Unit) {
     val option = if (state.clean) "Clean" else "Verbatim"
     val privacy = when {
         state.incognito && state.offline -> "Private"
@@ -129,19 +158,19 @@ private fun VoiceOptions(palette: HummingPalette, state: VoiceState, modifier: M
         Text(
             text = option,
             modifier = Modifier
-                .border(1.dp, palette.secondary.copy(alpha = 0.4f), RoundedCornerShape(10.dp))
+                .border(1.dp, if (state.clean) palette.rose else palette.muted, RoundedCornerShape(10.dp))
                 .clickable(role = Role.Switch, onClick = onToggle)
                 .semantics { stateDescription = "$option mode" }
                 .heightIn(min = 48.dp)
                 .padding(horizontal = 12.dp, vertical = 12.dp),
-            color = if (state.clean) palette.accentText else palette.onBackground,
+            color = if (state.clean) palette.rose else palette.ink,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
             lineHeight = 20.sp,
         )
         Text(
             text = badges,
-            color = palette.secondary,
+            color = palette.muted,
             fontSize = 13.sp,
             lineHeight = 17.sp,
             maxLines = 2,
@@ -152,7 +181,7 @@ private fun VoiceOptions(palette: HummingPalette, state: VoiceState, modifier: M
 
 @Composable
 private fun VoiceTranscript(
-    palette: HummingPalette,
+    palette: VoicePanelPalette,
     state: VoiceState,
     feedback: VoiceFeedback,
     modifier: Modifier,
@@ -178,7 +207,7 @@ private fun VoiceTranscript(
     ) {
         Text(
             text = state.transcript.ifEmpty { placeholder },
-            color = if (state.transcript.isEmpty()) palette.secondary else palette.onBackground,
+            color = if (state.transcript.isEmpty()) palette.muted else palette.ink,
             fontSize = if (state.transcript.isEmpty()) 15.sp else 19.sp,
             lineHeight = if (state.transcript.isEmpty()) 20.sp else 26.sp,
         )
@@ -186,7 +215,7 @@ private fun VoiceTranscript(
             Text(
                 text = "Open Voice settings",
                 modifier = Modifier.clickable(role = Role.Button, onClick = onSettings).padding(vertical = 14.dp),
-                color = palette.accentText,
+                color = palette.rose,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 lineHeight = 20.sp,
@@ -197,7 +226,7 @@ private fun VoiceTranscript(
 
 @Composable
 private fun VoiceControls(
-    palette: HummingPalette,
+    palette: VoicePanelPalette,
     state: VoiceState,
     feedback: VoiceFeedback,
     onCancel: () -> Unit,
@@ -215,7 +244,7 @@ private fun VoiceControls(
             enabled = feedback != VoiceFeedback.PROCESSING,
             colors = IconButtonDefaults.iconButtonColors(
                 containerColor = palette.surface,
-                contentColor = palette.onBackground,
+                contentColor = palette.ink,
             ),
         ) {
             val label = if (listening) "Cancel and remove these words" else "Close"
@@ -227,10 +256,10 @@ private fun VoiceControls(
             modifier = Modifier.size(52.dp),
             enabled = feedback.canAct,
             colors = IconButtonDefaults.iconButtonColors(
-                containerColor = palette.accentText,
-                contentColor = palette.background,
+                containerColor = palette.rose,
+                contentColor = palette.canvas,
                 disabledContainerColor = palette.surface,
-                disabledContentColor = palette.secondary,
+                disabledContentColor = palette.muted,
             ),
         ) {
             Icon(
@@ -242,14 +271,15 @@ private fun VoiceControls(
 }
 
 @Composable
-private fun VoiceSignalBed(palette: HummingPalette, state: VoiceState, feedback: VoiceFeedback, modifier: Modifier) {
+private fun VoiceSignalBed(palette: VoicePanelPalette, state: VoiceState, feedback: VoiceFeedback, modifier: Modifier) {
     val tone = when (feedback) {
-        VoiceFeedback.LISTENING, VoiceFeedback.ERROR -> palette.accentText
-        else -> palette.secondary
+        VoiceFeedback.LISTENING, VoiceFeedback.ERROR -> palette.rose
+        else -> palette.muted
     }
     Column(
         modifier = modifier
             .background(palette.surface, RoundedCornerShape(12.dp))
+            .border(1.dp, palette.line, RoundedCornerShape(12.dp))
             .padding(horizontal = 10.dp, vertical = 5.dp),
     ) {
         Text(
@@ -271,11 +301,11 @@ private fun VoiceSignalBed(palette: HummingPalette, state: VoiceState, feedback:
                 modifier = Modifier.weight(1f),
             )
             if (feedback == VoiceFeedback.LISTENING) {
-                VoiceElapsed(state.startedAt, palette.secondary)
+                VoiceElapsed(state.startedAt, palette.muted)
             } else if (feedback == VoiceFeedback.DOWNLOAD) {
                 Text(
                     text = "${state.downloadPct.coerceIn(0, FULL_PERCENT)}%",
-                    color = palette.secondary,
+                    color = palette.muted,
                     fontSize = 12.sp,
                     lineHeight = 17.sp,
                 )

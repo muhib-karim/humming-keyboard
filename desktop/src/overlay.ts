@@ -1,49 +1,20 @@
 import { listen } from "@tauri-apps/api/event";
-import {
-  describeCapture, draftTail, formatElapsed, HISTORY_LENGTH,
-  meterHeight, METER_FLOOR, METER_TIMEOUT_MS,
-} from "./overlay-model";
+import { describeCapture, draftTail, formatElapsed } from "./overlay-model";
+import { makeLevelMeter } from "./level-meter";
 import type { CaptureState, Mode, OverlayStatus } from "./overlay-model";
 
-const bars = Array.from(document.querySelectorAll<HTMLElement>("#meter i"));
+const meter = makeLevelMeter(document.getElementById("meter")!);
 const status = document.getElementById("status")!;
 const modeLabel = document.getElementById("mode")!;
 const timer = document.getElementById("timer")!;
 const detail = document.getElementById("detail")!;
 const detailLabel = document.getElementById("detail-label")!;
 const detailText = document.getElementById("detail-text")!;
-const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 let state: CaptureState = "ready";
 let mode: Mode = "dictate";
 let startedAt: number | undefined;
 let tick: number | undefined;
-let lastLevelAt = 0;
-let meterDeadline: number | undefined;
-const history = Array<number>(HISTORY_LENGTH).fill(METER_FLOOR);
-
-function paintMeter() {
-  bars.forEach((bar, i) => {
-    bar.style.setProperty("--level", history[i].toFixed(3));
-  });
-}
-
-function clearMeter() {
-  window.clearTimeout(meterDeadline);
-  meterDeadline = undefined;
-  history.fill(METER_FLOOR);
-  paintMeter();
-}
-
-function expireMeter() {
-  const remaining = METER_TIMEOUT_MS - (performance.now() - lastLevelAt);
-  if (state === "recording" && remaining > 0) {
-    meterDeadline = window.setTimeout(expireMeter, remaining);
-  } else {
-    clearMeter();
-  }
-}
-
 function updateTimer() {
   if (startedAt === undefined || state !== "recording") return;
   const elapsedMs = Math.max(0, performance.now() - startedAt);
@@ -75,13 +46,13 @@ function onStatus(value: OverlayStatus) {
     startedAt = performance.now();
     timer.hidden = false;
     setDetail("", "");
-    clearMeter();
+    meter.reset();
     updateTimer();
     return;
   }
 
   window.clearTimeout(tick);
-  clearMeter();
+  meter.reset();
   // A transcription can take time, but the timer describes capture, not work.
   const finishing = value.state === "transcribing" && startedAt !== undefined;
   if (finishing && previous === "recording" && startedAt !== undefined) {
@@ -92,21 +63,10 @@ function onStatus(value: OverlayStatus) {
   setDetail(next.hint ? "Next" : "", next.hint);
 }
 
-function onLevel(rms: number) {
-  if (state !== "recording" || reduceMotion.matches || !Number.isFinite(rms)) return;
-  history.shift();
-  history.push(meterHeight(rms));
-  paintMeter();
-  lastLevelAt = performance.now();
-  if (meterDeadline === undefined) meterDeadline = window.setTimeout(expireMeter, METER_TIMEOUT_MS);
-}
-
-// If motion preferences change during capture, discard old samples rather
-// than revealing a stale meter when animations are enabled again.
-reduceMotion.addEventListener("change", clearMeter);
-
 void Promise.all([
-  listen<number>("level", ({ payload }) => onLevel(payload)),
+  listen<number>("level", ({ payload }) => {
+    if (state === "recording") meter.sample(payload);
+  }),
   listen<string>("partial-transcript", ({ payload }) => {
     if (state === "recording") setDetail("Draft", draftTail(payload));
   }),

@@ -1,70 +1,28 @@
-<p align="center"><img src="docs/assets/brand/banner.png" alt="Humming: private voice typing on your device (default Offline mode)" width="100%"></p>
+# Humming Keyboard
 
-<!-- vet-brand-kit:start -->
-<p align="center">
-  <img src="docs/assets/brand/logo.svg" alt="Humming Keyboard logo" width="60" height="60">
-</p>
+**Offline voice typing, right where you write.**
 
-<p align="center">
-  <a href="https://muhib-karim.github.io/humming-keyboard/"><img src="docs/assets/brand/btn-site.svg" alt="Live Website"></a>
-  <a href="https://github.com/muhib-karim/humming-keyboard/releases/latest"><img src="docs/assets/brand/btn-download.svg" alt="Download"></a>
-  <a href="#quickstart"><img src="docs/assets/brand/btn-quickstart.svg" alt="Quickstart"></a>
-  <a href="#benchmarks"><img src="docs/assets/brand/btn-benchmarks.svg" alt="Benchmarks"></a>
-</p>
-<!-- vet-brand-kit:end -->
+Speak a message, note or list. Humming turns it into text and cleans up fillers and self-corrections.
+After setup, speech recognition and Clean mode run on your device by default. No account required.
+[How offline mode and optional online features work](#privacy).
 
+[Install Humming](#install) · [Quickstart](#quickstart) ·
+[Website](https://muhib-karim.github.io/humming-keyboard/) · [User guide](docs/USER_GUIDE.md)
 
-<h1 align="center">Humming Keyboard</h1>
+## From speech to text
 
-<p align="center"><strong>Talk, and it types. Offline by default: your voice stays on your device.</strong><br>
-One project, one version: a private keyboard with offline voice typing for Android, plus iPhone, Windows, macOS
-and Linux apps and the website, all built from this repository.</p>
+**What you say:** “Um, meet at 3, no, 4pm.”
 
-<p align="center">
-<a href="https://github.com/muhib-karim/humming-keyboard/releases"><img alt="Latest release, including release candidates" src="https://img.shields.io/github/v/release/muhib-karim/humming-keyboard?include_prereleases&amp;color=e5486b&amp;label=release"></a>
-<a href="https://github.com/muhib-karim/humming-keyboard/actions/workflows/keyboard.yml"><img alt="Android CI" src="https://github.com/muhib-karim/humming-keyboard/actions/workflows/keyboard.yml/badge.svg"></a>
-<a href="https://github.com/muhib-karim/humming-keyboard/actions/workflows/desktop.yml"><img alt="Desktop CI" src="https://github.com/muhib-karim/humming-keyboard/actions/workflows/desktop.yml/badge.svg"></a>
-<a href="https://github.com/muhib-karim/humming-keyboard/actions/workflows/ios.yml"><img alt="iOS CI" src="https://github.com/muhib-karim/humming-keyboard/actions/workflows/ios.yml/badge.svg"></a>
-<a href="https://github.com/muhib-karim/humming-keyboard/actions/workflows/release.yml"><img alt="Release workflow" src="https://github.com/muhib-karim/humming-keyboard/actions/workflows/release.yml/badge.svg"></a>
-<br>
-<a href="https://github.com/muhib-karim/humming-keyboard/actions/workflows/android-emulator.yml"><img alt="Android emulator smoke test" src="https://github.com/muhib-karim/humming-keyboard/actions/workflows/android-emulator.yml/badge.svg"></a>
-<a href="https://github.com/muhib-karim/humming-keyboard/actions/workflows/quality.yml"><img alt="Quality gates: ktlint, detekt, gitleaks, site check" src="https://github.com/muhib-karim/humming-keyboard/actions/workflows/quality.yml/badge.svg"></a>
-<a href="https://github.com/muhib-karim/humming-keyboard/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/muhib-karim/humming-keyboard/actions/workflows/codeql.yml/badge.svg"></a>
-<a href="https://github.com/muhib-karim/humming-keyboard/actions/workflows/pages.yml"><img alt="Website and update mirror" src="https://github.com/muhib-karim/humming-keyboard/actions/workflows/pages.yml/badge.svg"></a>
-<a href="docs/ci/COVERAGE.md"><img alt="Unit-test line coverage of Humming's Android code, measured for 1.7.1: 48.2 percent" src="https://img.shields.io/badge/coverage%20(Humming%20code%2C%201.7.1)-48.2%25-2a2a33"></a>
-<br>
-<a href="#install"><img alt="Platforms: Android, iOS, Windows, macOS, Linux" src="https://img.shields.io/badge/platforms-Android%20%C2%B7%20iOS%20%C2%B7%20Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-18181f"></a>
-<a href="#benchmarks"><img alt="WER 1.77% Best, 2.24% Multilingual, 2.72% Fast (LibriSpeech test-clean, first 200 clips)" src="https://img.shields.io/badge/WER%20test--clean%20(200%20clips)-1.77%25%20Best%20%C2%B7%202.72%25%20Fast-2a2a33"></a>
-<a href="LICENSE"><img src="https://img.shields.io/github/license/muhib-karim/humming-keyboard?style=for-the-badge&color=A78BFA&label=License" alt="License"></a>
-<a href="https://github.com/muhib-karim/humming-keyboard/releases"><img src="https://img.shields.io/github/downloads/muhib-karim/humming-keyboard/total?style=for-the-badge&color=22C55E&label=Total%20Downloads" alt="Total Downloads"></a>
-<a href="https://github.com/muhib-karim/humming-keyboard/stargazers"><img src="https://img.shields.io/github/stars/muhib-karim/humming-keyboard?style=for-the-badge&color=FBBF24&label=Stars" alt="GitHub Stars"></a>
-<a href="https://github.com/muhib-karim/humming-keyboard/network/members"><img src="https://img.shields.io/github/forks/muhib-karim/humming-keyboard?style=for-the-badge&color=38BDF8&label=Forks" alt="GitHub Forks"></a>
-<a href="https://buymeacoffee.com/muhib.karim"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Support-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=071222&labelColor=0B192E" alt="Buy Me a Coffee"></a>
-</p>
+**With Clean mode:** “Meet at 4pm.”
 
-<p align="center">
-<a href="https://muhib-karim.github.io/humming-keyboard/"><strong>Website</strong></a> ·
-<a href="https://github.com/muhib-karim/humming-keyboard/releases/latest"><strong>Download</strong></a> ·
-<a href="docs/USER_GUIDE.md"><strong>User guide</strong></a> ·
-<a href="COMPETITORS.md"><strong>Compare</strong></a> ·
-<a href="CHANGELOG.md"><strong>Changelog</strong></a> ·
-<a href="https://muhib-karim.github.io/humming-keyboard/privacy.html"><strong>Privacy</strong></a> ·
-<a href="https://buymeacoffee.com/muhib.karim"><strong>Support Humming</strong></a>
-</p>
+This example uses the built-in cleanup rules. You can turn Clean mode off to keep more of what you said.
 
-| Android: tap, talk, it types | iPhone: talk, clean text | Desktop: hold a shortcut anywhere |
-|:---:|:---:|:---:|
-| <img src="docs/screenshots/android_dictation.gif" width="220" alt="Android dictation: words appear as an underlined draft while speaking"> | <img src="docs/screenshots/ios_walkthrough.gif" width="220" alt="iPhone dictation with accuracy mode"> | <img src="docs/screenshots/desktop_dictation.gif" width="340" alt="Desktop dictation in the Try it box"> |
+- **Android:** Tap the mic in the Humming keyboard, speak, then tap again to finish in the active text field.
+- **iPhone and iPad:** Dictate in the Humming app, then insert the result using the keyboard extension or copy and paste.
+- **Windows, macOS and Linux:** Hold a shortcut to dictate into the focused app, or use **Try it here** in Humming.
+  Automatic paste depends on system permissions and desktop environment.
 
-<sub>Captures from earlier CI runs (Android emulator in airplane mode, iOS simulator, the desktop interface) playing a
-sample sentence, because CI machines have no microphone. Sample text is made up.</sub>
-
-
-<!-- vet-poster:start -->
-<p align="center">
-  <img src="docs/assets/brand/poster.png" alt="Humming Keyboard architecture overview" width="100%">
-</p>
-<!-- vet-poster:end -->
+[See the app screens](#screenshots) · [Compare speech models and test results](#benchmarks)
 
 ## Quickstart
 
@@ -93,13 +51,13 @@ git clone https://github.com/muhib-karim/humming-keyboard.git && cd humming-keyb
 python3 -m unittest discover -s scripts -p 'test_*.py'               # release, site and CI scripts
 ```
 
-CI runs them on pull requests, each platform's tests when its code changed:
-[what CI checks](CONTRIBUTING.md#what-ci-checks-on-a-pull-request).
+CI runs relevant checks on pull requests when platform code changes.
+[What CI checks](CONTRIBUTING.md#what-ci-checks-on-a-pull-request) · [Workflow runs](https://github.com/muhib-karim/humming-keyboard/actions).
 
 ## Highlights
 
-- **Offline by default, on every platform.** NVIDIA Parakeet on sherpa-onnx on Android and desktop; Apple's on-device
-  recogniser on iPhone, with on-device recognition required (it refuses to run rather than fall back to a server).
+- **Offline after setup.** Android and desktop use downloaded speech models; the iPhone and iPad app requires
+  Apple's on-device recogniser and does not fall back to online recognition.
 - **No account or word quota.** On desktop you can set a recording limit. Longer dictations use more memory
   because desktop buffers audio until you stop.
 - **Drafts while you speak.** Android can show an underlined draft in your text field. On desktop the overlay
@@ -448,9 +406,12 @@ CI table above for claims. With 73 clips, gaps under about half a point are nois
 <img src="docs/screenshots/desktop_settings_dark.png" width="380" alt="Desktop settings, AI polish, local HTTP API &amp; MCP server, dark">
 </p>
 
-More: Android, iPhone and desktop captures in [`docs/screenshots/`](docs/screenshots/), the Gboard voice hand-off in
-the [user guide](docs/USER_GUIDE.md). The captures above are from CI runs on the 1.3/1.4 builds; the `emulator_*`
-captures (including Android's keyboard list and the setup screen) are from the 1.7.1 emulator test.
+These captures show earlier builds and sample data; your current interface may look different. The walkthroughs
+exercise the visible dictation flow with prerecorded or scripted samples, not a live microphone.
+
+Watch the [Android](docs/screenshots/android_dictation.gif), [iOS](docs/screenshots/ios_walkthrough.gif), or
+[desktop](docs/screenshots/desktop_dictation.gif) walkthrough.
+[Browse more captures](docs/screenshots/) · [Read the user guide](docs/USER_GUIDE.md).
 
 ## Architecture
 
@@ -566,6 +527,7 @@ Humming is free and Apache-2.0 with no ads, accounts, or telemetry. If it saves 
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Modules, the dictation pipeline, the update channel, CI |
 | [docs/BRAND.md](docs/BRAND.md) | Colours, icon, design tokens across Android, desktop, iOS and the site |
 | [docs/RELEASING.md](docs/RELEASING.md) | Versioning, signing, release assets, update feeds, tagging |
+| [docs/RELEASE_READINESS.md](docs/RELEASE_READINESS.md) | Release checklist, test evidence, and remaining device and signing checks |
 | [docs/ci/STATIC_ANALYSIS.md](docs/ci/STATIC_ANALYSIS.md) | Every CI quality gate, and how the lint baselines were made |
 | [docs/BENCHMARKS.md](docs/BENCHMARKS.md) | Every speech model measured side by side (1.8): word error rate, speed, memory |
 | [docs/TESTING_v1.8.md](docs/TESTING_v1.8.md) | What was tested for 1.8, with commands and results |

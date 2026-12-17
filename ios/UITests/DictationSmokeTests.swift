@@ -1,0 +1,58 @@
+import XCTest
+
+/// Drives the actual app on an iPhone simulator, using the same deterministic fixtures as the screenshots.
+final class DictationSmokeTests: XCTestCase {
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+    }
+
+    @MainActor
+    func testStopCopyAndClearDictation() {
+        let app = launch(demo: "listening")
+        let mic = app.buttons["mic"]
+        XCTAssertTrue(mic.waitForExistence(timeout: 10))
+        XCTAssertEqual(mic.label, "Stop dictation")
+        mic.tap()
+        assertLabel(mic, "Start dictation")
+
+        let copy = app.buttons["Copy text"]
+        XCTAssertTrue(copy.waitForExistence(timeout: 5))
+        XCTAssertTrue(copy.isEnabled)
+        copy.tap()
+        XCTAssertTrue(app.buttons["Copied"].waitForExistence(timeout: 5))
+
+        app.buttons["Clear"].tap()
+        XCTAssertTrue(app.staticTexts["Your words will appear here as you speak."].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Copy text"].isEnabled)
+    }
+
+    @MainActor
+    func testKeyboardPreviewInsertsFixtureAndDeletesACharacter() {
+        let app = launch(demo: "keyboard")
+        let insert = app.buttons["Insert your latest dictation"]
+        XCTAssertTrue(insert.waitForExistence(timeout: 10))
+        insert.tap()
+
+        let sample = "Please send the quarterly report to the whole team by Friday afternoon."
+        let output = app.staticTexts["keyboard-preview-output"]
+        assertLabel(output, sample)
+        app.buttons["⌫"].tap()
+        assertLabel(output, String(sample.dropLast()))
+    }
+
+    @MainActor
+    private func launch(demo: String) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo", demo]
+        app.launch()
+        return app
+    }
+
+    @MainActor
+    private func assertLabel(_ element: XCUIElement, _ title: String, file: StaticString = #filePath, line: UInt = #line) {
+        let condition = NSPredicate(format: "exists == true AND label == %@", title)
+        let ready = XCTNSPredicateExpectation(predicate: condition, object: element)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 5), .completed,
+                       "Expected “\(title)” on \(element)", file: file, line: line)
+    }
+}

@@ -1,0 +1,45 @@
+name: desktop-native-smoke
+
+# Independent evidence for Linux first-run IPC. This does not gate the shared
+# CI workflow and must not run packaging, signing, tagging, or deployment.
+on:
+  pull_request:
+    paths: ["desktop/**", "core/**", ".github/workflows/desktop-native-smoke.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-native-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  first-run:
+    name: Linux WebKit first-run IPC (experimental)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: App and native WebDriver libraries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
+            libasound2-dev libxdo-dev libssl-dev cmake clang webkit2gtk-driver xvfb xauth dbus
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - name: Build the actual app without installer or signing
+        working-directory: desktop
+        run: npm ci && npm run tauri build -- --debug --no-bundle
+      - name: Verify in the app's native WebKit view (no model or microphone)
+        timeout-minutes: 8
+        run: |
+          cargo install tauri-driver --locked --version 2.0.6
+          xvfb-run -a dbus-run-session -- python3 desktop/ci/native_smoke.py \
+            desktop/src-tauri/target/debug/humming-desktop

@@ -4,7 +4,9 @@
  */
 package com.humming.keyboard
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.SystemClock
 import android.provider.Settings
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -17,6 +19,7 @@ import dev.patrickgold.florisboard.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -100,6 +103,49 @@ class ImeSmokeTest {
         val r = VoiceEdit.voiceCommand("Let's meet on Tuesday", "change Tuesday to Wednesday")
         assertNotNull("VoiceEdit works on Android ART without unsupported regex flags", r?.outcome)
         assertEquals("Let's meet on Wednesday", r!!.outcome!!.text)
+    }
+
+    /** Exercises the real permission dialog on the IME mic path without relying on emulator audio. */
+    @Test
+    fun microphonePermissionCanBeDeniedThenGrantedFromTheKeyboard() {
+        assumeTrue(
+            "run after revoking RECORD_AUDIO, with -e humming.micPermission true",
+            InstrumentationRegistry.getArguments().getString("humming.micPermission") == "true",
+        )
+        val permission = Manifest.permission.RECORD_AUDIO
+        assertEquals(PackageManager.PERMISSION_DENIED, ctx.checkSelfPermission(permission))
+
+        val launch = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)
+        assertNotNull("Humming launch intent", launch)
+        ctx.startActivity(launch!!.addFlags(NEW_TASK))
+        val field = homePreviewField()
+        assertNotNull("Settings home preview field visible", field)
+        field!!.click()
+
+        val editor = By.clazz("android.widget.EditText")
+        val input = device.wait(Until.findObject(editor), TIMEOUT)
+        assertNotNull("Focused preview input", input)
+        val preserved = "Keep this text"
+        input!!.text = preserved
+        val deny = By.res("com.android.permissioncontroller:id/permission_deny_button")
+        val allow = By.res("com.android.permissioncontroller:id/permission_allow_foreground_only_button")
+        val voiceButton = By.desc(Pattern.compile("^(Dictate with Humming\\..*|Retry dictation)$"))
+
+        device.wait(Until.findObject(voiceButton), TIMEOUT)?.click() ?: error("IME voice button not found")
+        device.wait(Until.findObject(deny), TIMEOUT)?.click() ?: error("Microphone permission prompt did not appear")
+        assertTrue("Denial prompt closed", device.wait(Until.gone(deny), TIMEOUT))
+        assertEquals(PackageManager.PERMISSION_DENIED, ctx.checkSelfPermission(permission))
+
+        val preservedInput = editor.text(preserved)
+        val afterDeny = device.wait(Until.findObject(preservedInput), TIMEOUT)
+        assertNotNull("Denial left the existing editor text alone", afterDeny)
+        afterDeny!!.click()
+        device.wait(Until.findObject(voiceButton), TIMEOUT)?.click() ?: error("IME voice button missing after denial")
+        device.wait(Until.findObject(allow), TIMEOUT)?.click() ?: error("Microphone retry prompt did not appear")
+        assertTrue("Grant prompt closed", device.wait(Until.gone(allow), TIMEOUT))
+        assertEquals(PackageManager.PERMISSION_GRANTED, ctx.checkSelfPermission(permission))
+        assertTrue("Granting permission does not insert text", device.wait(Until.hasObject(preservedInput), TIMEOUT))
+        shot("09_microphone_permission")
     }
 
     private fun homePreviewField(): UiObject2? {
