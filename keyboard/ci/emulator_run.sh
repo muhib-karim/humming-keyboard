@@ -84,6 +84,10 @@ adb shell dumpsys meminfo "$PKG" > "$OUT/meminfo_after_voice.txt" || true
 
 instrument smoke -e class com.humming.keyboard.ImeSmokeTest || status=1
 instrument humming_e2e -e class com.humming.keyboard.HummingE2eTest || status=1
+# Preserve the existing failure hierarchy for the synthetic Settings route on this CI emulator.
+for evidence in failure_onboardingAndSettingsPrivacyNavigation_hierarchy.xml; do
+  private_file "ci/$evidence" "$OUT/$evidence"
+done
 INSTRUMENT_TIMEOUT=2m INSTRUMENT_EXPECTED_OK='OK (1 test)' instrument voice_recovery_semantics \
   -e class com.humming.keyboard.VoiceRecoveryActionSemanticsTest || status=1
 

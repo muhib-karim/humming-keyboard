@@ -9,6 +9,8 @@ import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -88,7 +90,7 @@ class HummingE2eTest {
         )
 
         // Navigate to Privacy screen and verify offline-first privacy switches.
-        val privacyRow = scrollAndFindText("Privacy")
+        val privacyRow = findPrivacyInSettingsList()
         assertNotNull("Privacy row on Settings Home", privacyRow)
         privacyRow!!.click()
         assertNotNull(
@@ -202,6 +204,23 @@ class HummingE2eTest {
             }
         }
         return null
+    }
+
+    private fun findPrivacyInSettingsList(): UiObject2? {
+        val privacy = By.pkg(ctx.packageName).text("Privacy")
+        val settingsList = By.pkg(ctx.packageName).scrollable(true)
+        // Scroll within the Settings list, not from full-display coordinates that can hit its preview bar.
+        for (direction in listOf(Direction.DOWN, Direction.UP)) {
+            repeat(4) {
+                device.wait(Until.findObject(privacy), STEP_TIMEOUT)?.let { return it }
+                try {
+                    device.wait(Until.findObject(settingsList), STEP_TIMEOUT)?.scroll(direction, 0.45f)
+                } catch (_: StaleObjectException) {
+                    // The returning route may recompute; select a fresh list on the next bounded pass.
+                }
+            }
+        }
+        return device.wait(Until.findObject(privacy), STEP_TIMEOUT)
     }
 
     private fun scrollAndFindText(label: String): UiObject2? {
