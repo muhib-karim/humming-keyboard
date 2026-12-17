@@ -194,7 +194,7 @@ class VoiceEditorIntegrationTest {
         By.pkg(fixturePackage).desc(VoiceFixtureEditorActivity.focusAction(label))
 
     private fun assertCounts(label: String, commits: Int) {
-        val counts = VoiceFixtureEditorActivity.countsLine(label, commits, composing = 0, deletes = 0)
+        val counts = VoiceFixtureEditorActivity.countsLine(label, commits, 0, 0)
         waitFor(By.pkg(fixturePackage).text(counts), counts)
     }
 
