@@ -69,10 +69,9 @@ pub struct AppState {
     to_focused_app: AtomicBool,
     /// True when the active recording was started via Command Mode (rewrite highlighted text in focused app).
     command_mode: AtomicBool,
-    command_selection: Arc<Mutex<Option<String>>>,
-    /// Name and window title of the app that had focus when dictation started (per-app dictionary, tone & AI context).
-    focused_app: Arc<Mutex<Option<String>>>,
-    focused_title: Arc<Mutex<Option<String>>>,
+    /// App, title and Command Mode selection observations for only this recording.
+    capture_context: Mutex<Option<Arc<focus::CaptureContext>>>,
+    selection_gate: Arc<focus::SelectionGate>,
     preview_stop: Mutex<Option<Arc<AtomicBool>>>,
     capture_id: AtomicU64,
     preview_capture: AtomicU64,
@@ -394,6 +393,7 @@ fn start_dictation(app: &AppHandle, to_focused_app: bool, command_mode: bool) ->
     if state.recorder.is_recording() || state.busy.load(Ordering::SeqCst) {
         return Ok(());
     }
+    state.selection_gate.check_idle().map_err(str::to_owned)?;
     if state.engine.lock().map(|g| g.is_none()).unwrap_or(true) {
         if has_usable_model(app) {
             load_engine(app);
@@ -418,37 +418,27 @@ fn start_dictation(app: &AppHandle, to_focused_app: bool, command_mode: bool) ->
             prev.store(true, Ordering::SeqCst);
         }
     }
-    if let Ok(mut g) = state.command_selection.lock() {
-        *g = None;
-    }
-    if let Ok(mut g) = state.focused_app.lock() {
-        *g = None;
-    }
-    if let Ok(mut g) = state.focused_title.lock() {
-        *g = None;
-    }
-    if to_focused_app {
-        let slot = state.focused_app.clone();
-        let title_slot = state.focused_title.clone();
-        let sel_slot = state.command_selection.clone();
+    let context = Arc::new(focus::CaptureContext::default());
+    let mut context_slot = state.capture_context.lock()
+        .map_err(|_| "Cannot track the current dictation session.".to_string())?;
+    let started = if to_focused_app {
+        // Observe the starting focus while the mic opens. Only the successful
+        // recorder path authorizes the optional clipboard/keyboard probe.
+        let (authorize_selection, capture_started) = std::sync::mpsc::channel();
+        let probe = context.clone();
+        let selection_gate = state.selection_gate.clone();
         let restore_cb = s.restore_clipboard;
         std::thread::spawn(move || {
-            let name = focus::focused_app();
-            if let Ok(mut g) = slot.lock() {
-                *g = name;
-            }
-            let title = focus::focused_window_title();
-            if let Ok(mut g) = title_slot.lock() {
-                *g = title;
-            }
-            if command_mode {
-                let sel = insert::grab_selection(restore_cb);
-                if let Ok(mut g) = sel_slot.lock() {
-                    *g = sel;
-                }
+            probe.observe_app(focus::focused_app());
+            probe.observe_title(focus::focused_window_title());
+            if command_mode && capture_started.recv().is_ok() {
+                probe.probe_selection(&selection_gate, || insert::grab_selection(restore_cb));
             }
         });
-    }
+        Some(authorize_selection)
+    } else {
+        None
+    };
     let capture_id = state.capture_id.fetch_add(1, Ordering::SeqCst) + 1;
     let level_app = app.clone();
     state
@@ -461,6 +451,11 @@ fn start_dictation(app: &AppHandle, to_focused_app: bool, command_mode: bool) ->
             set_status(app, "error", e.clone());
             e
         })?;
+    *context_slot = Some(context.clone());
+    drop(context_slot);
+    if let Some(started) = started {
+        let _ = started.send(());
+    }
     if state.copy_recovery.clear() {
         let _ = app.emit_to("main", "dictation-copy-offer", ());
     }
@@ -518,8 +513,7 @@ fn start_dictation(app: &AppHandle, to_focused_app: bool, command_mode: bool) ->
                     let mut snap_s = st.settings.lock().map(|g| g.clone()).unwrap_or_default();
                     snap_s.model = loaded_model;
                     snap_s.trailing_space = false;
-                    let focused = st.focused_app.lock().ok().and_then(|g| g.clone());
-                    let cleaned = finalize_text_for(&raw, &snap_s, focused.as_deref()).trim().to_string();
+                    let cleaned = finalize_text_for(&raw, &snap_s, context.app_name()).trim().to_string();
                     if stop_flag.load(Ordering::SeqCst) || st.preview_capture.load(Ordering::SeqCst) != capture_id {
                         return;
                     }
@@ -543,6 +537,8 @@ fn stop_dictation(app: &AppHandle) {
             prev.store(true, Ordering::SeqCst);
         }
     }
+    let context = state.capture_context.lock().ok().and_then(|mut slot| slot.take()).unwrap_or_default();
+    context.retire_selection();
     let Some((samples, rate, wall_ms)) = state.recorder.stop() else {
         if capture_id != 0 {
             hide_overlay(app);
@@ -594,14 +590,15 @@ fn stop_dictation(app: &AppHandle) {
         let has_speech = !humming_core::vad::speech_ranges(&pcm, stt::SAMPLE_RATE, &vad).is_empty();
         let raw = if has_speech { engine.transcribe(&pcm) } else { String::new() };
         hide_overlay(&app);
-        let focused = state.focused_app.lock().ok().and_then(|g| g.clone());
-        let title = state.focused_title.lock().ok().and_then(|g| g.clone());
+        let observation = context.app_observation();
+        let focused = context.app_name().map(str::to_owned);
+        let title = context.window_title();
         let mut error = None;
         let mut inserted = false;
 
         let text = if command_mode && to_focused_app {
-            let selection = state.command_selection.lock().ok().and_then(|mut g| g.take()).unwrap_or_default();
-            match llm::rewrite_selection_with_context(&selection, &raw, &s, focused.as_deref(), title.as_deref()) {
+            let selection = context.selection().unwrap_or_default();
+            match llm::rewrite_selection_with_context(&selection, &raw, &s, focused.as_deref(), title) {
                 Ok(rewritten) => {
                     match insert::insert(&rewritten, &s.insert_method, s.restore_clipboard, s.paste_delay_ms) {
                         Ok(()) => inserted = true,
@@ -621,7 +618,7 @@ fn stop_dictation(app: &AppHandle) {
             }
         } else {
             let base_text = finalize_text_for(&raw, &s, focused.as_deref());
-            let mut polished = llm::polish_dictation_with_context(&base_text, &s, focused.as_deref(), title.as_deref());
+            let mut polished = llm::polish_dictation_with_context(&base_text, &s, focused.as_deref(), title);
             if s.trailing_space && !polished.is_empty() && !polished.ends_with('\n') && !polished.ends_with(' ') {
                 polished.push(' ');
             }
@@ -648,10 +645,11 @@ fn stop_dictation(app: &AppHandle) {
                 let result = match &action {
                     voice_edit::Action::Insert(t) => {
                         insert_app = focus::focused_app();
-                        Some(put(t))
+                        Some(focus::ordinary_delivery(observation, insert_app.as_deref(), || put(t)))
                     }
                     voice_edit::Action::Replace { backspaces, text: t } => {
-                        Some(insert::erase(*backspaces).and_then(|()| if t.is_empty() { Ok(()) } else { put(t) }))
+                        Some(insert::erase(*backspaces).and_then(|()| if t.is_empty() { Ok(()) } else { put(t) })
+                            .map_err(focus::DeliveryFailure::Transport))
                     }
                     voice_edit::Action::Nothing => None,
                 };
@@ -671,10 +669,11 @@ fn stop_dictation(app: &AppHandle) {
                         } else {
                             false
                         };
+                        let reason = e.message();
                         error = Some(if offered {
-                            format!("{e}. Couldn't confirm insertion. Check the target app; a copy is available in Humming.")
+                            format!("{reason} A copy is available in Humming.")
                         } else {
-                            format!("{e}. Couldn't confirm insertion. Check the target app before trying again.")
+                            reason
                         });
                         if offered {
                             let _ = app.emit_to("main", "dictation-copy-offer", ());
@@ -1532,9 +1531,8 @@ pub fn run() {
                 downloading: AtomicBool::new(false),
                 to_focused_app: AtomicBool::new(true),
                 command_mode: AtomicBool::new(false),
-                command_selection: Arc::new(Mutex::new(None)),
-                focused_app: Arc::new(Mutex::new(None)),
-                focused_title: Arc::new(Mutex::new(None)),
+                capture_context: Mutex::new(None),
+                selection_gate: Arc::new(focus::SelectionGate::default()),
                 preview_stop: Mutex::new(None),
                 capture_id: AtomicU64::new(0),
                 preview_capture: AtomicU64::new(0),

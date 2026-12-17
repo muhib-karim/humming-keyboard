@@ -134,7 +134,12 @@ When GitHub Actions runs, `desktop.yml` builds both installers on every push tha
    access. On macOS, give Humming **Accessibility** permission for automatic insertion as well.
 2. In **Try it here**, click **Start talking**, say a sentence, then **Stop and transcribe**. Compare the result
    with **What the model heard**. This test does not paste into another app.
-3. In a blank note, use `Ctrl+Shift+Space` (`Cmd+Shift+Space` on Mac). Keep the note focused until the text appears.
+3. In a blank note, use `Ctrl+Shift+Space` (`Cmd+Shift+Space` on Mac). Keep the same field focused until the text appears.
+   Ordinary dictation skips insertion when a capture-start app check is still pending or when the two
+   app observations disagree. It offers the text for explicit copy instead. Matching app names cannot
+   distinguish two fields or windows of the same app, or a switch during delivery. When neither app
+   observation is available (for example, on pure Wayland or when a focus lookup fails), the selected
+   paste/type method remains best effort. A sent keystroke is not proof the editor accepted the text.
    If holding keys is difficult, switch **Settings > Trigger mode** to **Press to start, press again to stop**, then **Save**.
 4. If a shortcut conflicts with another app, use **Record a shortcut** and **Save**. If the shortcut or
    automatic insertion is unavailable (for example, under Wayland), copy the result from **Try it here** or
