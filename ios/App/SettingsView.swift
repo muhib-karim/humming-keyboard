@@ -14,6 +14,15 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
+                    LabeledContent("Speech language", value: Dictation.languageName)
+                    LabeledContent("Speech engine", value: "Apple on-device")
+                } header: {
+                    Text("Offline dictation")
+                } footer: {
+                    Text("Humming can transcribe English (US) on this device when Apple’s on-device recognizer is available. Changing keyboard languages doesn’t change dictation. Humming never switches to online speech recognition.")
+                }
+
+                Section {
                     Toggle("Clean mode", isOn: $settings.cleanMode)
                     Toggle("Remove filler words", isOn: $settings.removeFillers)
                         .disabled(!settings.cleanMode)
@@ -42,13 +51,12 @@ struct SettingsView: View {
                 }
 
                 Section("Privacy") {
-                    Label("Your voice is recognised on this iPhone. Humming asks iOS for on-device recognition only and never falls back to a server.", systemImage: "lock.shield")
+                    Label("Your voice is recognised on this device. Humming asks iOS for on-device recognition only and never falls back to a server.", systemImage: "lock.shield")
                     Label("No account, no analytics, no ads, and no network code.", systemImage: "wifi.slash")
                 }
 
                 Section("About") {
                     LabeledContent("Version", value: version)
-                    LabeledContent("Speech engine", value: "Apple on-device")
                     LabeledContent("Licence", value: "Apache-2.0")
                 }
             }

@@ -22,7 +22,7 @@ class PermissionActivity : Activity() {
         Toast.makeText(
             this,
             if (granted) {
-                "Microphone on. Tap the mic key to dictate."
+                "Microphone allowed. Tap the mic to dictate."
             } else {
                 "Microphone is off. Open the Humming app to allow it."
             },

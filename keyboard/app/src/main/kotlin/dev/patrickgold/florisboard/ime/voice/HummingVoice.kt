@@ -96,6 +96,9 @@ object HummingVoice {
     /** Online mode (opt-in): the phone's speech service instead of the on-device engine. */
     private var online: com.humming.keyboard.OnlineSession? = null
     private fun recording() = recorder != null || online != null
+
+    private fun usesOfflineModel(app: Context): Boolean =
+        Prefs.engine(app) == Prefs.ENGINE_OFFLINE && Prefs.mode(app) == Prefs.MODE_DEVICE
     private var session: StreamingSession? = null
     private var output: DictationOutput? = null
     private var glue = ""
@@ -133,11 +136,16 @@ object HummingVoice {
         // same input session of the field where the dictation started. Back from screen-off or another app, Android
         // starts a fresh input session (the input generation bumps), so nothing is replayed here and the final text
         // goes to History instead (fails closed).
-        if (recording() || busy) output?.attach()
-        _state.update { it.copy(clean = Prefs.cleanMode(app), offline = ModelStore.ready(app)) }
+        val active = recording() || busy
+        if (active) output?.attach()
+        val offlineModel = usesOfflineModel(app)
+        _state.update {
+            val offline = if (active) it.offline else offlineModel && ModelStore.ready(app)
+            it.copy(clean = Prefs.cleanMode(app), offline = offline)
+        }
         ModelDownloader.removeListener(modelListener)
         ModelDownloader.addListener(modelListener)
-        if (Prefs.mode(app) == Prefs.MODE_DEVICE && CoreLoader.whyUnavailable(app) == null) {
+        if (!active && offlineModel && CoreLoader.whyUnavailable(app) == null) {
             if (ModelDownloader.ensure(app)) scheduleWarm(app)
         }
     }
@@ -155,8 +163,12 @@ object HummingVoice {
 
     private val modelListener: (ModelDownloader.State) -> Unit = listener@{ st ->
         main.post {
+            val app = appContext ?: return@post
+            val m = ModelStore.current(app)
+            if (!VoiceModels.canDisplayModelEvent(usesOfflineModel(app), recording() || busy, m.id, st.modelId)) {
+                return@post
+            }
             val s = _state.value
-            val m = appContext?.let { ModelStore.current(it) } ?: VoiceModels.FAST
             if (st.running) {
                 _state.update {
                     it.copy(
@@ -177,8 +189,8 @@ object HummingVoice {
                 _state.update { it.copy(offline = true) }
                 if (s.downloadPct >= 0) {
                     _state.update { it.copy(downloadPct = -1, message = "") }
-                    appContext?.let { scheduleWarm(it) }
-                    if (s.open && s.phase == VoiceState.Phase.PREPARING) appContext?.let { start(it) }
+                    scheduleWarm(app)
+                    if (s.open && s.phase == VoiceState.Phase.PREPARING) start(app)
                 }
             } else if (st.error != null) {
                 _state.update { it.copy(downloadPct = -1, phase = if (it.open) VoiceState.Phase.ERROR else it.phase,
@@ -187,7 +199,9 @@ object HummingVoice {
         }
     }
 
-    private val warmRunnable = Runnable { appContext?.let { if (shouldPrewarm()) warmEngine(it) } }
+    private val warmRunnable = Runnable {
+        appContext?.let { if (usesOfflineModel(it) && shouldPrewarm()) warmEngine(it) }
+    }
 
     /**
      * Pre-warming runs the whole speech model once. On a phone with fast big cores that takes about a second and makes
@@ -250,16 +264,10 @@ object HummingVoice {
             CoreLoader.whyUnavailable(app)?.let { fail("Voice isn't available on this device: $it"); return }
             ModelDownloader.removeListener(modelListener)
             ModelDownloader.addListener(modelListener)
-            if (!ModelDownloader.ensure(app)) {
-                val st = ModelDownloader.state
-                if (st.running) {
-                    val m = ModelStore.current(app)
-                    _state.update { it.copy(downloadPct = st.pct.coerceAtLeast(0),
-                        message = "Getting the voice model (one time) · ${st.pct}% of ${VoiceModels.formatBytes(m.downloadBytes)}") }
-                } else {
-                    _state.update { it.copy(phase = VoiceState.Phase.ERROR) }
-                }
-                return // modelListener starts listening when the model lands
+            val model = ModelStore.current(app)
+            if (!ModelDownloader.ensure(app, model)) {
+                showModelPreparation(model)
+                return // modelListener starts listening when this model lands
             }
         }
         val startedIn = focusedTarget() ?: return fail("Choose a text field, then tap the mic again.")
@@ -407,6 +415,26 @@ object HummingVoice {
             transcript = "", message = "", levels = emptyList(), level = 0f, downloadPct = -1,
             offline = streaming && ModelStore.ready(app), headset = r.bluetoothName, incognito = dictationIncognito(app)) }
         if (BuildConfig.DEBUG) Log.i(TAG, "HUMMING_REC start streaming=$streaming")
+    }
+
+    private fun showModelPreparation(model: com.humming.keyboard.VoiceModel) {
+        val status = ModelDownloader.state
+        when {
+            !status.running -> _state.update { it.copy(phase = VoiceState.Phase.ERROR) }
+            status.modelId != model.id -> {
+                _state.update { it.copy(downloadPct = -1) }
+                fail("Another voice model is downloading. Wait for it to finish, then retry.")
+            }
+            else -> {
+                val size = VoiceModels.formatBytes(model.downloadBytes)
+                _state.update {
+                    it.copy(
+                        downloadPct = status.pct.coerceAtLeast(0),
+                        message = "Getting the voice model (one time) · ${status.pct}% of $size",
+                    )
+                }
+            }
+        }
     }
 
     private fun onPartial(text: String) {

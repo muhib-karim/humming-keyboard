@@ -36,6 +36,8 @@ let meetings: Meeting[] = [];
 let selectedMeetingId: number | null = null;
 let recordingMeetingId: number | null = null;
 let downloading: string | null = null;
+let downloadError = "";
+let lastPackError = "";
 let testing = false;
 let tryPending = false;
 let captureStatus: Status = { state: "loading", message: "Starting Humming…" };
@@ -96,39 +98,84 @@ function renderTryActions() {
 
 function renderStatus(s: Status) {
   captureStatus = s;
-  const label = describeCapture(s, "dictate").label;
+  const label = s.state === "no_model" ? "Setup needed" : describeCapture(s, "dictate").label;
   const pill = $("#status-pill");
   if (pill.textContent !== label) pill.textContent = label;
   pill.className = `pill ${s.state}`;
   const fallback = s.state === "recording" ? (testing ? "Speak now. Stop to see your transcript." : "Dictating into another app.")
-    : s.state === "no_model" ? "Choose a speech model below to get started."
+    : s.state === "no_model" ? "A one-time language download is needed before you can dictate offline."
     : s.state === "transcribing" ? "Turning your speech into text."
     : s.state === "ready" ? "Microphone is off until you start." : "";
-  $("#status-msg").textContent = s.state === "recording" ? fallback : s.message || fallback;
+  $("#status-msg").textContent = s.state === "recording" || s.state === "no_model" ? fallback : s.message || fallback;
+  finishPackFailure();
+  $("#speech-setup-link").hidden = s.state !== "no_model" && !downloadError;
   if (testing && ["ready", "error", "no_model"].includes(s.state)) testing = false;
   renderTryActions();
 }
 
 // ---------------- models ----------------
+const packDownload = $<HTMLButtonElement>("#speech-pack-download");
+const packProgress = $<HTMLProgressElement>("#speech-pack-progress");
+
+function packLanguage(model: Model): string {
+  return model.id === "multi" ? "English + 24 European languages" : "English";
+}
+
+function renderSpeechPack(models: Model[]) {
+  const installed = models.find((m) => m.active && m.downloaded)
+    ?? [...models].reverse().find((m) => m.downloaded);
+  const recommended = models.find((m) => m.id === "fast");
+  $("#speech-language").textContent = installed ? packLanguage(installed) : "English · Recommended";
+  $("#speech-pack-status").textContent = downloadError || (downloading
+    ? (installed ? "Downloading another pack. Your installed pack is still available." : "Downloading the language pack…")
+    : installed ? "Installed on this computer." : recommended ? `One-time ${mb(recommended.download_bytes)} download.` : "No language packs available.");
+  packDownload.hidden = !recommended || !!installed;
+  packDownload.disabled = !!downloading;
+  packDownload.textContent = downloading ? "Downloading…" : "Download English";
+  packProgress.hidden = !downloading;
+}
+
+function finishPackFailure() {
+  // A Quick Start (Lite) warning emits model-error alone. Only a failed
+  // requested download also puts native capture into the matching error state.
+  if (!downloading || !lastPackError || captureStatus.state !== "error" || captureStatus.message !== lastPackError) return;
+  downloading = null;
+  downloadError = "Couldn't download the language pack. Check your connection and try again.";
+  $("#speech-setup-link").hidden = false;
+  void loadModels();
+}
+
+async function startPackDownload(id: string) {
+  if (downloading) return;
+  downloading = id;
+  downloadError = lastPackError = "";
+  packProgress.removeAttribute("value");
+  try {
+    await loadModels();
+    await invoke("download_model", { id });
+  } catch {
+    downloading = null;
+    downloadError = "Couldn't start the download. Please try again.";
+    await loadModels();
+  }
+}
+
+packDownload.addEventListener("click", () => void startPackDownload("fast"));
+
 async function loadModels() {
   const models = await invoke<Model[]>("list_models");
+  renderSpeechPack(models);
   $("#model-list").innerHTML = models.map((m) => `
     <div class="model ${m.active ? "active" : ""}">
-      <div><b>${esc(m.label)}</b> <span class="muted">${mb(m.download_bytes)} download &middot; ${m.wer_pct == null ? "word error rate not measured" : `${m.wer_pct}% word error rate`} &middot; ~${m.ram_mb} MB RAM</span><br/><span class="muted small">${esc(m.blurb)}</span>
-        <div class="progress" id="prog-${m.id}" hidden><div></div></div></div>
+      <div><b>${esc(m.label)}</b> <span class="muted">${packLanguage(m)} &middot; ${mb(m.download_bytes)} download &middot; ${m.wer_pct == null ? "word error rate not measured" : `${m.wer_pct}% word error rate`} &middot; ~${m.ram_mb} MB RAM</span><br/><span class="muted small">${esc(m.blurb)}</span>
+      </div>
       <div class="row">
         ${m.downloaded
-          ? (m.active ? `<span class="pill ready">in use</span>` : `<button data-use="${m.id}">Use</button>`) + ` <button class="link" data-del="${m.id}">Delete</button>`
-          : `<button class="primary" data-get="${m.id}" ${downloading ? "disabled" : ""}>Download</button>`}
+          ? (m.active ? `<span class="pill ready">selected</span>` : `<button data-use="${m.id}" aria-label="Use ${esc(m.label)}">Use</button>`) + ` <button class="link" data-del="${m.id}" aria-label="Delete ${esc(m.label)}">Delete</button>`
+          : `<button data-get="${m.id}" aria-label="Download ${esc(m.label)}" ${downloading ? "disabled" : ""}>${m.id === downloading ? "Downloading…" : "Download"}</button>`}
       </div>
     </div>`).join("");
-  document.querySelectorAll<HTMLButtonElement>("[data-get]").forEach((b) => b.addEventListener("click", async () => {
-    downloading = b.dataset.get!;
-    b.disabled = true;
-    b.textContent = "Downloading...";
-    $(`#prog-${downloading}`).hidden = false;
-    try { await invoke("download_model", { id: downloading }); } catch (e) { alert(String(e)); downloading = null; loadModels(); }
-  }));
+  document.querySelectorAll<HTMLButtonElement>("[data-get]").forEach((b) => b.addEventListener("click", () => void startPackDownload(b.dataset.get!)));
   document.querySelectorAll<HTMLButtonElement>("[data-use]").forEach((b) => b.addEventListener("click", async () => {
     settings = await invoke<Settings>("save_settings", { settings: { ...settings, model: b.dataset.use! } });
     fillSettings();
@@ -636,11 +683,20 @@ async function boot() {
     if (fill) fill.style.width = `${Math.min(100, Math.round(Math.sqrt(e.payload * 8) * 100))}%`;
   });
   await listen<{ id: string; done: number; total: number }>("model-progress", (e) => {
-    const bar = document.querySelector<HTMLElement>(`#prog-${e.payload.id}`);
-    if (bar) { bar.hidden = false; (bar.firstElementChild as HTMLElement).style.width = `${(100 * e.payload.done) / e.payload.total}%`; }
+    const { id, done, total } = e.payload;
+    if (id !== downloading || total <= 0) return;
+    packProgress.max = total;
+    packProgress.value = Math.min(done, total);
   });
-  await listen<string>("model-downloaded", () => { downloading = null; loadModels(); });
-  await listen<string>("model-error", (e) => { downloading = null; alert(e.payload); loadModels(); });
+  await listen<string>("model-downloaded", (e) => {
+    // Quick Start can install Lite before the requested pack finishes.
+    if (e.payload === downloading) { downloading = null; downloadError = lastPackError = ""; }
+    void loadModels();
+  });
+  await listen<string>("model-error", (e) => {
+    lastPackError = e.payload;
+    finishPackFailure();
+  });
   await listen<Meeting>("meeting-updated", (e) => {
     const m = e.payload;
     meetings = [m, ...meetings.filter((x) => x.id !== m.id)];

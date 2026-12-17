@@ -9,6 +9,8 @@ final class DictationSmokeTests: XCTestCase {
     @MainActor
     func testStopCopyAndClearDictation() {
         let app = launch(demo: "listening")
+        let language = app.descendants(matching: .any).matching(identifier: "dictation-language").firstMatch
+        assertLabel(language, "English (US), on-device")
         let mic = app.buttons["mic"]
         XCTAssertTrue(mic.waitForExistence(timeout: 10))
         XCTAssertEqual(mic.label, "Stop dictation")

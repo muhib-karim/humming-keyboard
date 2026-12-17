@@ -9,6 +9,9 @@ import Speech
 /// Each recognition request is restarted as it ends, so there is no length limit. Every finished phrase goes
 /// through Humming's clean-up (the same rules as Android and desktop); accuracy mode turns on the strict rules.
 final class Dictation: ObservableObject {
+    static let languageName = "English (US)"
+    private static let speechLocale = Locale(identifier: "en-US")
+
     @Published private var session = DictationSession()
     var phase: DictationSession.Phase { session.phase }
     var canClear: Bool { !committed.isEmpty || !partial.isEmpty || !session.utterance.isEmpty }
@@ -21,7 +24,7 @@ final class Dictation: ObservableObject {
     weak var settings: AppSettings?
 
     private let engine = AVAudioEngine()
-    private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
+    private let recognizer = SFSpeechRecognizer(locale: Dictation.speechLocale)
     private let lock = NSLock()
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
@@ -91,11 +94,20 @@ final class Dictation: ObservableObject {
         }
     }
 
-    private func begin() {
+    private func availableOfflineRecognizer() -> SFSpeechRecognizer? {
         guard let rec = recognizer, rec.supportsOnDeviceRecognition else {
-            stop(error: "On-device English recognition isn't installed on this iPhone. Add English in Settings > General > Keyboard > Dictation Languages, then try again. Humming never sends your voice to a server.")
-            return
+            stop(error: "On-device English (US) dictation isn’t supported on this device right now. Check the Dictation options in Settings > General > Keyboard. Humming won’t switch to online recognition.")
+            return nil
         }
+        guard rec.isAvailable else {
+            stop(error: "On-device dictation is temporarily unavailable. Try again in a moment. Humming won’t switch to online recognition.")
+            return nil
+        }
+        return rec
+    }
+
+    private func begin() {
+        guard availableOfflineRecognizer() != nil else { return }
         do {
             let audio = AVAudioSession.sharedInstance()
             // .duckOthers is not supported for a record-only session.
@@ -124,15 +136,19 @@ final class Dictation: ObservableObject {
             engine.prepare()
             try engine.start()
             failures = 0
-            SharedStore.latestUtterance = ""
-            startTask(rec)
+            startTask()
         } catch {
             stop(error: "Couldn't start the microphone: \(error.localizedDescription)")
         }
     }
 
-    private func startTask(_ rec: SFSpeechRecognizer) {
-        guard let ticket = session.nextChunk() else { return }
+    private func startTask() {
+        // The framework honors requiresOnDeviceRecognition only while the recognizer
+        // supports it, so recheck on every chunk, not just when opening the microphone.
+        let newRecording = phase == .preparing
+        guard session.isActive, let rec = availableOfflineRecognizer(),
+              let ticket = session.nextChunk() else { return }
+        if newRecording { SharedStore.latestUtterance = "" }
         let req = SFSpeechAudioBufferRecognitionRequest()
         req.shouldReportPartialResults = true
         req.requiresOnDeviceRecognition = true
@@ -158,7 +174,7 @@ final class Dictation: ObservableObject {
                 if self.failures >= 3 {
                     self.stop(error: "On-device recognition stopped responding. Tap the mic to try again.")
                 } else {
-                    self.startTask(rec)   // keep going: no length limit
+                    self.startTask()   // keep going: no length limit
                 }
             }
         }

@@ -17,11 +17,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -33,6 +36,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.KeyboardType
@@ -66,6 +70,7 @@ import com.humming.keyboard.Prefs
 import com.humming.keyboard.VoiceModel
 import com.humming.keyboard.VoiceModels
 import dev.patrickgold.florisboard.lib.compose.FlorisScreen
+import java.util.Locale
 
 private val Ok = Color(0xFF1E9E5A)
 
@@ -89,6 +94,7 @@ fun VoiceScreen() = FlorisScreen {
         val current = remember(picked, tick) { VoiceModels.resolve(picked, ramMb) }
         val ready = remember(current, tick) { ModelStore.ready(app, current) }
         val running = dl.running && dl.modelId == current.id
+        val requested = VoiceModels.byId(picked)
 
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // Status card: the one thing that matters.
@@ -113,10 +119,13 @@ fun VoiceScreen() = FlorisScreen {
                     }
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        if (ready) "Dictation works with no internet at all, even in airplane mode. " +
-                            "Nothing you say ever leaves this phone."
-                        else "A one-time ${VoiceModels.formatBytes(current.downloadBytes)} download. After that, dictation " +
-                            "runs entirely on this phone, with no internet.",
+                        if (ready) {
+                            "${current.label} is downloaded. The Offline speech engine works in airplane mode. " +
+                                "Online speech and optional cloud clean-up are separate settings."
+                        } else {
+                            "Download ${VoiceModels.formatBytes(current.downloadBytes)} once to use the " +
+                                "${current.label} model with the Offline speech engine."
+                        },
                         fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     if (running) {
@@ -148,7 +157,13 @@ fun VoiceScreen() = FlorisScreen {
                 }
             }
 
-            Text("Voice model", fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary)
+            Text(
+                "Offline voice model",
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            offlineLanguageCoverage(requested, current)
             VoiceModels.all.forEach { m ->
                 ModelRow(m, selected = current.id == m.id, fits = VoiceModels.fits(m, ramMb), onDisk = ModelStore.ready(app, m)) {
                     picked = m.id
@@ -177,9 +192,13 @@ fun VoiceScreen() = FlorisScreen {
             )
             ToggleRow("Remove filler words", "Drops um, uh, er and hmm, and \"you know\" between commas. Off keeps them.",
                 Prefs.KEY_FILLERS, Prefs.removeFillers(app))
-            ToggleRow("Accuracy mode", "Stricter clean-up, still on this phone: also removes \"like\", \"basically\" and \"you know\" " +
-                "when they are set off by commas, and a spoken \"period\" at the end. For the most accurate recognition, pick the Best model above.",
-                Prefs.KEY_ACCURACY, Prefs.accuracyMode(app))
+            ToggleRow(
+                "Accuracy mode",
+                "Stricter English clean-up after recognition. Removes extra filler phrases and a final period. " +
+                    "This setting does not change the speech model or its languages.",
+                Prefs.KEY_ACCURACY,
+                Prefs.accuracyMode(app),
+            )
             ToggleRow("Bluetooth headset mic", "Dictate through a connected headset's microphone.", Prefs.KEY_BT_MIC, Prefs.bluetoothMic(app))
             ToggleRow("Voice incognito", "Keep no voice history. The keyboard's incognito mode also turns this on, and keeps nothing in the clipboard.",
                 Prefs.KEY_INCOGNITO, Prefs.voiceIncognito(app))
@@ -217,6 +236,41 @@ fun VoiceScreen() = FlorisScreen {
 }
 
 @Composable
+private fun offlineLanguageCoverage(requested: VoiceModel, current: VoiceModel) {
+    val supported = VoiceModels.languages(VoiceModels.MULTI.id)
+    var showLanguages by remember { mutableStateOf(false) }
+    Text(
+        "Bangla (বাংলা) is available for keyboard typing, not offline dictation. Changing the keyboard layout " +
+            "doesn't change the speech language.",
+        fontSize = 14.sp,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    if (requested.id != current.id) {
+        Text(
+            "Offline uses ${current.label} (English). This phone needs more RAM for ${requested.label}.",
+            fontSize = 14.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    TextButton(onClick = { showLanguages = true }) {
+        Text("See the ${supported.size} Multilingual speech languages")
+    }
+    if (showLanguages) {
+        AlertDialog(
+            onDismissRequest = { showLanguages = false },
+            title = { Text("Multilingual speech languages") },
+            text = {
+                val names = remember(supported) {
+                    supported.map { Locale.forLanguageTag(it).getDisplayLanguage(Locale.ENGLISH) }.sorted()
+                }
+                Text(names.joinToString(", "), modifier = Modifier.verticalScroll(rememberScrollState()))
+            },
+            confirmButton = { TextButton(onClick = { showLanguages = false }) { Text("Done") } },
+        )
+    }
+}
+
+@Composable
 private fun ModelRow(m: VoiceModel, selected: Boolean, fits: Boolean, onDisk: Boolean, onPick: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth().clickable(enabled = fits, onClick = onPick),
@@ -234,9 +288,12 @@ private fun ModelRow(m: VoiceModel, selected: Boolean, fits: Boolean, onDisk: Bo
                         color = if (onDisk) Ok else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Text(m.blurb, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("${m.werPct}% word errors in our test · ~${m.ramMb} MB RAM while dictating" +
-                    if (!fits) " · needs more RAM than this phone has" else "", fontSize = 12.sp,
-                    color = if (fits) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
+                Text(
+                    "English benchmark: ${m.werPct}% word errors · ~${m.ramMb} MB RAM while dictating" +
+                        if (!fits) " · needs more RAM than this phone has" else "",
+                    fontSize = 12.sp,
+                    color = if (fits) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                )
             }
         }
     }

@@ -63,7 +63,7 @@
               <div id="try-meter" class="capture-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
             </div>
             <button type="button" id="try-btn" class="primary" disabled>Start talking</button>
-            <p id="status-msg" class="capture-message">Starting Humming…</p>
+            <p class="capture-message"><span id="status-msg">Starting Humming…</span> <a id="speech-setup-link" href="#speech-pack-title" hidden>Set up dictation</a></p>
           </div>
           <div class="dictation-transcript">
             <h3 class="dictation-kicker">Transcript</h3>
@@ -71,6 +71,23 @@
             <div id="try-out" class="out" aria-live="polite"></div>
             <details id="try-source" hidden><summary>What the model heard</summary><div id="try-raw" class="out raw"></div></details>
           </div>
+        </section>
+        <section class="card speech-pack" id="model-card" aria-labelledby="speech-pack-title">
+          <h2 id="speech-pack-title" tabindex="-1">Offline dictation</h2>
+          <p class="muted">Download a language pack once. Your speech is transcribed on this computer, even without internet.</p>
+          <div class="speech-pack-setup">
+            <div>
+              <strong id="speech-language">Checking language packs…</strong>
+              <p id="speech-pack-status" class="muted small" role="status"></p>
+            </div>
+            <button type="button" id="speech-pack-download" class="primary" hidden>Download English</button>
+          </div>
+          <progress id="speech-pack-progress" aria-label="Language pack download" hidden></progress>
+          <p class="muted small speech-pack-note">Bangla is not available for desktop dictation. Optional AI text tools are separate; leave the provider off to keep text processing offline.</p>
+          <details class="speech-pack-options">
+            <summary>Language packs and advanced options</summary>
+            <div id="model-list"></div>
+          </details>
         </section>
         <div class="dictation-shortcuts" aria-label="Dictation shortcuts">
           <span>Dictate in any app <kbd id="hk-hint">Ctrl+Shift+Space</kbd></span>
@@ -81,11 +98,6 @@
           <div class="stat-tile"><div class="stat-val" id="stat-wpm">0</div><div class="stat-lbl">Avg WPM</div></div>
           <div class="stat-tile"><div class="stat-val" id="stat-saved">0m</div><div class="stat-lbl">Time saved</div></div>
           <div class="stat-tile"><div class="stat-val" id="stat-lat">&mdash;</div><div class="stat-lbl">Median speed</div></div>
-        </div>
-        <div class="card" id="model-card">
-          <h2>Speech engine</h2>
-          <p class="muted">NVIDIA Parakeet &amp; Moonshine ONNX models. Download once, verify by SHA-256, and run locally with automatic standby unload.</p>
-          <div id="model-list"></div>
         </div>
         <div class="card tips" id="tips"></div>
       </section>

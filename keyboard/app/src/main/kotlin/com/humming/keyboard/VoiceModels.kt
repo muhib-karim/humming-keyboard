@@ -37,7 +37,7 @@ object VoiceModels {
     val FAST = VoiceModel(
         id = "fast",
         label = "Fast",
-        blurb = "Parakeet 110M. Instant, very accurate. Recommended.",
+        blurb = "English. Smallest download and fastest in our benchmark.",
         url = REL + "sherpa-onnx-nemo-parakeet_tdt_ctc_110m-en-36000-int8.tar.bz2",
         downloadBytes = 104_337_827L,
         sha256 = "17f945007b52ccd8b7200ffc7c5652e9e8e961dfdf479cefcabd06cf5703630b",
@@ -53,7 +53,7 @@ object VoiceModels {
     val BEST = VoiceModel(
         id = "best",
         label = "Best",
-        blurb = "Parakeet 0.6B. The most accurate; needs a phone with 6 GB of RAM or more.",
+        blurb = "English. Lowest English benchmark error rate; designed for phones with at least 6 GB RAM.",
         url = REL + "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2",
         downloadBytes = 482_440_461L,
         sha256 = "6fc4426b54aa549a0019b8a75b8dea59164e71790a37ac56a045ad57f915f714",
@@ -70,7 +70,7 @@ object VoiceModels {
     val MULTI = VoiceModel(
         id = "multi",
         label = "Multilingual",
-        blurb = "Parakeet 0.6B v3. English plus 24 more European languages; needs a phone with 6 GB of RAM or more.",
+        blurb = "Auto-detects 25 European languages, including English. Designed for phones with at least 6 GB RAM.",
         url = REL + "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2",
         downloadBytes = 488_251_891L,
         sha256 = "a2bc508667e1016024d4a335627c1f3d866a0b9e70a2279fed299b18e756e3d1",
@@ -84,6 +84,28 @@ object VoiceModels {
     )
 
     val all: List<VoiceModel> = listOf(FAST, BEST, MULTI)
+
+    /**
+     * Speech, not keyboard locales. https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
+     */
+    private val multilingualLanguages = listOf(
+        "bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it",
+        "lv", "lt", "mt", "pl", "pt", "ro", "ru", "sk", "sl", "es", "sv", "uk",
+    )
+
+    fun languages(modelId: String): List<String> = when (modelId) {
+        FAST.id, BEST.id -> listOf("en")
+        MULTI.id -> multilingualLanguages
+        else -> emptyList()
+    }
+
+    /** An offline model event must not overwrite a live session or describe the wrong model. */
+    internal fun canDisplayModelEvent(
+        offlineSelected: Boolean,
+        sessionActive: Boolean,
+        selectedModelId: String,
+        eventModelId: String,
+    ): Boolean = offlineSelected && !sessionActive && selectedModelId == eventModelId
 
     /** Whether the English clean-up rules (fillers, self-corrections, spoken commands, lists) apply to [id]'s
      *  output. The Multilingual model may be transcribing German, French, ... so its text only gets spacing

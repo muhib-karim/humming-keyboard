@@ -66,7 +66,12 @@ struct DictateView: View {
         }
     }
 
-    private var offlineChip: some View { Chip(text: "On-device", systemImage: "lock.shield", palette: palette) }
+    private var offlineChip: some View {
+        Chip(text: "\(Dictation.languageName) · On-device", systemImage: "lock.shield", palette: palette)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(Dictation.languageName), on-device")
+            .accessibilityIdentifier("dictation-language")
+    }
     private var accuracyChip: some View { Chip(text: "Accuracy mode", systemImage: "scope", palette: palette) }
 
     private var surface: some View {

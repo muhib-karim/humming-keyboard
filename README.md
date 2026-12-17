@@ -4,7 +4,7 @@
 
 Speak a message, note or list. Humming turns it into text and cleans up fillers and self-corrections.
 After setup, speech recognition and Clean mode run on your device by default. No account required.
-[How offline mode and optional online features work](#privacy).
+Model downloads and update checks are separate from dictation. [See what connects and when](#privacy).
 
 [Install Humming](#install) · [Quickstart](#quickstart) ·
 [Website](https://muhib-karim.github.io/humming-keyboard/) · [User guide](docs/USER_GUIDE.md)
@@ -56,8 +56,9 @@ CI runs relevant checks on pull requests when platform code changes.
 
 ## Highlights
 
-- **Offline after setup.** Android and desktop use downloaded speech models; the iPhone and iPad app requires
-  Apple's on-device recogniser and does not fall back to online recognition.
+- **Offline after setup.** Android and desktop can dictate in English or use the Multilingual model for English
+  and 24 other European languages. Bangla phonetic typing on Android is not Bangla dictation. iPhone and iPad
+  require Apple's on-device U.S. English recogniser and do not fall back to online recognition.
 - **No account or word quota.** On desktop you can set a recording limit. Longer dictations use more memory
   because desktop buffers audio until you stop.
 - **Drafts while you speak.** Android can show an underlined draft in your text field. On desktop the overlay
@@ -69,8 +70,8 @@ CI runs relevant checks on pull requests when platform code changes.
   emoji search, stickers, clipboard history, themes, one-handed, floating and split layouts. Built on FlorisBoard.
 - **Measured accuracy.** 1.77 % (Best), 2.24 % (Multilingual, 25 EU languages) and 2.72 % (Fast, default) word error
   rate on LibriSpeech test-clean (200 clips), with the script and raw output in this repository ([Benchmarks](#benchmarks)).
-- **Private, and checked in code.** No analytics, no ads. A unit test fails the build if any file outside a short list
-  uses a network API ([Privacy](#privacy)).
+- **Private, and checked in code.** No analytics, no ads. An Android source test checks app and library files for
+  direct network APIs outside a short list. It is not a runtime network monitor ([Privacy](#privacy)).
 
 ### New in 2.1: Dev Vocabulary, Sinc DSP, Idle Unload & Design System Overhaul
 
@@ -169,7 +170,7 @@ From the teardowns of [keyboards](COMPETITORS.md#gap-list-ranked) and [dictation
 
 | | **Humming** | Gboard | Microsoft SwiftKey | Ridmik (Bangla) |
 |---|---|---|---|---|
-| Offline voice typing | **Yes**, default, every platform (English; 25 European languages with the Multilingual model on Android and desktop) | Pixel 6 or later, 6 languages | Not in the stable app; an on-device English mode is reported in a beta | No, uses Google's speech service |
+| Offline voice typing | **Yes**, after setup (English; 25 total languages with Multilingual on Android and desktop) | Pixel 6 or later, 6 languages | Not in the stable app; an on-device English mode is reported in a beta | No, uses Google's speech service |
 | Published accuracy | **WER 1.77 % (Best) · 2.24 % (Multi) · 2.72 % (Fast)** | Not published | Not published | Not published |
 | Telemetry | **None** | Usage statistics; federated learning on by default | Typing data opt-in; voice clips opt-out | Play label: may collect personal info and IDs |
 | Voice limits | **None** | Rambler: "usage limits", no numbers | None documented | None documented |
@@ -179,12 +180,12 @@ From the teardowns of [keyboards](COMPETITORS.md#gap-list-ranked) and [dictation
 
 Public sources only, checked 17 October 2026; Fleksy, Typewise, Avro, Bijoy and OpenBangla, every source, and the
 ranked gap list are in **[COMPETITORS.md](COMPETITORS.md)**. Where Humming trails: offline voice is English only on
-iPhone and with the default model (25 European languages need the Multilingual model, on Android and desktop), and
+iPhone and with the default model (Multilingual adds 24 other European languages on Android and desktop), and
 Gboard and SwiftKey support far more typing languages and install from the stores.
 
 | Dictation apps | **Humming 2.1** | Wispr Flow | Typeless | Hex (Anomaly) | Granola | Superwhisper |
 |---|---|---|---|---|---|---|
-| Works offline | **Yes**, default, all 5 platforms (English + 25 EU on Android/desktop) | No, cloud only | No, cloud only (zero retention) | **Yes**, local models (GPU & CPU) | No, cloud ASR + cloud LLM | Yes, local models |
+| Works offline | **Yes** for dictation after setup (English; 25 total with Multilingual on Android/desktop) | No, cloud only | No, cloud only (zero retention) | **Yes**, local models (GPU & CPU) | No, cloud ASR + cloud LLM | Yes, local models |
 | Published accuracy | **1.77 % Best · 2.24 % Multi · 2.72 % Fast** (LibriSpeech test-clean, raw output committed) | Charts only; 8.7 % measured by Superwhisper | Not published | Not published | Not published | 6.6 % WER (own 8-set bench) |
 | Command Mode & voice edit | **Both**: offline `VoiceEdit` + **Command Mode** (window context, local Ollama or BYOK) | Command Mode (Pro, desktop) | Speak-to-edit on selection | Custom pipelines / OpenCode rewrite | Post-call AI chat | On selected text |
 | Live draft & Whisper mode | **Both**: rolling overlay words + **Whisper Mode** (`-54 dB` auto-gain) | Cloud live draft | Whisper mode | Live streaming (desktop) | Live call transcript | Pro live stream |
@@ -204,8 +205,9 @@ Amical, Apple, Google, plus every source and architectural teardown:
 **[COMPETITORS.md#dictation-apps](COMPETITORS.md#dictation-apps)**. Where Humming still trails: desktop ASR decodes the
 final utterance on hotkey release (while previewing rolling drafts every ~1.4 s in the overlay) rather than
 token-by-token live paste into target apps (Hex's strength); macOS remote meeting audio requires a virtual loopback
-device (BlackHole / Loopback) whereas Windows uses native WASAPI loopback and Linux uses PipeWire monitor out of the box;
-and offline voice beyond English + 25 European languages needs Android Online mode.
+device (BlackHole / Loopback) whereas Windows uses native WASAPI loopback and Linux uses PipeWire monitor out of the box.
+Offline Bangla dictation isn't available. Android's optional Online mode may offer other languages, depending on
+phone and speech service, and can send the audio to that service.
 
 <details>
 <summary><strong>Against dictation apps: Wispr Flow, Typeless, Gboard Rambler</strong></summary>
@@ -214,7 +216,7 @@ Checked on the vendors' own pages on 4 October 2026. Prices are per user per mon
 
 | | **Humming** | Wispr Flow | Typeless | Gboard Rambler |
 |---|---|---|---|---|
-| Works fully offline | **Yes**, every platform | No: "Transcription always occurs on the cloud" [1] | No: uses cloud LLM providers [2] | Limited: offline keeps basic clean-up and punctuation only [12] |
+| Works offline | **Yes** for supported dictation after setup | No: "Transcription always occurs on the cloud" [1] | No: uses cloud LLM providers [2] | Limited: offline keeps basic clean-up and punctuation only [12] |
 | Where your voice goes | **Stays on the device** (opt-in Online mode on Android uses the phone's speech service) | Wispr's cloud [1] | Cloud, "zero data retention" [2] | Google; "never saved, stored, or shared" [12] |
 | Price | **Free**, Apache-2.0 | Free tier; Pro $12-15 [5] | Free tier; Pro $12 yearly / $30 monthly [6] | Free with Gboard |
 | Free-tier limit | **None** | 2,000 words/week desktop, 1,000/week mobile [5] | "Limited words" [6] | None stated |
@@ -291,15 +293,16 @@ No account, no analytics, no ads, and no cloud speech engine of Humming's own. F
 [privacy policy](https://muhib-karim.github.io/humming-keyboard/privacy.html) (source:
 [play/PRIVACY_POLICY.md](play/PRIVACY_POLICY.md)).
 
-- **Android's offline speech recognition runs locally.** `NetworkAuditTest` scans every Kotlin and Java source in the app and
-  its libraries and fails the unit tests if any file other than `ModelDownload.kt`, `GifSearch.kt`, `LlmCleanup.kt` and
-  `AppUpdate.kt` uses a network API; no voice-path file may import `java.net`. It is a check on the code as written,
-  not a firewall at run time.
+- **Android's Offline speech engine runs locally.** `NetworkAuditTest` checks app and library Kotlin/Java files for
+  direct network APIs outside `ModelDownload.kt`, `GifSearch.kt`, `LlmCleanup.kt` and `AppUpdate.kt`. Its voice-path
+  assertions are static source checks, not a runtime firewall or a check on the phone's Online speech service.
+  The separate AI clean-up setting can send text even when the speech engine is Offline.
 - **Downloads, updates and optional network features:**
   1. the one-time speech model download from the sherpa-onnx GitHub release, checked against a pinned SHA-256 (Wi-Fi
      only if you choose);
-  2. the update check of the sideloaded APK (off by default, opt in under Settings > Updates; Android always asks
-     before installing) and of the desktop app (on by default); neither sends audio, text or identifiers;
+  2. the update check of the sideloaded APK (automatic checks off by default; opt in under Settings > Updates,
+     and Android asks before installing) and the desktop app (checks even when automatic installation is off).
+     These checks do not send dictation content; the update host can see ordinary connection metadata;
   3. Android GIF search (off by default, off in incognito unless allowed): only the words typed in its search box, to Openverse;
   4. Android AI clean-up with your own key (off by default, never in incognito): the dictated **text**, never audio;
   5. Android Online mode (off by default): hands **audio** to the phone's own speech service. Incognito does not switch it off,
@@ -311,7 +314,8 @@ No account, no analytics, no ads, and no cloud speech engine of Humming's own. F
   See [what is stored and shared](desktop/README.md#privacy-and-network-access).
 - **Android backup**: if Android's device backup is on, Android may copy Humming's settings and personal dictionary
   to your Google account; Humming itself sends nothing.
-- **iPhone**: Apple's recogniser with on-device recognition required; the iOS app has no network code.
+- **iPhone and iPad**: Humming requests Apple's on-device U.S. English (`en-US`) recogniser. If it is unavailable,
+  Humming does not switch to online recognition.
 
 ## Benchmarks
 
