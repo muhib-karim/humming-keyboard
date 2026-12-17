@@ -92,19 +92,24 @@ public final class VoiceFixtureEditorActivity extends Activity {
     }
 
     private void requestImeFor(EditText field) {
-        // Focus can precede the IME connection. Schedule the show request for the focused editor.
+        // Focus can precede the IME connection. Schedule the show request and a delayed IMM fallback.
         field.post(() -> {
-            if (!field.isFocused()) return;
+            if (!field.isFocused() || !field.hasWindowFocus()) return;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 WindowInsetsController controller = field.getWindowInsetsController();
                 if (controller != null) {
                     controller.show(WindowInsets.Type.ime());
-                    return;
                 }
             }
-            if (!field.hasWindowFocus()) return;
             InputMethodManager ime = getSystemService(InputMethodManager.class);
-            if (ime != null) ime.showSoftInput(field, 0);
+            if (ime != null) {
+                ime.showSoftInput(field, InputMethodManager.SHOW_IMPLICIT);
+                field.postDelayed(() -> {
+                    if (field.isFocused() && field.hasWindowFocus()) {
+                        ime.showSoftInput(field, InputMethodManager.SHOW_IMPLICIT);
+                    }
+                }, 250L);
+            }
         });
     }
 

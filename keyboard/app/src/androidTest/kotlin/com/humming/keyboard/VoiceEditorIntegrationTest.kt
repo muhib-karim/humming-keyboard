@@ -374,6 +374,11 @@ class VoiceEditorIntegrationTest {
     private fun startFixture() {
         TestAudio.set(fixture.absolutePath)
         device.waitForIdle(IDLE_WAIT_MS)
+        if (device.wait(Until.findObject(mic), IME_SETTLE_WAIT_MS) == null) {
+            phase("retry: tapping focused editor to show IME")
+            device.findObject(By.pkg(fixturePackage).focused(true))?.click()
+            device.waitForIdle(IDLE_WAIT_MS)
+        }
         tap(mic, "keyboard microphone")
         waitForVoiceState("native IME is listening") { it.phase == VoiceState.Phase.LISTENING }
         waitFor(stop, "Native IME capture has started")
@@ -432,6 +437,7 @@ class VoiceEditorIntegrationTest {
         const val CLEANUP_SECONDS = 5L
         const val EVIDENCE_SECONDS = 3L
         const val IDLE_WAIT_MS = 1_000L
+        const val IME_SETTLE_WAIT_MS = 5_000L
         const val INSERT_BOUNDS_WAIT_MS = 10_000L
         const val INSERT_BOUNDS_IDLE_MS = 500L
         const val INSERT_BOUNDS_POLL_MS = 100L
