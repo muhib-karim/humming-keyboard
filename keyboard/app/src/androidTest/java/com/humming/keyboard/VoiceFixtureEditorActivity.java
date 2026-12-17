@@ -7,6 +7,8 @@ import android.os.Bundle;
 import android.text.InputType;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputConnectionWrapper;
@@ -80,12 +82,22 @@ public final class VoiceFixtureEditorActivity extends Activity {
         focus.setText(label);
         focus.setContentDescription(focusAction(label));
         focus.setOnClickListener(view -> {
-            field.requestFocus();
+            if (!field.requestFocus()) return;
             field.setSelection(field.length());
-            InputMethodManager ime = getSystemService(InputMethodManager.class);
-            if (ime != null) {
-                ime.showSoftInput(field, InputMethodManager.SHOW_IMPLICIT);
-            }
+            // Focus can precede the IME connection. Schedule the show request for the focused editor.
+            field.post(() -> {
+                if (!field.isFocused()) return;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    WindowInsetsController controller = field.getWindowInsetsController();
+                    if (controller != null) {
+                        controller.show(WindowInsets.Type.ime());
+                        return;
+                    }
+                }
+                if (!field.hasWindowFocus()) return;
+                InputMethodManager ime = getSystemService(InputMethodManager.class);
+                if (ime != null) ime.showSoftInput(field, 0);
+            });
         });
         choices.addView(focus, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         return field;
