@@ -123,6 +123,7 @@ jobs:
           ls -la shots
       - name: Unsigned .ipa
         run: |
+          set -euo pipefail
           xcodebuild -project ios/Humming.xcodeproj -scheme Humming -configuration Release -sdk iphoneos \
             -destination generic/platform=iOS -derivedDataPath build/dev \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -40
@@ -138,6 +139,7 @@ jobs:
           V=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Info.plist")
           mkdir -p ipa/Payload && cp -R "$APP" ipa/Payload/
           (cd ipa && zip -qry "../Humming_${V}_unsigned.ipa" Payload)
+          python3 scripts/check_ios_privacy_manifest.py "Humming_${V}_unsigned.ipa"
           shasum -a 256 Humming_*_unsigned.ipa | tee SHA256SUMS.txt
           echo "### iOS ${V} unsigned ipa" >> "$GITHUB_STEP_SUMMARY"; cat SHA256SUMS.txt >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

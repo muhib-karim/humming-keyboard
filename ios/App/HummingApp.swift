@@ -51,6 +51,7 @@ struct RootView: View {
             case "recovery": dictation.demoRecoveryScreen()
             case "walkthrough": dictation.demoWalkthrough()
             case "keyboard": dictation.demo(committed: Demo.sample, partial: ""); tab = 1
+            case "keyboard-literal": dictation.demo(committed: "Delete Tuesday.", partial: ""); tab = 1
             case "settings": tab = 2
             default: break
             }

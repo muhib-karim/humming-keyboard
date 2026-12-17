@@ -72,6 +72,23 @@ final class DictationSmokeTests: XCTestCase {
     }
 
     @MainActor
+    func testKeyboardInsertsCommandShapedDictationAsLiteralText() {
+        let app = launch(demo: "keyboard-literal")
+        let insert = app.buttons["Insert your latest dictation"]
+        XCTAssertTrue(insert.waitForExistence(timeout: 10))
+        app.buttons["A"].tap()
+        let output = app.staticTexts["keyboard-preview-output"]
+        assertLabel(output, "A")
+        insert.tap()
+        assertLabel(output, "ADelete Tuesday.")
+        XCTAssertFalse(app.buttons["Apply voice edit"].exists)
+
+        app.tabBars.buttons["Settings"].tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.switches["Edit by voice"].exists)
+    }
+
+    @MainActor
     private func launch(demo: String) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-demo", demo]

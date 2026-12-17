@@ -80,7 +80,6 @@ final class Dictation: ObservableObject {
         committed = ""
         transcript = ""
         SharedStore.latestDictation = ""
-        SharedStore.latestUtterance = ""
     }
 
     private func start() {
@@ -157,10 +156,8 @@ final class Dictation: ObservableObject {
     private func startTask() {
         // The framework honors requiresOnDeviceRecognition only while the recognizer
         // supports it, so recheck on every chunk, not just when opening the microphone.
-        let newRecording = phase == .preparing
         guard session.isActive, let rec = availableOfflineRecognizer(),
               let ticket = session.nextChunk() else { return }
-        if newRecording { SharedStore.latestUtterance = "" }
         let req = SFSpeechAudioBufferRecognitionRequest()
         req.shouldReportPartialResults = true
         req.requiresOnDeviceRecognition = true
@@ -278,7 +275,6 @@ final class Dictation: ObservableObject {
                                             fillers: settings?.removeFillers ?? true, replacements: vocab.replacements)
         SharedStore.latestDictation = committed
         session.append(raw)
-        SharedStore.latestUtterance = session.utterance
     }
 
     #if DEBUG && targetEnvironment(simulator)

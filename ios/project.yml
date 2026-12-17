@@ -22,6 +22,8 @@ targets:
     sources:
       - App
       - Shared
+      - path: Privacy/App/PrivacyInfo.xcprivacy
+        buildPhase: resources
     dependencies:
       - package: HummingCore
       - target: HummingKeyboard
@@ -53,6 +55,8 @@ targets:
     sources:
       - Keyboard
       - Shared
+      - path: Privacy/Keyboard/PrivacyInfo.xcprivacy
+        buildPhase: resources
     dependencies:
       - package: HummingCore
     settings:

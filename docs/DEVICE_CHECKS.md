@@ -43,8 +43,11 @@ The [simulator walkthrough](../.github/workflows/ios.yml) uses demo text. Test e
   **Clear** the app between fresh notes. While a live draft is visible, clear it and check that recording
   stops and no words reappear. A cancelled permission request must not start a later recording.
 - [ ] In your note, select Humming using the globe key. With App Group sharing available, tap **Insert your
-  latest dictation** once and verify one insertion. If the app and keyboard cannot share text, test
-  **Copy & use in keyboard** followed by the editor's normal Paste command. Log the fallback separately.
+  latest dictation** once without using Copy and verify one insertion. Repeat with a sentence like “Delete
+  Tuesday.” and verify it is inserted as text and does not delete existing words. External voice edits are off
+  on iOS until the signed handoff has been verified. Record any signed/device check not run.
+- [ ] Separately test **Copy text** in Humming followed by the note editor's ordinary **Paste**. This fallback
+  does not require keyboard **Allow Full Access**. It does not verify App Group sharing.
 - [ ] Check the extension works for ordinary typing without **Allow Full Access**. The extension's own
   **Paste** control requires it. Do not enable it just to test ordinary typing.
 

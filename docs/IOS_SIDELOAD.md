@@ -39,9 +39,10 @@ settings and custom words are kept.
 3. In any app, hold the globe key and choose Humming.
 
 **Why dictation happens in the app:** iOS does not let keyboard extensions use the microphone. Open Humming, tap
-the mic, talk, tap again to stop. The text appears in the red strip at the top of the Humming keyboard, and one tap
-inserts it wherever you are typing. With a sideloaded build the App Group that shares this between app and keyboard
-may not carry over; use **Copy & use in keyboard** and the keyboard's paste button (Full Access) instead.
+**Start dictation**, speak, then tap **Stop dictation**. If signing preserved the shared App Group, the
+Humming keyboard shows your latest transcript above the keys. Tap once to insert it as text. Voice commands
+do not edit text in other apps on this build. If the transcript doesn't appear, tap **Copy text** in
+Humming and use the editor's ordinary **Paste**; this does not require **Allow Full Access**.
 
 ## Privacy
 Dictation uses Apple's speech recogniser with `requiresOnDeviceRecognition` on: audio is processed on the device

@@ -123,13 +123,14 @@ These changes describe the development branch. [GitHub Releases](https://github.
 
 ### New in 1.8: edit by voice, two more speech models, Handy and Amical compared
 
-- **Edit by voice** on Android, iPhone and desktop. Say a whole utterance such as "change Tuesday to Wednesday",
+- **Edit by voice** on Android and desktop. Say a whole utterance such as "change Tuesday to Wednesday",
   "delete the word really", "capitalize monday" or "undo that", and Humming edits the text you already have instead of
   typing the words. It only acts when the whole utterance is the command (at most 14 words) and the word you name is
   really there; otherwise the words are typed as normal dictation ("change the oil to synthetic" stays text). One rule
   set in the shared Rust core, ported to Kotlin and Swift, all checked against the same 36 test cases
   (`core/testdata/voice_edit_vectors.json`). On desktop it edits only Humming's own last insertion, in the same app.
-  On by default, with a switch ("Edit by voice") on every platform.
+  On by default on those platforms. On iPhone and iPad, Humming inserts dictation as text; editing another
+  app by voice is disabled pending signed-device verification.
 - **Two new speech models.** *Multilingual* (NVIDIA Parakeet TDT 0.6B v3, int8) types 25 European languages on Android
   and desktop (phones with 6 GB of memory or more); the English clean-up rules are switched off for it. *Balanced* on
   desktop (Moonshine base, int8) uses less memory than Fast, at slightly lower accuracy and speed. Fast stays the
