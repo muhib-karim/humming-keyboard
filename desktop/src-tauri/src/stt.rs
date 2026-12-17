@@ -179,23 +179,12 @@ pub fn split_points_max(samples: &[f32], rate: usize, max_s: usize) -> Vec<usize
     cuts
 }
 
-/// Linear resampling to 16 kHz (speech-grade; the mic usually runs at 44.1 or 48 kHz).
+/// Anti-aliased Hann-windowed sinc resampling to 16 kHz (speech-grade; mic/WAV audio is often 44.1 or 48 kHz).
 pub fn to_16k(samples: &[f32], rate: u32) -> Vec<f32> {
     if rate == SAMPLE_RATE || samples.is_empty() {
         return samples.to_vec();
     }
-    let ratio = rate as f64 / SAMPLE_RATE as f64;
-    let n = (samples.len() as f64 / ratio).floor() as usize;
-    (0..n)
-        .map(|i| {
-            let x = i as f64 * ratio;
-            let j = x.floor() as usize;
-            let f = (x - j as f64) as f32;
-            let a = samples[j.min(samples.len() - 1)];
-            let b = samples[(j + 1).min(samples.len() - 1)];
-            a + (b - a) * f
-        })
-        .collect()
+    humming_core::dsp::resample_sinc(samples, rate, SAMPLE_RATE)
 }
 
 #[cfg(test)]

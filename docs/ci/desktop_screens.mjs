@@ -26,17 +26,19 @@ const mock = () => {
     insert_method: "paste", restore_clipboard: true, paste_delay_ms: 150, trailing_space: true, input_device: "", meeting_device: "", meeting_system_device: "PipeWire System Monitor (Loopback)",
     whisper_mode: false, live_preview: true, show_overlay: true, launch_at_login: false, history_enabled: true, history_limit: 500, max_seconds: 0, auto_update: true,
     llm_provider: "ollama", llm_endpoint: "", llm_model: "llama3.2:3b", llm_api_key: "", llm_polish_dictation: false,
-    local_api_enabled: true, local_api_port: 17831, local_api_token: "demo-token", schema: 2,
+    local_api_enabled: true, local_api_port: 17831, local_api_token: "demo-token",
+    dev_vocab_pack: true, vocab_fuzzy_threshold: 0.25, noise_suppression: false, model_unload_mins: 15, audio_feedback: false,
+    schema: 2,
   };
   const meetings = [
     {
       id: 1, title: "Q4 Release & Launch Sync", started_ms: now - 1800e3, ended_ms: now - 300e3,
       notes: "- Confirm Android ICU regex fix landed\n- Ship dual-track Meeting Notepad & built-in MCP\n- Verify GitHub Pages deploy",
       template: "summary",
-      summary: "# Q4 Release & Launch Sync\n\n## Executive Summary\nTeam aligned on shipping v2.0 with offline Command Mode, dual-track botless Meeting Notepad, built-in local MCP server, Whisper Mode, and live overlay draft preview.\n\n## Action Items\n- [00:14 · You] Verify Android 14 emulator smoke test passes on CI.\n- [00:38 · Remote] Publish updated GitHub Pages homepage with verified installer sizes.",
+      summary: "# Q4 Release & Launch Sync\n\n## Executive Summary\nTeam aligned on shipping v2.1 with offline Command Mode, dual-track botless Meeting Notepad, built-in local MCP server, Whisper Mode, and live overlay draft preview.\n\n## Action Items\n- [00:14 · You] Verify Android 14 emulator smoke test passes on CI.\n- [00:38 · Remote] Publish updated GitHub Pages homepage with verified installer sizes.",
       segments: [
         { ts_ms: now - 1786e3, elapsed_s: 14, speaker: "You", text: "We need to verify the Android 14 emulator smoke test passes before cutting the tag." },
-        { ts_ms: now - 1762e3, elapsed_s: 38, speaker: "Remote", text: "I will publish the updated homepage with the live binary size comparison against Granola and Hex." },
+        { ts_ms: now - 1762e3, elapsed_s: 38, speaker: "Remote", text: "I will publish the updated homepage with the live binary size comparison against cloud dictation suites." },
         { ts_ms: now - 1730e3, elapsed_s: 70, speaker: "You", text: "Everything runs locally on Parakeet and MCP queries stay on loopback 127.0.0.1." },
       ],
     },
@@ -56,9 +58,9 @@ const mock = () => {
     get_settings: () => settings,
     save_settings: (a) => Object.assign(settings, a.settings),
     get_status: () => status,
-    update_status: () => ({ state: "up_to_date", current: "2.0.0", latest: null, notes: null, message: "Humming is up to date", done: 0, total: 0, last_checked: 1790000000, can_install: true }),
-    check_for_updates: () => ({ state: "up_to_date", current: "2.0.0", latest: null, notes: null, message: "Humming is up to date", done: 0, total: 0, last_checked: 1790000000, can_install: true }),
-    app_info: () => ({ version: "2.0.0", os: "linux", arch: "x86_64", provider: "auto", models_dir: "~/.local/share/humming/models", history_file: "~/.local/share/humming/history.json" }),
+    update_status: () => ({ state: "up_to_date", current: "2.1.0", latest: null, notes: null, message: "Humming is up to date", done: 0, total: 0, last_checked: 1790000000, can_install: true }),
+    check_for_updates: () => ({ state: "up_to_date", current: "2.1.0", latest: null, notes: null, message: "Humming is up to date", done: 0, total: 0, last_checked: 1790000000, can_install: true }),
+    app_info: () => ({ version: "2.1.0", os: "linux", arch: "x86_64", provider: "auto", models_dir: "~/.local/share/humming/models", history_file: "~/.local/share/humming/history.json" }),
     get_usage_stats: () => ({ total_dictations: 142, total_words: 8420, total_audio_ms: 3560000, avg_wpm: 142, time_saved_secs: 9070, median_latency_ms: 215 }),
     list_models: () => [
       { id: "fast", label: "Fast", blurb: "Parakeet 110M. Instant and very accurate. Recommended.", download_bytes: 104337827, disk_bytes: 126e6, ram_mb: 500, wer_pct: 2.7, downloaded: true, active: true },

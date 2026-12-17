@@ -7,10 +7,10 @@
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <nav class="side">
+    <nav class="side" aria-label="Primary">
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="#fff">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="#fff">
             <rect x="2" y="9" width="2.6" height="6" rx="1.3"/>
             <rect x="6.35" y="6" width="2.6" height="12" rx="1.3"/>
             <rect x="10.7" y="3" width="2.6" height="18" rx="1.3"/>
@@ -18,24 +18,41 @@
             <rect x="19.4" y="9" width="2.6" height="6" rx="1.3"/>
           </svg>
         </span>
-        Humming
+        <span>Humming</span>
       </div>
-      <button data-tab="home" class="active">Home</button>
-      <button data-tab="meetings">Meetings</button>
-      <button data-tab="history">History</button>
-      <button data-tab="dictionary">Dictionary</button>
-      <button data-tab="settings">Settings</button>
+      <button type="button" data-tab="home" class="active">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg>
+        <span>Dictation</span>
+      </button>
+      <button type="button" data-tab="meetings">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8M8 13h5"/></svg>
+        <span>Meetings</span>
+      </button>
+      <button type="button" data-tab="history">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <span>History</span>
+      </button>
+      <button type="button" data-tab="dictionary">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+        <span>Dictionary</span>
+      </button>
+      <button type="button" data-tab="settings">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M4.93 4.93l2.12 2.12m9.9 9.9 2.12 2.12M2 12h3m14 0h3M4.93 19.07l2.12-2.12m9.9-9.9 2.12-2.12"/></svg>
+        <span>Settings</span>
+      </button>
       <div class="foot" id="version"></div>
     </nav>
     <main>
       <section id="tab-home" class="tab active">
-        <h1>Talk, and it types.</h1>
-        <p class="lead">Hold <kbd id="hk-hint">Ctrl+Shift+Space</kbd> in any app to dictate, or select text and hold
-          <kbd id="cmd-hk-hint">Ctrl+Shift+E</kbd> for Command Mode. Offline by default on this computer.</p>
+        <header class="page-head">
+          <h1>Talk, and it types.</h1>
+          <p class="lead">Hold <kbd id="hk-hint">Ctrl+Shift+Space</kbd> in any app to dictate, or select text and hold
+            <kbd id="cmd-hk-hint">Ctrl+Shift+E</kbd> for Command Mode. Runs offline on this machine.</p>
+        </header>
         <div class="card status-card">
           <span id="status-pill" class="pill">starting</span>
           <span id="status-msg"></span>
-          <span id="provider-badge" class="pill" style="margin-left:auto">CPU</span>
+          <span id="provider-badge" class="pill ml-auto mono-pill">CPU</span>
         </div>
         <div class="stats-grid" aria-label="Productivity stats">
           <div class="stat-tile"><div class="stat-val" id="stat-words">0</div><div class="stat-lbl">Words dictated</div></div>
@@ -44,15 +61,14 @@
           <div class="stat-tile"><div class="stat-val" id="stat-lat">&mdash;</div><div class="stat-lbl">Median speed</div></div>
         </div>
         <div class="card" id="model-card">
-          <h2>Speech model</h2>
-          <p class="muted">NVIDIA Parakeet, the same models as the Humming keyboard on Android. Runs offline: download once,
-            and nothing you say leaves this computer. English.</p>
+          <h2>Speech engine</h2>
+          <p class="muted">NVIDIA Parakeet &amp; Moonshine ONNX models. Download once, verify by SHA-256, and run locally with automatic standby unload.</p>
           <div id="model-list"></div>
         </div>
         <div class="card">
           <h2>Try it here</h2>
-          <p class="muted">Click, talk, click again. The result shows below instead of being pasted.</p>
-          <button id="try-btn" class="primary">Start talking</button>
+          <p class="muted">Click, talk, click again. The result renders below instead of pasting into another window.</p>
+          <button type="button" id="try-btn" class="primary">Start talking</button>
           <div id="try-out" class="out" aria-live="polite"></div>
           <details><summary>What the model heard</summary><div id="try-raw" class="out raw"></div></details>
         </div>
@@ -69,8 +85,8 @@
         </div>
         <div class="card mtg-controls">
           <div class="row between">
-            <input id="mtg-title" placeholder="Meeting title (e.g. Q4 Product Sync)" style="flex:1;min-width:200px" />
-            <button id="mtg-toggle" class="primary">Start meeting</button>
+            <input id="mtg-title" class="flex-1-input" placeholder="Meeting title (e.g. Q4 Product Sync)" />
+            <button type="button" id="mtg-toggle" class="primary">Start meeting</button>
           </div>
           <div class="mtg-devices">
             <label class="mtg-dev-field"><span>Your mic</span><select id="mtg-device" title="Your microphone"></select></label>
@@ -101,28 +117,28 @@
               </div>
             </div>
             <div class="card">
-              <div class="row between">
-                <h2>Synthesized Notes</h2>
-                <div class="row">
-                  <select id="mtg-template">
-                    <option value="summary">Executive Summary</option>
-                    <option value="actions">Action Items &amp; Owners</option>
-                    <option value="decisions">Technical Decisions</option>
-                    <option value="followup">1-on-1 Follow-up</option>
-                  </select>
-                  <button id="mtg-synth" class="primary">Synthesize</button>
-                  <button id="mtg-export">Copy Markdown</button>
-                  <button id="mtg-download">Download .md</button>
-                  <button id="mtg-del" class="link danger">Delete</button>
+                <div class="row between">
+                  <h2>Synthesized Notes</h2>
+                  <div class="mtg-actions">
+                    <select id="mtg-template">
+                      <option value="summary">Executive Summary</option>
+                      <option value="actions">Action Items &amp; Owners</option>
+                      <option value="decisions">Technical Decisions</option>
+                      <option value="followup">1-on-1 Follow-up</option>
+                    </select>
+                    <button type="button" id="mtg-synth" class="primary">Synthesize</button>
+                    <button type="button" id="mtg-export">Copy Markdown</button>
+                    <button type="button" id="mtg-download">Download .md</button>
+                    <button type="button" id="mtg-del" class="link danger">Delete</button>
+                  </div>
                 </div>
-              </div>
               <pre id="mtg-summary" class="out mtg-summary"></pre>
             </div>
             <div class="card">
               <h2>Ask across all meetings</h2>
               <p class="muted small">Search decisions, owners, and quotes across every saved meeting (100% offline search, or grounded AI answer when Ollama / BYOK is enabled).</p>
-              <form id="mtg-ask-form" class="row" style="margin-top:8px">
-                <input id="mtg-ask-q" placeholder="e.g. What did we decide about the Android release?" style="flex:1;min-width:200px" />
+              <form id="mtg-ask-form" class="row mt-8">
+                <input id="mtg-ask-q" class="flex-1-input" placeholder="e.g. What did we decide about the Android release?" />
                 <button class="primary" type="submit" id="mtg-ask-btn">Ask</button>
               </form>
               <pre id="mtg-ask-out" class="out mtg-summary" hidden></pre>
@@ -132,12 +148,12 @@
       </section>
 
       <section id="tab-history" class="tab">
-        <div class="row between">
+        <div class="row between page-head">
           <h1>History</h1>
           <div class="row">
             <input id="hist-search" type="search" placeholder="Search" />
-            <button id="hist-export">Export .md</button>
-            <button id="hist-clear" class="danger">Clear all</button>
+            <button type="button" id="hist-export">Export .md</button>
+            <button type="button" id="hist-clear" class="danger">Clear all</button>
           </div>
         </div>
         <p class="muted" id="hist-count"></p>
@@ -145,17 +161,17 @@
       </section>
 
       <section id="tab-dictionary" class="tab">
-        <h1>Dictionary</h1>
-        <p class="muted">Names and terms Humming should get right. Leave "You say" empty to only fix the spelling or
-          casing (for example GitHub); fill it in to replace a phrase the model keeps hearing differently. Name apps to
-          make an entry per-app: "cube cuddle" &rarr; kubectl only in Terminal, Code.</p>
+        <header class="page-head">
+          <h1>Dictionary</h1>
+          <p class="muted">Names and terms Humming should spell right. Leave "You say" empty to enforce spelling or casing (for example <code>Okonkwo</code> or <code>GitHub</code>); add apps to scope an entry to Terminal, Code, or Slack.</p>
+        </header>
         <form id="dict-form" class="row">
           <input id="dict-spoken" placeholder="You say (optional), e.g. hum ing" />
           <input id="dict-written" placeholder="Humming writes, e.g. Humming" required />
           <input id="dict-apps" placeholder="Only in apps (optional), e.g. Slack, Code" title="Comma-separated app names. Empty = every app." />
           <button class="primary" type="submit">Add</button>
         </form>
-        <div class="row" style="margin-top:8px">
+        <div class="row mt-8">
           <button type="button" id="dict-import-btn">Import CSV</button>
           <button type="button" id="dict-export-btn">Export CSV</button>
           <input id="dict-csv-file" type="file" accept=".csv,text/csv" hidden />
@@ -163,10 +179,13 @@
         </div>
         <ul id="dict-list" class="list"></ul>
         <div class="card">
-          <h2>Per-app tone &amp; style</h2>
+          <div class="row between">
+            <h2>Per-app tone &amp; style</h2>
+            <button type="button" id="tone-presets">Load starter presets</button>
+          </div>
           <p class="muted small">Automatically adapt dictation tone per focused app (casual in Slack, formal in Mail, code in VS Code). Casual &amp; bullets work 100% offline; all tones also steer optional local Ollama or BYOK AI polish.</p>
-          <form id="tone-form" class="row" style="margin-top:8px">
-            <input id="tone-apps" placeholder="Apps (blank = all), e.g. Slack, Discord" />
+          <form id="tone-form" class="tone-grid">
+            <input id="tone-apps" placeholder="Apps (e.g. Slack, Discord)" />
             <select id="tone-style">
               <option value="casual">Casual</option>
               <option value="formal">Formal</option>
@@ -174,71 +193,121 @@
               <option value="bullets">Bullets</option>
               <option value="code">Technical / Code</option>
             </select>
-            <input id="tone-inst" placeholder="Extra instruction (optional)" style="flex:1;min-width:140px" />
+            <input id="tone-inst" placeholder="Extra instruction (optional)" />
             <button class="primary" type="submit">Add rule</button>
-            <button type="button" id="tone-presets">Load starter presets</button>
           </form>
           <ul id="tone-list" class="list"></ul>
         </div>
         <div class="card">
           <h2>Test the cleanup</h2>
           <textarea id="clean-in" rows="3">um so the meeting is at 3, no wait, 4pm. first, eggs, second, milk, third, bread</textarea>
-          <button id="clean-btn">Clean it</button>
-          <pre id="clean-out" class="out"></pre>
+          <div class="row mt-8">
+            <button type="button" id="clean-btn">Clean it</button>
+          </div>
+          <div class="clean-result">
+            <span class="clean-tag">Cleaned output</span>
+            <pre id="clean-out" class="out"></pre>
+          </div>
         </div>
       </section>
 
       <section id="tab-settings" class="tab">
-        <h1>Settings</h1>
+        <header class="page-head">
+          <h1>Settings</h1>
+        </header>
         <form id="settings-form">
           <fieldset>
-            <legend>Shortcut</legend>
-            <label>Dictation shortcut
-              <input name="hotkey" placeholder="CommandOrControl+Shift+Space" />
+            <legend>Shortcuts</legend>
+            <div class="setting-row">
+              <label class="setting-label" for="set-hotkey">
+                <span>Dictation shortcut</span>
+                <span class="muted small">Displayed as <kbd id="kbd-hotkey">Ctrl + Shift + Space</kbd></span>
+              </label>
+              <div class="setting-ctrl">
+                <input id="set-hotkey" name="hotkey" class="shortcut-input" placeholder="CommandOrControl+Shift+Space" />
+                <button type="button" id="hk-record">Record a shortcut</button>
+              </div>
+            </div>
+            <label class="setting-row">
+              <span class="setting-label">
+                <span>Command Mode shortcut</span>
+                <span class="muted small"><kbd id="kbd-cmd-hotkey">Ctrl + Shift + E</kbd> &middot; Edit selected text; blank = off</span>
+              </span>
+              <input name="command_hotkey" class="shortcut-input" placeholder="CommandOrControl+Shift+E" />
             </label>
-            <button type="button" id="hk-record">Record a shortcut</button>
-            <label>Command Mode shortcut (select text anywhere, speak an edit instruction; blank = off)
-              <input name="command_hotkey" placeholder="CommandOrControl+Shift+E" />
+            <label class="setting-row">
+              <span class="setting-label">
+                <span>Re-paste last dictation</span>
+                <span class="muted small"><kbd id="kbd-repaste-hotkey">Ctrl + Shift + V</kbd> &middot; Re-insert recent clip; blank = off</span>
+              </span>
+              <input name="repaste_hotkey" class="shortcut-input" placeholder="CommandOrControl+Shift+V" />
             </label>
-            <label>Re-paste last dictation shortcut (pastes your most recent dictation anywhere; blank = off)
-              <input name="repaste_hotkey" placeholder="CommandOrControl+Shift+V" />
-            </label>
-            <label>How the shortcut works
-              <select name="mode">
+            <label class="setting-row">
+              <span class="setting-label"><span>Trigger mode</span></span>
+              <select name="mode" class="ctrl-select">
                 <option value="hold">Hold to talk (push-to-talk)</option>
                 <option value="toggle">Press to start, press again to stop</option>
               </select>
             </label>
           </fieldset>
           <fieldset>
-            <legend>Text</legend>
-            <label class="check"><input type="checkbox" name="clean_mode" /> Clean mode (off = word for word)</label>
+            <legend>Speech Accuracy &amp; Memory</legend>
+            <label class="check"><input type="checkbox" name="dev_vocab_pack" /> Developer vocabulary &amp; compound fusion (GitHub, TypeScript, PostgreSQL, kubectl)</label>
+            <label class="setting-row">
+              <span class="setting-label">
+                <span>Fuzzy phonetic tolerance</span>
+                <span class="muted small">0 disables fuzzy matching; 0.25 recommended</span>
+              </span>
+              <input name="vocab_fuzzy_threshold" class="num-input" type="number" min="0" max="0.5" step="0.05" />
+            </label>
+            <label class="check"><input type="checkbox" name="noise_suppression" /> Stationary background noise suppressor (80 Hz high-pass filter always stays active)</label>
+            <label class="setting-row">
+              <span class="setting-label">
+                <span>Auto-unload idle model (minutes)</span>
+                <span class="muted small">Frees ONNX weights after idle time; 0 keeps loaded</span>
+              </span>
+              <input name="model_unload_mins" class="num-input" type="number" min="0" max="1440" step="5" />
+            </label>
+            <label class="check"><input type="checkbox" name="audio_feedback" /> Play quiet acoustic chime on recording start and stop</label>
+          </fieldset>
+          <fieldset>
+            <legend>Text Cleanup</legend>
+            <label class="check"><input type="checkbox" name="clean_mode" /> Clean mode (off = verbatim word for word)</label>
             <label class="check"><input type="checkbox" name="remove_fillers" /> Remove um, uh, you know</label>
             <label class="check"><input type="checkbox" name="accuracy_mode" /> Accuracy mode: also remove "like", "basically", "you know" set off by commas</label>
             <label class="check"><input type="checkbox" name="self_corrections" /> Apply self-corrections ("3, no, 4pm" &rarr; "4pm")</label>
             <label class="check"><input type="checkbox" name="format_lists" /> Spoken lists become bullet points</label>
             <label class="check"><input type="checkbox" name="voice_commands" /> Voice commands (new line, comma, "bullet point", "scratch that"...)</label>
-            <label class="check"><input type="checkbox" name="voice_edit" /> Edit by voice ("change Tuesday to Wednesday", "delete actually", "undo that": edits only what Humming just typed)</label>
+            <label class="check"><input type="checkbox" name="voice_edit" /> Edit by voice ("change Tuesday to Wednesday", "delete actually", "undo that")</label>
             <label class="check"><input type="checkbox" name="trailing_space" /> Add a space after each dictation</label>
           </fieldset>
           <fieldset>
             <legend>Inserting</legend>
-            <label>Method
-              <select name="insert_method">
+            <label class="setting-row">
+              <span class="setting-label"><span>Insertion method</span></span>
+              <select name="insert_method" class="ctrl-select">
                 <option value="paste">Paste (fast, recommended)</option>
                 <option value="type">Type it out key by key</option>
               </select>
             </label>
             <label class="check"><input type="checkbox" name="restore_clipboard" /> Put my clipboard back after pasting</label>
-            <label>Paste wait (ms)<input name="paste_delay_ms" type="number" min="20" max="2000" /></label>
+            <label class="setting-row">
+              <span class="setting-label"><span>Paste wait (ms)</span></span>
+              <input name="paste_delay_ms" class="num-input" type="number" min="20" max="2000" />
+            </label>
           </fieldset>
           <fieldset>
-            <legend>Microphone and app</legend>
-            <label>Microphone
-              <select name="input_device"></select>
+            <legend>Microphone &amp; App</legend>
+            <label class="setting-row">
+              <span class="setting-label"><span>Microphone</span></span>
+              <select name="input_device" class="ctrl-select"></select>
             </label>
-            <label>Speech accelerator (GPU provider falls back to CPU automatically if unavailable)
-              <select name="stt_provider">
+            <label class="setting-row">
+              <span class="setting-label">
+                <span>Speech accelerator</span>
+                <span class="muted small">GPU provider falls back to CPU automatically if unavailable</span>
+              </span>
+              <select name="stt_provider" class="ctrl-select">
                 <option value="cpu">CPU (default, works everywhere)</option>
                 <option value="auto">Auto GPU (CoreML / DirectML / CUDA with CPU fallback)</option>
                 <option value="coreml">Apple CoreML (macOS)</option>
@@ -246,19 +315,26 @@
                 <option value="cuda">NVIDIA CUDA (Windows / Linux)</option>
               </select>
             </label>
-            <label>Longest dictation in seconds (0 = no limit)<input name="max_seconds" type="number" min="0" max="86400" /></label>
+            <label class="setting-row">
+              <span class="setting-label"><span>Longest dictation (seconds; 0 = no limit)</span></span>
+              <input name="max_seconds" class="num-input" type="number" min="0" max="86400" />
+            </label>
             <label class="check"><input type="checkbox" name="whisper_mode" /> Whisper / quiet-speech mode (-54 dB VAD + auto-gain for soft voice)</label>
             <label class="check"><input type="checkbox" name="live_preview" /> Show live rolling draft words in the floating overlay while talking</label>
-            <label class="check"><input type="checkbox" name="show_overlay" /> Show the listening bar while dictating</label>
+            <label class="check"><input type="checkbox" name="show_overlay" /> Show the listening pill while dictating</label>
             <label class="check"><input type="checkbox" name="launch_at_login" /> Start Humming when I log in</label>
             <label class="check"><input type="checkbox" name="history_enabled" /> Keep a history on this computer</label>
-            <label>History size<input name="history_limit" type="number" min="10" max="5000" /></label>
+            <label class="setting-row">
+              <span class="setting-label"><span>History size</span></span>
+              <input name="history_limit" class="num-input" type="number" min="10" max="5000" />
+            </label>
           </fieldset>
           <fieldset>
             <legend>AI Polish, Command Mode &amp; Meeting Synthesis (Optional)</legend>
             <p class="muted small">Off by default. Pick <b>Ollama (Local)</b> to run 100% offline on this computer with zero API key, or bring your own key (text only, audio never leaves the device).</p>
-            <label>Provider
-              <select name="llm_provider">
+            <label class="setting-row">
+              <span class="setting-label"><span>Provider</span></span>
+              <select name="llm_provider" class="ctrl-select">
                 <option value="off">Off (100% deterministic offline rules)</option>
                 <option value="ollama">Ollama (Local, 100% offline)</option>
                 <option value="openai">OpenAI / OpenAI-compatible (Groq, LM Studio, llama.cpp)</option>
@@ -266,17 +342,26 @@
                 <option value="gemini">Google Gemini</option>
               </select>
             </label>
-            <label>Model (blank = provider default: llama3.2:3b, gpt-4o-mini, claude-haiku, gemini-2.5-flash)
-              <input name="llm_model" placeholder="llama3.2:3b" />
+            <label class="setting-row">
+              <span class="setting-label">
+                <span>Model</span>
+                <span class="muted small">Blank = provider default (llama3.2:3b, gpt-4o-mini, claude-haiku, gemini-2.5-flash)</span>
+              </span>
+              <input name="llm_model" class="ctrl-text" placeholder="llama3.2:3b" />
             </label>
-            <label>Endpoint URL (optional; plain http:// allowed only for localhost / 127.0.0.1)
-              <input name="llm_endpoint" placeholder="http://127.0.0.1:11434/api/chat" />
+            <label class="setting-row">
+              <span class="setting-label">
+                <span>Endpoint URL</span>
+                <span class="muted small">Optional; http:// allowed only for localhost / 127.0.0.1</span>
+              </span>
+              <input name="llm_endpoint" class="ctrl-text" placeholder="http://127.0.0.1:11434/api/chat" />
             </label>
-            <label>API key (not needed for local Ollama)
-              <input name="llm_api_key" type="password" autocomplete="off" placeholder="sk-... (stored locally)" />
+            <label class="setting-row">
+              <span class="setting-label"><span>API key (not needed for Ollama)</span></span>
+              <input name="llm_api_key" class="ctrl-text" type="password" autocomplete="off" placeholder="sk-... (stored locally)" />
             </label>
             <label class="check"><input type="checkbox" name="llm_polish_dictation" /> Also polish regular dictations with AI (Command Mode &amp; Meetings use it automatically when enabled)</label>
-            <div class="row">
+            <div class="row mt-8">
               <button type="button" id="llm-test">Test AI connection</button>
               <span id="llm-msg" class="muted small"></span>
             </div>
@@ -285,9 +370,12 @@
             <legend>Local HTTP API &amp; MCP Server (Claude / Cursor / Agents)</legend>
             <p class="muted small">Exposes <code>GET /health</code>, <code>POST /v1/transcribe</code>, <code>POST /v1/cleanup</code>, <code>GET /v1/meetings</code>, <code>GET /v1/history</code>, and built-in MCP JSON-RPC 2.0 on <code>POST /mcp</code> (<code>127.0.0.1</code> with Bearer token auth).</p>
             <label class="check"><input type="checkbox" name="local_api_enabled" /> Enable local HTTP &amp; MCP server on 127.0.0.1</label>
-            <label>Port (1024-65535)<input name="local_api_port" type="number" min="1024" max="65535" /></label>
-            <div class="row">
-              <input id="api-token-view" readonly placeholder="(auto-generated when enabled)" style="flex:1;font-family:ui-monospace,monospace;font-size:12px" />
+            <label class="setting-row">
+              <span class="setting-label"><span>Port (1024-65535)</span></span>
+              <input name="local_api_port" class="num-input" type="number" min="1024" max="65535" />
+            </label>
+            <div class="row mt-8">
+              <input id="api-token-view" class="mono-input flex-1-input" readonly placeholder="(auto-generated when enabled)" />
               <button type="button" id="api-copy-mcp">Copy MCP config</button>
               <button type="button" id="api-copy-curl">Copy curl</button>
               <button type="button" id="api-regen">Regenerate</button>
@@ -302,7 +390,7 @@
               <span id="upd-msg" class="muted small"></span>
             </div>
           </fieldset>
-          <div class="row">
+          <div class="row save-bar">
             <button class="primary" type="submit">Save</button>
             <span id="settings-msg" class="muted"></span>
           </div>

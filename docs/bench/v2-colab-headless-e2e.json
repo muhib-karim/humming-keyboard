@@ -6,18 +6,18 @@
   },
   "dictation": {
     "history_stats": {
-      "avg_wpm": 137,
+      "avg_wpm": 161,
       "median_latency_ms": 120,
-      "time_saved_secs": 8,
-      "total_audio_ms": 3505,
+      "time_saved_secs": 32,
+      "total_audio_ms": 10435,
       "total_dictations": 1,
-      "total_words": 8
+      "total_words": 28
     },
-    "you_clean": "Concorde returned to its place amidst the tents.",
-    "you_raw": "Concorde returned to its place amidst the tents"
+    "you_clean": "He hoped there would be stew for dinner, turnips and carrots and bruised potatoes, and fat mutton pieces to be ladled out in thick, peppered flour fattened sauce.",
+    "you_raw": "He hoped there would be stew for dinner, turnips and carrots and bruised potatoes, and fat mutton pieces to be ladled out in thick, peppered flour fattened sauce"
   },
   "engine": {
-    "load_ms": 1368,
+    "load_ms": 1067,
     "model": "fast",
     "provider": "cpu"
   },
@@ -28,7 +28,7 @@
       "ok": true,
       "provider": "cpu",
       "status": "ready",
-      "version": "2.0.0"
+      "version": "2.1.0"
     },
     "history_count": 1,
     "mcp_cleanup_result": "Check merge the pull request.",
@@ -41,17 +41,17 @@
     "humming_virtual_sink_monitor"
   ],
   "meeting": {
-    "digest": "# Colab Virtual-Audio E2E Meeting\n\n## Your Notes\n\n- verify headless PulseAudio null-sink\n\n## Key Moments\n\n- **[00:03 · You]** Concorde returned to its place amidst the tents.\n- **[00:11 · Remote]** And you have not found out anything, came in quick frightened tones.\n",
-    "markdown_preview": "# Colab Virtual-Audio E2E Meeting\n\n## Your Notes\n\n- verify headless PulseAudio null-sink\n\n## Key Moments\n\n- **[00:03 · You]** Concorde returned to its place amidst the tents.\n- **[00:11 · Remote]** And you have not found out anything, came in quick frightened tones.\n\n---\n\n## Transcript\n\n[00:03 · You] Concorde returned to its place amidst the tents.\n[00:11 · Remote] And you have not found out anything, came in quick frightened tones.\n",
-    "remote_clean": "And you have not found out anything, came in quick frightened tones.",
-    "remote_raw": "And and you have not found out anything, came in quick frightened tones",
+    "digest": "# Colab Virtual-Audio E2E Meeting\n\n## Your Notes\n\n- verify headless PulseAudio null-sink\n\n## Key Moments\n\n- **[00:03 · You]** He hoped there would be stew for dinner, turnips and carrots and bruised potatoes, and fat mutton pieces to be ladled out in thick, peppered flour fattened sauce.\n- **[00:11 · Remote]** Margaret, said Mr Hale, as he returned from showing his guest downstairs, I could not help watching your face with some anxiety when Mr Thornton made his confession of having been a shop boy.\n",
+    "markdown_preview": "# Colab Virtual-Audio E2E Meeting\n\n## Your Notes\n\n- verify headless PulseAudio null-sink\n\n## Key Moments\n\n- **[00:03 · You]** He hoped there would be stew for dinner, turnips and carrots and bruised potatoes, and fat mutton pieces to be ladled out in thick, peppered flour fattened sauce.\n- **[00:11 · Remote]** Margaret, said Mr Hale, as he returned from showing his guest downstairs, I could not help watching your face with some anxiety when Mr Thornton made his confession of having been a shop boy.\n\n---\n\n## Transcript\n\n[00:03 · You] He hoped there would be stew for dinner, turnips and carrots and bruised potatoes, and fat mutton pieces to be ladled out in thick, peppered flour fattened sauce.\n[00:11 · Remote] Margaret, said Mr Hale, as he returned from showing his guest downstairs, I could not help watching your face with some anxiety when Mr Thornton made his confession of having been a shop boy.\n",
+    "remote_clean": "Margaret, said Mr Hale, as he returned from showing his guest downstairs, I could not help watching your face with some anxiety when Mr Thornton made his confession of having been a shop boy.",
+    "remote_raw": "Margaret, said Mr Hale, as he returned from showing his guest downstairs, I could not help watching your face with some anxiety when Mr Thornton made his confession of having been a shop boy.",
     "title": "Colab Virtual-Audio E2E Meeting"
   },
   "whisper_mode": {
-    "boosted_rms_dbfs": -21.938199996948242,
-    "boosted_transcript": "Concorde returned to its place amidst the tents",
-    "default_vad_kept_samples": 50160,
-    "input_rms_dbfs": -30.000045776367188,
-    "whisper_vad_kept_samples": 56080
+    "boosted_rms_dbfs": -21.94477081298828,
+    "boosted_transcript": "He hoped there would be stew for dinner, turnips and carrots and bruised potatoes, and fat mutton pieces to be ladled out in thick, peppered flour fattened sauce",
+    "default_vad_kept_samples": 125600,
+    "input_rms_dbfs": -30.00006866455078,
+    "whisper_vad_kept_samples": 159520
   }
 }

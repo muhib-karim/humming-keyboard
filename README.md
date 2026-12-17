@@ -106,6 +106,13 @@ CI runs them on pull requests, each platform's tests when its code changed:
 - **Private, and checked in code.** No analytics, no ads. A unit test fails the build if any file outside a short list
   uses a network API ([Privacy](#privacy)).
 
+### New in 2.1: Dev Vocabulary, Sinc DSP, Idle Unload & Design System Overhaul
+
+- **Developer Vocabulary & Compound Fusion (`core/src/vocab.rs`, `DevVocab.kt`)**: fuses spoken multi-word developer terms (`"git hub"` → `GitHub`, `"cube cuddle"` → `kubectl`, `"oauth 2"` → `OAuth2`, `"json rpc"` → `JSON-RPC`) and applies Soundex + bounded Levenshtein dictionary matching with stop-word/plural guards (`-1.0%` to `-1.49%` WER on `tech_dev_vocab` with `0.0%` clean/other regression).
+- **Anti-Aliased Sinc DSP, 80 Hz HPF & Auto RAM Unload (`core/src/dsp.rs`, `stt.rs`, `audio.rs`)**: Hann-windowed sinc resampling, always-on 80 Hz high-pass filter, opt-in stationary noise suppression, configurable idle ONNX unload timer with auto-wake, and optional `cpal` start/stop chimes.
+- **Anti-Slop `DESIGN.md` Desktop, Overlay & Web Overhaul**: pinned 196px navigation rail, hairline Settings rows, neutral `Remote` speaker badges, matte Ink 5-bar floating overlay pill (`DICTATE` / `WHISPER` / `COMMAND`), and audited responsive homepage.
+- **CPU + NVIDIA Tesla T4 GPU Multi-Condition Audit ([`AUDIT.md`](AUDIT.md))**: 8-model 7-condition benchmark (`v2-colab-multicondition-wer.json`) + DSP/Vocab A/B gate (`v2.1-ab-gate.json`), where `humming_best` (0.31% clean) and `humming_multi` (0.62% clean) beat `faster-whisper large-v3-turbo` on Tesla T4 GPU (`1.09%` clean).
+
 ### New in 2.0: Dual-Track Botless Meetings, Built-in Local MCP, Live Drafts & Whisper Mode
 
 - **Dual-track botless Meeting Notepad (`audio.rs`, `meetings.rs`)**: capture your mic (`[You]`) and system audio
@@ -209,7 +216,7 @@ ranked gap list are in **[COMPETITORS.md](COMPETITORS.md)**. Where Humming trail
 iPhone and with the default model (25 European languages need the Multilingual model, on Android and desktop), and
 Gboard and SwiftKey support far more typing languages and install from the stores.
 
-| Dictation apps | **Humming 2.0** | Wispr Flow | Typeless | Hex (Anomaly) | Granola | Superwhisper |
+| Dictation apps | **Humming 2.1** | Wispr Flow | Typeless | Hex (Anomaly) | Granola | Superwhisper |
 |---|---|---|---|---|---|---|
 | Works offline | **Yes**, default, all 5 platforms (English + 25 EU on Android/desktop) | No, cloud only | No, cloud only (zero retention) | **Yes**, local models (GPU & CPU) | No, cloud ASR + cloud LLM | Yes, local models |
 | Published accuracy | **1.77 % Best · 2.24 % Multi · 2.72 % Fast** (LibriSpeech test-clean, raw output committed) | Charts only; 8.7 % measured by Superwhisper | Not published | Not published | Not published | 6.6 % WER (own 8-set bench) |
@@ -366,7 +373,10 @@ output committed in [`docs/bench/ci-37204875974-wer.json`](docs/bench/ci-3720487
 </details>
 
 The sample is fixed (first 200 test-clean utterances by ID), so treat WER as ±0.5 points. These are desktop-CPU
-figures; phone speed is not measured here, so no phone latency is claimed.
+figures; phone speed is not measured here, so no phone latency is claimed. See also the **8-model CPU + NVIDIA Tesla T4
+GPU multi-condition audit** (noisy babble 10/5 dB, -30 dBFS whisper gain, and `tech_dev_vocab` + `vocab.rs` A/B) in
+[`AUDIT.md`](AUDIT.md), [`docs/bench/v2-colab-multicondition-wer.json`](docs/bench/v2-colab-multicondition-wer.json), and
+[`docs/bench/v2.1-ab-gate.json`](docs/bench/v2.1-ab-gate.json).
 
 Run it yourself: `python3 keyboard/ci/fetch_librispeech_sample.py bench test-clean 200`, then
 `python3 keyboard/ci/wer_bench.py <models_dir> bench/LibriSpeech wer.json 200 0` (needs `sherpa-onnx==1.13.8 jiwer soundfile`).

@@ -101,7 +101,7 @@ object TextCleanup {
         fillers: Boolean = true,
         replacements: List<Pair<String, String>> = emptyList(),
     ): String {
-        var t = NON_SPEECH.replace(replacePhrases(raw, replacements), "")
+        var t = NON_SPEECH.replace(DevVocab.clean(raw, replacements), "")
         if (isHallucination(t)) return ""
         val strictOn = strict && fillers
         if (fillers) {

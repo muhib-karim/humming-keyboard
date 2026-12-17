@@ -22,9 +22,9 @@ mod headless_e2e;
 use stt::SherpaEngine;
 use serde::Serialize;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -75,6 +75,8 @@ pub struct AppState {
     /// Humming's own last insertion, the only text a voice edit may touch (1.8).
     last_insert: Mutex<voice_edit::LastInsert>,
     local_api: Mutex<Option<local_api::ServerHandle>>,
+    last_used_epoch_ms: AtomicU64,
+    engine_load_lock: Mutex<()>,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -142,11 +144,88 @@ fn fetch_model(app: &AppHandle, dir: &std::path::Path, info: &'static models::Vo
     })
 }
 
+fn touch_engine(state: &AppState) {
+    state.last_used_epoch_ms.store(now_ms(), Ordering::SeqCst);
+}
+
+fn has_usable_model(app: &AppHandle) -> bool {
+    let state = app.state::<AppState>();
+    let s = state.settings.lock().map(|g| g.clone()).unwrap_or_default();
+    models::usable(&s.model, |m| models::is_downloaded(&state.models_dir, m)).is_some()
+}
+
+/// Ensures the configured engine is loaded (waking smoothly from idle unload if needed).
+fn ensure_engine_sync(app: &AppHandle) -> Result<(Arc<SherpaEngine>, String), String> {
+    let state = app.state::<AppState>();
+    if let Some(pair) = state.engine.lock().ok().and_then(|g| g.as_ref().map(|e| (e.engine.clone(), e.engine.model_id.to_string()))) {
+        touch_engine(&state);
+        return Ok(pair);
+    }
+    let _load_guard = state.engine_load_lock.lock().map_err(|_| "engine lock poisoned".to_string())?;
+    if let Some(pair) = state.engine.lock().ok().and_then(|g| g.as_ref().map(|e| (e.engine.clone(), e.engine.model_id.to_string()))) {
+        touch_engine(&state);
+        return Ok(pair);
+    }
+    let s = state.settings.lock().map(|g| g.clone()).unwrap_or_default();
+    let Some(info) = models::usable(&s.model, |m| models::is_downloaded(&state.models_dir, m)) else {
+        return Err("Download a speech model first".into());
+    };
+    if !state.recorder.is_recording() && !state.busy.load(Ordering::SeqCst) {
+        set_status(app, "loading", format!("Waking {} model", info.label));
+    }
+    let key = format!("{}:{}", info.id, s.stt_provider);
+    let loaded = SherpaEngine::load_with_provider(&state.models_dir, info, &s.stt_provider)
+        .map_err(|e| format!("Could not load the speech model: {e}"))?;
+    loaded.warmup();
+    let arc = Arc::new(loaded);
+    if let Ok(mut g) = state.engine.lock() {
+        *g = Some(LoadedEngine { engine: arc.clone(), key });
+    }
+    touch_engine(&state);
+    if !state.recorder.is_recording() && !state.busy.load(Ordering::SeqCst) {
+        set_status(app, "ready", "");
+    }
+    Ok((arc, info.id.to_string()))
+}
+
+fn start_idle_unloader(app: AppHandle) {
+    let _ = std::thread::Builder::new()
+        .name("humming-idle-unloader".into())
+        .spawn(move || loop {
+            std::thread::sleep(Duration::from_secs(30));
+            let state = app.state::<AppState>();
+            let mins = state.settings.lock().map(|g| g.model_unload_mins).unwrap_or(0);
+            if mins == 0 {
+                continue;
+            }
+            if state.recorder.is_recording()
+                || state.busy.load(Ordering::SeqCst)
+                || state.active_meeting.lock().map(|g| g.is_some()).unwrap_or(false)
+            {
+                continue;
+            }
+            let last = state.last_used_epoch_ms.load(Ordering::SeqCst);
+            let elapsed_ms = now_ms().saturating_sub(last);
+            if last > 0 && elapsed_ms >= (mins as u64) * 60_000 {
+                let dropped = state
+                    .engine
+                    .lock()
+                    .ok()
+                    .map(|mut g| g.take().is_some())
+                    .unwrap_or(false);
+                if dropped {
+                    set_status(&app, "ready", "Model paused in standby to save memory");
+                }
+            }
+        });
+}
+
 /// Loads (or reloads) the whisper model for the current settings on a worker thread.
 fn load_engine(app: &AppHandle) {
     let app = app.clone();
     std::thread::spawn(move || {
         let state = app.state::<AppState>();
+        let Ok(_load_guard) = state.engine_load_lock.lock() else { return };
         let s = state.settings.lock().map(|g| g.clone()).unwrap_or_default();
         let Some(picked) = models::find(&s.model) else { return };
         // The picked model, or (while it downloads) the best model already on disk.
@@ -154,15 +233,21 @@ fn load_engine(app: &AppHandle) {
             if let Ok(mut g) = state.engine.lock() {
                 *g = None;
             }
-            set_status(&app, "no_model", format!("Download the {} model to start", picked.label));
+            if !state.recorder.is_recording() && !state.busy.load(Ordering::SeqCst) {
+                set_status(&app, "no_model", format!("Download the {} model to start", picked.label));
+            }
             return;
         };
         let key = format!("{}:{}", info.id, s.stt_provider);
         if state.engine.lock().map(|g| g.as_ref().map(|e| e.key == key).unwrap_or(false)).unwrap_or(false) {
-            set_status(&app, "ready", "");
+            if !state.recorder.is_recording() && !state.busy.load(Ordering::SeqCst) {
+                set_status(&app, "ready", "");
+            }
             return;
         }
-        set_status(&app, "loading", "Loading the speech model");
+        if !state.recorder.is_recording() && !state.busy.load(Ordering::SeqCst) {
+            set_status(&app, "loading", "Loading the speech model");
+        }
         if let Ok(mut g) = state.engine.lock() {
             *g = None; // free the old model before loading the next one
         }
@@ -172,9 +257,16 @@ fn load_engine(app: &AppHandle) {
                 if let Ok(mut g) = state.engine.lock() {
                     *g = Some(LoadedEngine { engine: Arc::new(engine), key });
                 }
-                set_status(&app, "ready", "");
+                touch_engine(&state);
+                if !state.recorder.is_recording() && !state.busy.load(Ordering::SeqCst) {
+                    set_status(&app, "ready", "");
+                }
             }
-            Err(e) => set_status(&app, "error", format!("Could not load the speech model: {e}")),
+            Err(e) => {
+                if !state.recorder.is_recording() && !state.busy.load(Ordering::SeqCst) {
+                    set_status(&app, "error", format!("Could not load the speech model: {e}"));
+                }
+            }
         }
     });
 }
@@ -188,13 +280,29 @@ pub fn finalize_text(raw: &str, s: &Settings) -> String {
 /// As `finalize_text`, with per-app dictionary entries applied only while `app` (the focused app) has focus.
 pub fn finalize_text_for(raw: &str, s: &Settings, app: Option<&str>) -> String {
     let active: Vec<&settings::VocabEntry> = s.dictionary.iter().filter(|d| d.applies_to(app)).collect();
+    let shadowed: Vec<String> = s
+        .dictionary
+        .iter()
+        .filter(|d| !d.applies_to(app))
+        .flat_map(|d| [d.spoken.trim().to_lowercase(), d.written.trim().to_lowercase()])
+        .filter(|x| !x.is_empty())
+        .collect();
+    let shadowed_refs: Vec<&str> = shadowed.iter().map(String::as_str).collect();
     let phrases: Vec<humming_core::DictionaryEntry> =
         active.iter().filter(|d| !d.spoken.trim().is_empty()).map(|d| d.to_core()).collect();
+    let all_core_vocab: Vec<humming_core::DictionaryEntry> = active.iter().map(|d| d.to_core()).collect();
     let replaced = humming_core::cleanup::apply_dictionary(raw, &phrases);
+    let english = models::english_cleanup(&s.model);
+    let replaced = humming_core::vocab::apply_vocab_filtered(
+        &replaced,
+        &all_core_vocab,
+        english && s.dev_vocab_pack,
+        s.vocab_fuzzy_threshold,
+        &shadowed_refs,
+    );
     let terms: Vec<String> = active.iter().map(|d| d.written.clone()).collect();
     // The clean-up rules are English (fillers, self-corrections, spoken commands, lists). With the Multilingual
     // model the speech may be German, French, ...: keep the words and only normalise spacing (1.8).
-    let english = models::english_cleanup(&s.model);
     if !english {
         let mut text = text_cleanup::neutral(&replaced, &terms);
         if s.trailing_space && !text.is_empty() && !text.ends_with('\n') {
@@ -264,16 +372,21 @@ fn start_dictation(app: &AppHandle, to_focused_app: bool, command_mode: bool) ->
         return Ok(());
     }
     if state.engine.lock().map(|g| g.is_none()).unwrap_or(true) {
-        let st = state.status.lock().map(|g| g.clone()).ok();
-        let msg = match st {
-            Some(s) if s.state == "loading" => "The speech model is still loading".to_string(),
-            _ => "Download a speech model first".to_string(),
-        };
-        if to_focused_app {
-            show_main(app, Some("home"));
+        if has_usable_model(app) {
+            load_engine(app);
+        } else {
+            let st = state.status.lock().map(|g| g.clone()).ok();
+            let msg = match st {
+                Some(s) if s.state == "loading" => "The speech model is still loading".to_string(),
+                _ => "Download a speech model first".to_string(),
+            };
+            if to_focused_app {
+                show_main(app, Some("home"));
+            }
+            return Err(msg);
         }
-        return Err(msg);
     }
+    touch_engine(&state);
     let s = state.settings.lock().map(|g| g.clone()).unwrap_or_default();
     state.to_focused_app.store(to_focused_app, Ordering::SeqCst);
     state.command_mode.store(command_mode, Ordering::SeqCst);
@@ -325,6 +438,9 @@ fn start_dictation(app: &AppHandle, to_focused_app: bool, command_mode: bool) ->
         })?;
     let _ = app.emit("partial-transcript", "");
     set_status(app, "recording", if command_mode { "Command Mode: speak instruction" } else { "Listening" });
+    if s.audio_feedback {
+        audio::play_cue(true);
+    }
     if s.show_overlay && to_focused_app {
         show_overlay(app);
     }
@@ -356,7 +472,8 @@ fn start_dictation(app: &AppHandle, to_focused_app: bool, command_mode: bool) ->
                     }
                     let engine = st.engine.lock().ok().and_then(|g| g.as_ref().map(|e| (e.engine.clone(), e.engine.model_id.to_string())));
                     let Some((engine, loaded_model)) = engine else { continue };
-                    let mut pcm = stt::to_16k(&samples, rate);
+                    let noise_supp = st.settings.lock().map(|g| g.noise_suppression).unwrap_or(false);
+                    let mut pcm = humming_core::dsp::condition_16k_speech(&stt::to_16k(&samples, rate), noise_supp);
                     let vad = if whisper_on {
                         pcm = audio::apply_whisper_gain(&pcm);
                         humming_core::VadConfig { threshold_db: -54.0, min_speech_ms: 90, ..humming_core::VadConfig::default() }
@@ -395,15 +512,16 @@ fn stop_dictation(app: &AppHandle) {
     }
     let _ = app.emit("partial-transcript", "");
     let Some((samples, rate, wall_ms)) = state.recorder.stop() else { return };
+    if state.settings.lock().map(|g| g.audio_feedback).unwrap_or(false) {
+        audio::play_cue(false);
+    }
     let to_focused_app = state.to_focused_app.load(Ordering::SeqCst);
     let command_mode = state.command_mode.swap(false, Ordering::SeqCst);
-    // The model actually loaded (it can be a fallback while the picked one downloads): clean-up rules follow it.
-    let engine = state.engine.lock().ok().and_then(|g| g.as_ref().map(|e| (e.engine.clone(), e.engine.model_id.to_string())));
-    let Some((engine, loaded_model)) = engine else {
+    if !has_usable_model(app) {
         hide_overlay(app);
         set_status(app, "no_model", "Download a speech model first");
         return;
-    };
+    }
     // A tap shorter than a quarter second is an accidental press, not speech.
     if wall_ms < 250 || samples.len() < (rate as usize / 4) {
         hide_overlay(app);
@@ -415,9 +533,18 @@ fn stop_dictation(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<AppState>();
+        let (engine, loaded_model) = match ensure_engine_sync(&app) {
+            Ok(pair) => pair,
+            Err(msg) => {
+                hide_overlay(&app);
+                state.busy.store(false, Ordering::SeqCst);
+                set_status(&app, "no_model", msg);
+                return;
+            }
+        };
         let mut s = state.settings.lock().map(|g| g.clone()).unwrap_or_default();
         s.model = loaded_model;
-        let mut pcm = stt::to_16k(&samples, rate);
+        let mut pcm = humming_core::dsp::condition_16k_speech(&stt::to_16k(&samples, rate), s.noise_suppression);
         let audio_ms = pcm.len() as u64 * 1000 / stt::SAMPLE_RATE as u64;
         // All silence (an accidental press, a muted mic): insert nothing rather than let the model guess.
         let vad = if s.whisper_mode {
@@ -719,8 +846,7 @@ fn handle_local_api(app: &AppHandle, token: &str, req: local_api::HttpRequest) -
             local_api::HttpResponse::json(200, &serde_json::json!({ "text": polished.trim_end() }))
         }
         ("POST", "/v1/transcribe") => {
-            let engine = state.engine.lock().ok().and_then(|g| g.as_ref().map(|e| (e.engine.clone(), e.engine.model_id.to_string())));
-            let Some((engine, loaded_model)) = engine else {
+            let Ok((engine, loaded_model)) = ensure_engine_sync(app) else {
                 return local_api::HttpResponse::err(503, "no speech model loaded");
             };
             let t0 = Instant::now();
@@ -753,7 +879,7 @@ fn handle_local_api(app: &AppHandle, token: &str, req: local_api::HttpRequest) -
                 let app_name = req.query.get("app").cloned();
                 (pcm, sr, clean, app_name)
             };
-            let pcm = stt::to_16k(&samples, rate);
+            let pcm = humming_core::dsp::condition_16k_speech(&stt::to_16k(&samples, rate), s.noise_suppression);
             let audio_ms = pcm.len() as u64 * 1000 / stt::SAMPLE_RATE as u64;
             let raw = engine.transcribe(&pcm);
             let mut s_run = s;
@@ -995,9 +1121,9 @@ fn flush_meeting_chunk(app: &AppHandle, meeting_id: u64, started_ms: u64, speake
         return;
     }
     let state = app.state::<AppState>();
-    let engine = state.engine.lock().ok().and_then(|g| g.as_ref().map(|e| (e.engine.clone(), e.engine.model_id.to_string())));
-    let Some((engine, loaded_model)) = engine else { return };
-    let pcm = stt::to_16k(&samples, rate);
+    let Ok((engine, loaded_model)) = ensure_engine_sync(app) else { return };
+    let noise_supp = state.settings.lock().map(|g| g.noise_suppression).unwrap_or(false);
+    let pcm = humming_core::dsp::condition_16k_speech(&stt::to_16k(&samples, rate), noise_supp);
     let vad = humming_core::VadConfig::default();
     if humming_core::vad::speech_ranges(&pcm, stt::SAMPLE_RATE, &vad).is_empty() {
         return;
@@ -1047,9 +1173,7 @@ fn start_meeting(
     if state.active_meeting.lock().map(|g| g.is_some()).unwrap_or(false) {
         return Err("a meeting is already recording".into());
     }
-    if state.engine.lock().map(|g| g.is_none()).unwrap_or(true) {
-        return Err("Download and load a speech model first".into());
-    }
+    let _ = ensure_engine_sync(&app).map_err(|_| "Download and load a speech model first".to_string())?;
     let s = state.settings.lock().map(|g| g.clone()).unwrap_or_default();
     let dev = device
         .filter(|d| !d.trim().is_empty())
@@ -1337,6 +1461,8 @@ pub fn run() {
                 preview_stop: Mutex::new(None),
                 last_insert: Mutex::new(voice_edit::LastInsert::default()),
                 local_api: Mutex::new(None),
+                last_used_epoch_ms: AtomicU64::new(now_ms()),
+                engine_load_lock: Mutex::new(()),
             });
 
             // Tray / menu bar.
@@ -1386,6 +1512,7 @@ pub fn run() {
                 eprintln!("humming: local API could not start: {e}");
             }
             load_engine(&handle);
+            start_idle_unloader(handle.clone());
             // Self-update (1.6): first check shortly after launch, then every 4 hours.
             updater::start_background(&handle);
 
@@ -1497,6 +1624,15 @@ mod tests {
         assert_eq!(finalize_text_for("run cube cuddle now", &s, Some("Terminal")), "Run kubectl now.");
         assert_eq!(finalize_text_for("run cube cuddle now", &s, Some("Slack")), "Run cube cuddle now.");
         assert_eq!(finalize_text("run cube cuddle now", &s), "Run cube cuddle now.");
+    }
+
+    #[test]
+    fn dev_vocab_pack_fuses_and_fuzzy_matches_in_english() {
+        let s = Settings { trailing_space: false, ..Settings::default() };
+        assert_eq!(finalize_text("push git hub changes via post gres", &s), "Push GitHub changes via PostgreSQL.");
+        let mut custom = s.clone();
+        custom.dictionary.push(settings::VocabEntry { spoken: String::new(), written: "Anthropic".into(), apps: vec![] });
+        assert_eq!(finalize_text("call anthropik today", &custom), "Call Anthropic today.");
     }
 
     #[test]

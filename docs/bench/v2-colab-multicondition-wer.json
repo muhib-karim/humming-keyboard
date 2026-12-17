@@ -1,16 +1,12 @@
 {
   "benchmark": "v2-colab-multicondition-wer",
-  "date_utc": "2026-12-16T19:58:44Z",
-  "finalized_utc": "2026-12-16T20:56:33Z",
+  "date_utc": "2026-12-17T00:20:24Z",
   "hardware": {
-    "cpu_host": {
-      "os": "Linux 6.6.159+",
-      "arch": "x86_64",
-      "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
-      "gpu": null
-    },
-    "gpu_host": null,
-    "gpu_unavailable_reason": "All Colab CUDA GPU tiers (T4 allocation refused / precondition failed; L4, H100, A100, G4 HTTP 503 capacity unavailable) across both Colab accounts (colab-muhib and colab-karim) failed during the 2026-12-16T20:29Z-20:56Z UTC pass; only the 6 CPU models were benchmarked across all 7 conditions."
+    "os": "Linux 6.6.159+",
+    "arch": "x86_64",
+    "cpu": "AMD EPYC 7B12",
+    "gpu": "Tesla T4, 15360 MiB",
+    "note": "6 CPU models benchmarked on AMD EPYC 7B12 (Linux 6.6.159+, x86_64); 2 CUDA float16 baselines benchmarked separately on NVIDIA Tesla T4 (15360 MiB VRAM) on identical 7-condition audio suite."
   },
   "conditions": {
     "clean": {
@@ -45,52 +41,52 @@
   "models": {
     "humming_lite": {
       "label": "Humming Lite (Moonshine v2 tiny int8, CPU)",
-      "load_s": 1.21,
-      "peak_rss_mb": 182.6,
+      "load_s": 0.59,
+      "peak_rss_mb": 183.6,
       "gpu_vram_mb": null,
       "conditions": {
         "clean": {
           "n": 30,
           "wer_pct": 3.42,
-          "rtf": 0.0816,
-          "median_latency_ms": 573.5,
-          "p95_latency_ms": 1561.2,
+          "rtf": 0.0253,
+          "median_latency_ms": 187.0,
+          "p95_latency_ms": 379.2,
           "mean_audio_s": 8.06,
           "total_audio_s": 241.7
         },
         "test_other": {
           "n": 30,
-          "wer_pct": 6.87,
-          "rtf": 0.0884,
-          "median_latency_ms": 406.4,
-          "p95_latency_ms": 1057.8,
-          "mean_audio_s": 5.39,
-          "total_audio_s": 161.8
+          "wer_pct": 9.29,
+          "rtf": 0.0239,
+          "median_latency_ms": 98.5,
+          "p95_latency_ms": 378.0,
+          "mean_audio_s": 6.28,
+          "total_audio_s": 188.4
         },
         "noisy_10db": {
           "n": 30,
-          "wer_pct": 24.74,
-          "rtf": 0.0899,
-          "median_latency_ms": 390.5,
-          "p95_latency_ms": 1100.4,
-          "mean_audio_s": 5.39,
-          "total_audio_s": 161.8
+          "wer_pct": 30.02,
+          "rtf": 0.024,
+          "median_latency_ms": 99.8,
+          "p95_latency_ms": 362.6,
+          "mean_audio_s": 6.28,
+          "total_audio_s": 188.4
         },
         "noisy_5db": {
           "n": 30,
-          "wer_pct": 57.22,
-          "rtf": 0.0921,
-          "median_latency_ms": 410.2,
-          "p95_latency_ms": 1072.9,
-          "mean_audio_s": 5.39,
-          "total_audio_s": 161.8
+          "wer_pct": 60.26,
+          "rtf": 0.0246,
+          "median_latency_ms": 103.0,
+          "p95_latency_ms": 384.5,
+          "mean_audio_s": 6.28,
+          "total_audio_s": 188.4
         },
         "whisper_minus30db_raw": {
           "n": 30,
           "wer_pct": 3.57,
-          "rtf": 0.0769,
-          "median_latency_ms": 452.0,
-          "p95_latency_ms": 1285.4,
+          "rtf": 0.0243,
+          "median_latency_ms": 184.5,
+          "p95_latency_ms": 360.9,
           "mean_audio_s": 8.06,
           "total_audio_s": 241.7,
           "vad_default_minus40db_pass": 30,
@@ -99,9 +95,9 @@
         "whisper_minus30db_humming_gain": {
           "n": 30,
           "wer_pct": 3.26,
-          "rtf": 0.0831,
-          "median_latency_ms": 563.0,
-          "p95_latency_ms": 1591.7,
+          "rtf": 0.0243,
+          "median_latency_ms": 178.8,
+          "p95_latency_ms": 364.0,
           "mean_audio_s": 8.06,
           "total_audio_s": 241.7,
           "vad_default_minus40db_pass": 30,
@@ -109,10 +105,10 @@
         },
         "tech_dev_vocab": {
           "n": 20,
-          "wer_pct": 16.92,
-          "rtf": 0.0676,
-          "median_latency_ms": 314.1,
-          "p95_latency_ms": 362.6,
+          "wer_pct": 17.41,
+          "rtf": 0.0223,
+          "median_latency_ms": 103.0,
+          "p95_latency_ms": 129.0,
           "mean_audio_s": 4.71,
           "total_audio_s": 94.1
         }
@@ -120,52 +116,52 @@
     },
     "humming_fast": {
       "label": "Humming Fast (Parakeet TDT-CTC 110M int8, CPU)",
-      "load_s": 1.99,
-      "peak_rss_mb": 472.5,
+      "load_s": 1.79,
+      "peak_rss_mb": 479.9,
       "gpu_vram_mb": null,
       "conditions": {
         "clean": {
           "n": 30,
           "wer_pct": 0.93,
-          "rtf": 0.09,
-          "median_latency_ms": 651.0,
-          "p95_latency_ms": 1759.4,
+          "rtf": 0.03,
+          "median_latency_ms": 220.0,
+          "p95_latency_ms": 469.6,
           "mean_audio_s": 8.06,
           "total_audio_s": 241.7
         },
         "test_other": {
           "n": 30,
-          "wer_pct": 3.61,
-          "rtf": 0.0848,
-          "median_latency_ms": 373.9,
-          "p95_latency_ms": 1039.2,
-          "mean_audio_s": 5.39,
-          "total_audio_s": 161.8
+          "wer_pct": 2.38,
+          "rtf": 0.029,
+          "median_latency_ms": 130.8,
+          "p95_latency_ms": 403.8,
+          "mean_audio_s": 6.28,
+          "total_audio_s": 188.4
         },
         "noisy_10db": {
           "n": 30,
-          "wer_pct": 8.93,
-          "rtf": 0.0852,
-          "median_latency_ms": 375.6,
-          "p95_latency_ms": 1031.0,
-          "mean_audio_s": 5.39,
-          "total_audio_s": 161.8
+          "wer_pct": 5.62,
+          "rtf": 0.0291,
+          "median_latency_ms": 128.5,
+          "p95_latency_ms": 417.4,
+          "mean_audio_s": 6.28,
+          "total_audio_s": 188.4
         },
         "noisy_5db": {
           "n": 30,
           "wer_pct": 22.68,
-          "rtf": 0.0842,
-          "median_latency_ms": 353.0,
-          "p95_latency_ms": 1037.2,
-          "mean_audio_s": 5.39,
-          "total_audio_s": 161.8
+          "rtf": 0.0292,
+          "median_latency_ms": 130.2,
+          "p95_latency_ms": 403.2,
+          "mean_audio_s": 6.28,
+          "total_audio_s": 188.4
         },
         "whisper_minus30db_raw": {
           "n": 30,
-          "wer_pct": 0.93,
-          "rtf": 0.0783,
-          "median_latency_ms": 497.8,
-          "p95_latency_ms": 1282.6,
+          "wer_pct": 1.24,
+          "rtf": 0.0287,
+          "median_latency_ms": 207.7,
+          "p95_latency_ms": 439.9,
           "mean_audio_s": 8.06,
           "total_audio_s": 241.7,
           "vad_default_minus40db_pass": 30,
@@ -174,9 +170,9 @@
         "whisper_minus30db_humming_gain": {
           "n": 30,
           "wer_pct": 1.09,
-          "rtf": 0.0859,
-          "median_latency_ms": 631.3,
-          "p95_latency_ms": 1228.7,
+          "rtf": 0.0294,
+          "median_latency_ms": 228.4,
+          "p95_latency_ms": 463.5,
           "mean_audio_s": 8.06,
           "total_audio_s": 241.7,
           "vad_default_minus40db_pass": 30,
@@ -185,9 +181,9 @@
         "tech_dev_vocab": {
           "n": 20,
           "wer_pct": 14.93,
-          "rtf": 0.0748,
-          "median_latency_ms": 336.3,
-          "p95_latency_ms": 439.0,
+          "rtf": 0.0301,
+          "median_latency_ms": 139.7,
+          "p95_latency_ms": 153.2,
           "mean_audio_s": 4.71,
           "total_audio_s": 94.1
         }
@@ -195,52 +191,52 @@
     },
     "humming_best": {
       "label": "Humming Best (Parakeet TDT 0.6B v2 int8, CPU)",
-      "load_s": 4.93,
-      "peak_rss_mb": 1237.6,
+      "load_s": 2.9,
+      "peak_rss_mb": 1236.2,
       "gpu_vram_mb": null,
       "conditions": {
         "clean": {
           "n": 30,
           "wer_pct": 0.31,
-          "rtf": 0.3399,
-          "median_latency_ms": 2166.2,
-          "p95_latency_ms": 5622.2,
+          "rtf": 0.1041,
+          "median_latency_ms": 756.0,
+          "p95_latency_ms": 1604.5,
           "mean_audio_s": 8.06,
           "total_audio_s": 241.7
         },
         "test_other": {
           "n": 30,
-          "wer_pct": 1.72,
-          "rtf": 0.3583,
-          "median_latency_ms": 1602.0,
-          "p95_latency_ms": 4974.6,
-          "mean_audio_s": 5.39,
-          "total_audio_s": 161.8
+          "wer_pct": 1.51,
+          "rtf": 0.1032,
+          "median_latency_ms": 474.4,
+          "p95_latency_ms": 1443.9,
+          "mean_audio_s": 6.28,
+          "total_audio_s": 188.4
         },
         "noisy_10db": {
           "n": 30,
-          "wer_pct": 4.12,
-          "rtf": 0.3717,
-          "median_latency_ms": 1709.6,
-          "p95_latency_ms": 4079.7,
-          "mean_audio_s": 5.39,
-          "total_audio_s": 161.8
+          "wer_pct": 2.16,
+          "rtf": 0.1045,
+          "median_latency_ms": 470.0,
+          "p95_latency_ms": 1425.1,
+          "mean_audio_s": 6.28,
+          "total_audio_s": 188.4
         },
         "noisy_5db": {
           "n": 30,
-          "wer_pct": 14.43,
-          "rtf": 0.3682,
-          "median_latency_ms": 1393.7,
-          "p95_latency_ms": 5616.9,
-          "mean_audio_s": 5.39,
-          "total_audio_s": 161.8
+          "wer_pct": 11.23,
+          "rtf": 0.1013,
+          "median_latency_ms": 455.6,
+          "p95_latency_ms": 1398.5,
+          "mean_audio_s": 6.28,
+          "total_audio_s": 188.4
         },
         "whisper_minus30db_raw": {
           "n": 30,
           "wer_pct": 0.47,
-          "rtf": 0.3703,
-          "median_latency_ms": 2652.4,
-          "p95_latency_ms": 6193.6,
+          "rtf": 0.1017,
+          "median_latency_ms": 739.5,
+          "p95_latency_ms": 1574.5,
           "mean_audio_s": 8.06,
           "total_audio_s": 241.7,
           "vad_default_minus40db_pass": 30,
@@ -249,84 +245,9 @@
         "whisper_minus30db_humming_gain": {
           "n": 30,
           "wer_pct": 0.31,
-          "rtf": 0.3474,
-          "median_latency_ms": 2429.3,
-          "p95_latency_ms": 4900.8,
-          "mean_audio_s": 8.06,
-          "total_audio_s": 241.7,
-          "vad_default_minus40db_pass": 30,
-          "vad_whisper_minus54db_pass": 30
-        },
-        "tech_dev_vocab": {
-          "n": 20,
-          "wer_pct": 10.45,
-          "rtf": 0.3558,
-          "median_latency_ms": 1482.7,
-          "p95_latency_ms": 2627.2,
-          "mean_audio_s": 4.71,
-          "total_audio_s": 94.1
-        }
-      }
-    },
-    "humming_multi": {
-      "label": "Humming Multi (Parakeet TDT 0.6B v3 int8, CPU)",
-      "load_s": 6.66,
-      "peak_rss_mb": 1253.6,
-      "gpu_vram_mb": null,
-      "conditions": {
-        "clean": {
-          "n": 30,
-          "wer_pct": 0.78,
-          "rtf": 0.3184,
-          "median_latency_ms": 2271.1,
-          "p95_latency_ms": 5418.9,
-          "mean_audio_s": 8.06,
-          "total_audio_s": 241.7
-        },
-        "test_other": {
-          "n": 30,
-          "wer_pct": 2.58,
-          "rtf": 0.3431,
-          "median_latency_ms": 1616.0,
-          "p95_latency_ms": 3487.8,
-          "mean_audio_s": 5.39,
-          "total_audio_s": 161.8
-        },
-        "noisy_10db": {
-          "n": 30,
-          "wer_pct": 4.98,
-          "rtf": 0.3624,
-          "median_latency_ms": 1728.5,
-          "p95_latency_ms": 4249.3,
-          "mean_audio_s": 5.39,
-          "total_audio_s": 161.8
-        },
-        "noisy_5db": {
-          "n": 30,
-          "wer_pct": 12.54,
-          "rtf": 0.356,
-          "median_latency_ms": 1683.0,
-          "p95_latency_ms": 3758.9,
-          "mean_audio_s": 5.39,
-          "total_audio_s": 161.8
-        },
-        "whisper_minus30db_raw": {
-          "n": 30,
-          "wer_pct": 0.62,
-          "rtf": 0.3408,
-          "median_latency_ms": 2629.9,
-          "p95_latency_ms": 5512.7,
-          "mean_audio_s": 8.06,
-          "total_audio_s": 241.7,
-          "vad_default_minus40db_pass": 30,
-          "vad_whisper_minus54db_pass": 30
-        },
-        "whisper_minus30db_humming_gain": {
-          "n": 30,
-          "wer_pct": 0.47,
-          "rtf": 0.3189,
-          "median_latency_ms": 2397.4,
-          "p95_latency_ms": 5334.6,
+          "rtf": 0.1031,
+          "median_latency_ms": 749.2,
+          "p95_latency_ms": 1593.3,
           "mean_audio_s": 8.06,
           "total_audio_s": 241.7,
           "vad_default_minus40db_pass": 30,
@@ -335,9 +256,84 @@
         "tech_dev_vocab": {
           "n": 20,
           "wer_pct": 9.95,
-          "rtf": 0.3891,
-          "median_latency_ms": 1402.2,
-          "p95_latency_ms": 3819.4,
+          "rtf": 0.1038,
+          "median_latency_ms": 478.3,
+          "p95_latency_ms": 565.9,
+          "mean_audio_s": 4.71,
+          "total_audio_s": 94.1
+        }
+      }
+    },
+    "humming_multi": {
+      "label": "Humming Multi (Parakeet TDT 0.6B v3 int8, CPU)",
+      "load_s": 2.18,
+      "peak_rss_mb": 1258.6,
+      "gpu_vram_mb": null,
+      "conditions": {
+        "clean": {
+          "n": 30,
+          "wer_pct": 0.62,
+          "rtf": 0.0895,
+          "median_latency_ms": 653.2,
+          "p95_latency_ms": 1401.6,
+          "mean_audio_s": 8.06,
+          "total_audio_s": 241.7
+        },
+        "test_other": {
+          "n": 30,
+          "wer_pct": 1.08,
+          "rtf": 0.0895,
+          "median_latency_ms": 399.6,
+          "p95_latency_ms": 1255.3,
+          "mean_audio_s": 6.28,
+          "total_audio_s": 188.4
+        },
+        "noisy_10db": {
+          "n": 30,
+          "wer_pct": 3.02,
+          "rtf": 0.0902,
+          "median_latency_ms": 401.8,
+          "p95_latency_ms": 1247.2,
+          "mean_audio_s": 6.28,
+          "total_audio_s": 188.4
+        },
+        "noisy_5db": {
+          "n": 30,
+          "wer_pct": 12.74,
+          "rtf": 0.0898,
+          "median_latency_ms": 417.5,
+          "p95_latency_ms": 1251.2,
+          "mean_audio_s": 6.28,
+          "total_audio_s": 188.4
+        },
+        "whisper_minus30db_raw": {
+          "n": 30,
+          "wer_pct": 0.62,
+          "rtf": 0.0888,
+          "median_latency_ms": 642.4,
+          "p95_latency_ms": 1416.1,
+          "mean_audio_s": 8.06,
+          "total_audio_s": 241.7,
+          "vad_default_minus40db_pass": 30,
+          "vad_whisper_minus54db_pass": 30
+        },
+        "whisper_minus30db_humming_gain": {
+          "n": 30,
+          "wer_pct": 0.47,
+          "rtf": 0.089,
+          "median_latency_ms": 634.4,
+          "p95_latency_ms": 1376.1,
+          "mean_audio_s": 8.06,
+          "total_audio_s": 241.7,
+          "vad_default_minus40db_pass": 30,
+          "vad_whisper_minus54db_pass": 30
+        },
+        "tech_dev_vocab": {
+          "n": 20,
+          "wer_pct": 9.95,
+          "rtf": 0.0903,
+          "median_latency_ms": 419.5,
+          "p95_latency_ms": 482.8,
           "mean_audio_s": 4.71,
           "total_audio_s": 94.1
         }
@@ -345,52 +341,52 @@
     },
     "faster_whisper_base_en_cpu": {
       "label": "faster-whisper base.en (CPU int8, Handy/Superwhisper baseline)",
-      "load_s": 6.98,
-      "peak_rss_mb": 617.8,
+      "load_s": 5.7,
+      "peak_rss_mb": 529.7,
       "gpu_vram_mb": null,
       "conditions": {
         "clean": {
           "n": 30,
-          "wer_pct": 2.95,
-          "rtf": 0.4373,
-          "median_latency_ms": 2435.3,
-          "p95_latency_ms": 9283.8,
+          "wer_pct": 3.11,
+          "rtf": 0.2268,
+          "median_latency_ms": 1551.0,
+          "p95_latency_ms": 3867.3,
           "mean_audio_s": 8.06,
           "total_audio_s": 241.7
         },
         "test_other": {
           "n": 30,
-          "wer_pct": 6.19,
-          "rtf": 0.4281,
-          "median_latency_ms": 2184.6,
-          "p95_latency_ms": 2998.3,
-          "mean_audio_s": 5.39,
-          "total_audio_s": 161.8
+          "wer_pct": 4.97,
+          "rtf": 0.1396,
+          "median_latency_ms": 834.5,
+          "p95_latency_ms": 1108.8,
+          "mean_audio_s": 6.28,
+          "total_audio_s": 188.4
         },
         "noisy_10db": {
           "n": 30,
-          "wer_pct": 13.75,
-          "rtf": 0.4273,
-          "median_latency_ms": 2213.9,
-          "p95_latency_ms": 2926.0,
-          "mean_audio_s": 5.39,
-          "total_audio_s": 161.8
+          "wer_pct": 10.8,
+          "rtf": 0.1426,
+          "median_latency_ms": 839.9,
+          "p95_latency_ms": 1076.4,
+          "mean_audio_s": 6.28,
+          "total_audio_s": 188.4
         },
         "noisy_5db": {
           "n": 30,
-          "wer_pct": 36.25,
-          "rtf": 0.4388,
-          "median_latency_ms": 2204.6,
-          "p95_latency_ms": 3083.5,
-          "mean_audio_s": 5.39,
-          "total_audio_s": 161.8
+          "wer_pct": 30.02,
+          "rtf": 0.1683,
+          "median_latency_ms": 875.6,
+          "p95_latency_ms": 3283.2,
+          "mean_audio_s": 6.28,
+          "total_audio_s": 188.4
         },
         "whisper_minus30db_raw": {
           "n": 30,
-          "wer_pct": 3.57,
-          "rtf": 0.3562,
-          "median_latency_ms": 2380.4,
-          "p95_latency_ms": 5214.3,
+          "wer_pct": 2.8,
+          "rtf": 0.179,
+          "median_latency_ms": 952.3,
+          "p95_latency_ms": 3714.6,
           "mean_audio_s": 8.06,
           "total_audio_s": 241.7,
           "vad_default_minus40db_pass": 30,
@@ -399,9 +395,9 @@
         "whisper_minus30db_humming_gain": {
           "n": 30,
           "wer_pct": 3.26,
-          "rtf": 0.3567,
-          "median_latency_ms": 2231.8,
-          "p95_latency_ms": 5331.2,
+          "rtf": 0.1807,
+          "median_latency_ms": 955.6,
+          "p95_latency_ms": 3353.9,
           "mean_audio_s": 8.06,
           "total_audio_s": 241.7,
           "vad_default_minus40db_pass": 30,
@@ -409,10 +405,10 @@
         },
         "tech_dev_vocab": {
           "n": 20,
-          "wer_pct": 10.95,
-          "rtf": 0.4632,
-          "median_latency_ms": 1967.5,
-          "p95_latency_ms": 2931.6,
+          "wer_pct": 11.44,
+          "rtf": 0.1772,
+          "median_latency_ms": 831.3,
+          "p95_latency_ms": 871.6,
           "mean_audio_s": 4.71,
           "total_audio_s": 94.1
         }
@@ -420,52 +416,52 @@
     },
     "faster_whisper_small_en_cpu": {
       "label": "faster-whisper small.en (CPU int8, Handy/Superwhisper baseline)",
-      "load_s": 18.15,
-      "peak_rss_mb": 1032.5,
+      "load_s": 7.09,
+      "peak_rss_mb": 810.4,
       "gpu_vram_mb": null,
       "conditions": {
         "clean": {
           "n": 30,
           "wer_pct": 2.02,
-          "rtf": 0.99,
-          "median_latency_ms": 7799.4,
-          "p95_latency_ms": 10043.1,
+          "rtf": 0.336,
+          "median_latency_ms": 2642.5,
+          "p95_latency_ms": 3156.7,
           "mean_audio_s": 8.06,
           "total_audio_s": 241.7
         },
         "test_other": {
           "n": 30,
-          "wer_pct": 5.5,
-          "rtf": 1.4072,
-          "median_latency_ms": 7545.9,
-          "p95_latency_ms": 8533.1,
-          "mean_audio_s": 5.39,
-          "total_audio_s": 161.8
+          "wer_pct": 3.24,
+          "rtf": 0.4059,
+          "median_latency_ms": 2448.2,
+          "p95_latency_ms": 3110.9,
+          "mean_audio_s": 6.28,
+          "total_audio_s": 188.4
         },
         "noisy_10db": {
           "n": 30,
-          "wer_pct": 7.39,
-          "rtf": 1.4818,
-          "median_latency_ms": 7730.4,
-          "p95_latency_ms": 10387.6,
-          "mean_audio_s": 5.39,
-          "total_audio_s": 161.8
+          "wer_pct": 4.75,
+          "rtf": 0.4091,
+          "median_latency_ms": 2461.8,
+          "p95_latency_ms": 3022.8,
+          "mean_audio_s": 6.28,
+          "total_audio_s": 188.4
         },
         "noisy_5db": {
           "n": 30,
-          "wer_pct": 26.98,
-          "rtf": 1.4364,
-          "median_latency_ms": 7719.3,
-          "p95_latency_ms": 9521.2,
-          "mean_audio_s": 5.39,
-          "total_audio_s": 161.8
+          "wer_pct": 18.79,
+          "rtf": 0.4023,
+          "median_latency_ms": 2430.9,
+          "p95_latency_ms": 3063.5,
+          "mean_audio_s": 6.28,
+          "total_audio_s": 188.4
         },
         "whisper_minus30db_raw": {
           "n": 30,
-          "wer_pct": 2.17,
-          "rtf": 0.9964,
-          "median_latency_ms": 7720.2,
-          "p95_latency_ms": 9589.7,
+          "wer_pct": 2.02,
+          "rtf": 0.3439,
+          "median_latency_ms": 2612.7,
+          "p95_latency_ms": 3430.1,
           "mean_audio_s": 8.06,
           "total_audio_s": 241.7,
           "vad_default_minus40db_pass": 30,
@@ -474,9 +470,9 @@
         "whisper_minus30db_humming_gain": {
           "n": 30,
           "wer_pct": 2.17,
-          "rtf": 0.9655,
-          "median_latency_ms": 7946.8,
-          "p95_latency_ms": 8684.9,
+          "rtf": 0.3337,
+          "median_latency_ms": 2597.5,
+          "p95_latency_ms": 3142.3,
           "mean_audio_s": 8.06,
           "total_audio_s": 241.7,
           "vad_default_minus40db_pass": 30,
@@ -485,9 +481,159 @@
         "tech_dev_vocab": {
           "n": 20,
           "wer_pct": 8.96,
-          "rtf": 1.5408,
-          "median_latency_ms": 7210.8,
-          "p95_latency_ms": 7960.2,
+          "rtf": 0.5172,
+          "median_latency_ms": 2433.7,
+          "p95_latency_ms": 2572.0,
+          "mean_audio_s": 4.71,
+          "total_audio_s": 94.1
+        }
+      }
+    },
+    "faster_whisper_small_en_gpu": {
+      "label": "faster-whisper small.en (CUDA float16)",
+      "load_s": 6.78,
+      "peak_rss_mb": 988.6,
+      "gpu_vram_mb": 599,
+      "conditions": {
+        "clean": {
+          "n": 30,
+          "wer_pct": 2.02,
+          "rtf": 0.0323,
+          "median_latency_ms": 174.1,
+          "p95_latency_ms": 285.1,
+          "mean_audio_s": 8.06,
+          "total_audio_s": 241.7
+        },
+        "test_other": {
+          "n": 30,
+          "wer_pct": 3.67,
+          "rtf": 0.0217,
+          "median_latency_ms": 117.9,
+          "p95_latency_ms": 223.2,
+          "mean_audio_s": 6.28,
+          "total_audio_s": 188.4
+        },
+        "noisy_10db": {
+          "n": 30,
+          "wer_pct": 4.75,
+          "rtf": 0.0255,
+          "median_latency_ms": 148.0,
+          "p95_latency_ms": 284.3,
+          "mean_audio_s": 6.28,
+          "total_audio_s": 188.4
+        },
+        "noisy_5db": {
+          "n": 30,
+          "wer_pct": 19.44,
+          "rtf": 0.0227,
+          "median_latency_ms": 125.5,
+          "p95_latency_ms": 224.9,
+          "mean_audio_s": 6.28,
+          "total_audio_s": 188.4
+        },
+        "whisper_minus30db_raw": {
+          "n": 30,
+          "wer_pct": 2.02,
+          "rtf": 0.0209,
+          "median_latency_ms": 156.8,
+          "p95_latency_ms": 257.9,
+          "mean_audio_s": 8.06,
+          "total_audio_s": 241.7,
+          "vad_default_minus40db_pass": 30,
+          "vad_whisper_minus54db_pass": 30
+        },
+        "whisper_minus30db_humming_gain": {
+          "n": 30,
+          "wer_pct": 2.02,
+          "rtf": 0.023,
+          "median_latency_ms": 180.9,
+          "p95_latency_ms": 273.6,
+          "mean_audio_s": 8.06,
+          "total_audio_s": 241.7,
+          "vad_default_minus40db_pass": 30,
+          "vad_whisper_minus54db_pass": 30
+        },
+        "tech_dev_vocab": {
+          "n": 20,
+          "wer_pct": 8.96,
+          "rtf": 0.025,
+          "median_latency_ms": 116.9,
+          "p95_latency_ms": 130.9,
+          "mean_audio_s": 4.71,
+          "total_audio_s": 94.1
+        }
+      }
+    },
+    "faster_whisper_large_v3_turbo_gpu": {
+      "label": "faster-whisper large-v3-turbo (CUDA float16)",
+      "load_s": 20.23,
+      "peak_rss_mb": 1994.2,
+      "gpu_vram_mb": 1815,
+      "conditions": {
+        "clean": {
+          "n": 30,
+          "wer_pct": 1.09,
+          "rtf": 0.0412,
+          "median_latency_ms": 323.7,
+          "p95_latency_ms": 386.0,
+          "mean_audio_s": 8.06,
+          "total_audio_s": 241.7
+        },
+        "test_other": {
+          "n": 30,
+          "wer_pct": 1.73,
+          "rtf": 0.0506,
+          "median_latency_ms": 311.4,
+          "p95_latency_ms": 364.5,
+          "mean_audio_s": 6.28,
+          "total_audio_s": 188.4
+        },
+        "noisy_10db": {
+          "n": 30,
+          "wer_pct": 2.81,
+          "rtf": 0.0519,
+          "median_latency_ms": 314.5,
+          "p95_latency_ms": 381.9,
+          "mean_audio_s": 6.28,
+          "total_audio_s": 188.4
+        },
+        "noisy_5db": {
+          "n": 30,
+          "wer_pct": 10.37,
+          "rtf": 0.0526,
+          "median_latency_ms": 318.2,
+          "p95_latency_ms": 387.8,
+          "mean_audio_s": 6.28,
+          "total_audio_s": 188.4
+        },
+        "whisper_minus30db_raw": {
+          "n": 30,
+          "wer_pct": 1.09,
+          "rtf": 0.0429,
+          "median_latency_ms": 342.0,
+          "p95_latency_ms": 400.3,
+          "mean_audio_s": 8.06,
+          "total_audio_s": 241.7,
+          "vad_default_minus40db_pass": 30,
+          "vad_whisper_minus54db_pass": 30
+        },
+        "whisper_minus30db_humming_gain": {
+          "n": 30,
+          "wer_pct": 1.09,
+          "rtf": 0.0437,
+          "median_latency_ms": 346.4,
+          "p95_latency_ms": 402.4,
+          "mean_audio_s": 8.06,
+          "total_audio_s": 241.7,
+          "vad_default_minus40db_pass": 30,
+          "vad_whisper_minus54db_pass": 30
+        },
+        "tech_dev_vocab": {
+          "n": 20,
+          "wer_pct": 5.97,
+          "rtf": 0.07,
+          "median_latency_ms": 328.6,
+          "p95_latency_ms": 341.9,
           "mean_audio_s": 4.71,
           "total_audio_s": 94.1
         }

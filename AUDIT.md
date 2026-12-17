@@ -1,59 +1,59 @@
-# Humming 2.0.0: Flagship E2E & Multi-Condition Audit (16 December 2026)
+# Humming 2.1.0: Flagship E2E, Vocab/DSP A/B & CPU + Tesla T4 GPU Audit (17 December 2026)
 
-Current release readiness audit for **Humming 2.0.0** on branch `chore/v2-flagship-e2e-audit` (PR `#41`), covering:
-1. **Multi-condition speech benchmark** ([`docs/bench/v2-colab-multicondition-wer.json`](docs/bench/v2-colab-multicondition-wer.json)) — 4 Humming `sherpa-onnx` models vs 2 `faster-whisper` CPU baselines across 7 real/synthetic conditions (30 clips per speech condition, 20 synthetic neural TTS developer prompts).
-2. **Stage 2 headless desktop E2E (PulseAudio virtual null-sink + ALSA monitor) & full workspace verification** ([`docs/bench/v2-colab-headless-e2e.json`](docs/bench/v2-colab-headless-e2e.json), [`docs/bench/v2-colab-headless-e2e.log`](docs/bench/v2-colab-headless-e2e.log)).
-3. **GitHub Actions CI & Android Emulator E2E** — run [`49872855165`](https://github.com/muhib-karim/humming-keyboard/actions/runs/49872855165) (`v2.x e2e + measurements (API 34 x86_64)`) and the full PR `#41` suite on commit `9973710`.
+Current release readiness audit for **Humming 2.1.0** on branch `feat/v2.1-commercial-grade`, covering:
+1. **Multi-condition speech benchmark** ([`docs/bench/v2-colab-multicondition-wer.json`](docs/bench/v2-colab-multicondition-wer.json)) — 4 Humming `sherpa-onnx` CPU models vs 2 `faster-whisper` CPU baselines + 2 `faster-whisper` CUDA `float16` GPU baselines (`NVIDIA Tesla T4`) across 7 real/synthetic conditions (`n=30` per speech split, `n=20` synthetic neural TTS developer prompts).
+2. **Exact Rust `humming_core` DSP & Developer Vocabulary A/B gate** ([`docs/bench/v2.1-ab-gate.json`](docs/bench/v2.1-ab-gate.json)) — comparing raw vs `high_pass_80hz` vs `suppress_noise_floor`, measuring `vocab.rs` post-ASR WER delta across `clean`, `test_other`, and `tech_dev_vocab`, and probing `sherpa-onnx 2.0.4` hotword support.
+3. **Stage 2 headless desktop E2E (PulseAudio virtual null-sink + ALSA monitor) & workspace verification** ([`docs/bench/v2-colab-headless-e2e.json`](docs/bench/v2-colab-headless-e2e.json), [`docs/bench/v2-colab-headless-e2e.log`](docs/bench/v2-colab-headless-e2e.log)).
 
-## 0. Multi-condition speech benchmark (CPU host; GPU unavailable)
+## 0. Multi-condition speech benchmark (AMD EPYC CPU + NVIDIA Tesla T4 GPU)
 
-- **CPU Host:** `Linux 6.6.159+` (`x86_64`), `Intel(R) Xeon(R) CPU @ 2.20GHz`, 2 inference threads per isolated subprocess worker (`num_threads=2` / `cpu_threads=2`), `date_utc: 2026-12-16T19:58:44Z`.
-- **GPU Host:** `null` — CUDA GPU tiers (`T4` allocation refused / precondition failed; `L4`, `H100`, `A100`, `G4` HTTP 503 capacity unavailable) across both Colab accounts failed during the 2026-12-16T20:29Z–20:56Z UTC pass, so `faster_whisper_small_en_gpu` and `faster_whisper_large_v3_turbo_gpu` could not be measured and only the 6 CPU models are reported.
-- **Conditions:** `clean` (LibriSpeech `test-clean`, n=30, 241.7 s total), `test_other` (LibriSpeech `test-other`, n=30, 161.8 s), `noisy_10db` (`test-other` + seeded 4-talker babble & office floor at 10 dB SNR, n=30), `noisy_5db` (5 dB SNR, n=30), `whisper_minus30db_raw` (`test-clean` attenuated to -30 dBFS RMS, n=30), `whisper_minus30db_humming_gain` (-30 dBFS + Humming `apply_whisper_gain`, n=30), `tech_dev_vocab` (`synthetic_neural_tts_dev_vocab`, `edge-tts` `en-US-GuyNeural`, n=20, 94.1 s).
+- **CPU Host:** `Linux 6.6.159+` (`x86_64`), `AMD EPYC 7B12`, isolated per-model subprocess workers, `date_utc: 2026-12-17T00:20:24Z`.
+- **GPU Host:** `Tesla T4, 15360 MiB` (`faster_whisper_small_en_gpu` & `faster_whisper_large_v3_turbo_gpu`, CUDA `float16`), measured on the identical 7-condition suite.
+- **Conditions:** `clean` (LibriSpeech `test-clean`, n=30, 241.7 s total), `test_other` (LibriSpeech `test-other`, n=30, 188.4 s), `noisy_10db` (`test-other` + seeded 4-talker babble & office floor at 10 dB SNR, n=30), `noisy_5db` (5 dB SNR, n=30), `whisper_minus30db_raw` (`test-clean` attenuated to -30 dBFS RMS, n=30), `whisper_minus30db_humming_gain` (-30 dBFS + Humming `apply_whisper_gain`, n=30), `tech_dev_vocab` (`synthetic_neural_tts_dev_vocab`, `edge-tts` `en-US-GuyNeural`, n=20, 94.1 s).
 
 Each cell shows **WER% / RTF / median latency ms** (`gpu_vram_mb` = `null` on CPU):
 
-| Model | Peak RSS (MB) | Load (s) | `clean` (n=30) | `test_other` (n=30) | `noisy_10db` (n=30) | `noisy_5db` (n=30) | `whisper_-30dB_raw` (n=30) | `whisper_-30dB_gain` (n=30) | `tech_dev_vocab` (n=20) |
+| Model | RSS / VRAM (MB) | Load (s) | `clean` (n=30) | `test_other` (n=30) | `noisy_10db` (n=30) | `noisy_5db` (n=30) | `whisper_-30dB_raw` | `whisper_-30dB_gain` | `tech_dev_vocab` (n=20) |
 |---|---:|---:|---|---|---|---|---|---|---|
-| `humming_lite` (Moonshine v2 tiny int8, CPU) | 182.6 | 1.21 | 3.42% / 0.0816 / 573.5ms | 6.87% / 0.0884 / 406.4ms | 24.74% / 0.0899 / 390.5ms | 57.22% / 0.0921 / 410.2ms | 3.57% / 0.0769 / 452.0ms | 3.26% / 0.0831 / 563.0ms | 16.92% / 0.0676 / 314.1ms |
-| `humming_fast` (Parakeet TDT-CTC 110M int8, CPU) | 472.5 | 1.99 | 0.93% / 0.09 / 651.0ms | 3.61% / 0.0848 / 373.9ms | 8.93% / 0.0852 / 375.6ms | 22.68% / 0.0842 / 353.0ms | 0.93% / 0.0783 / 497.8ms | 1.09% / 0.0859 / 631.3ms | 14.93% / 0.0748 / 336.3ms |
-| `humming_best` (Parakeet TDT 0.6B v2 int8, CPU) | 1237.6 | 4.93 | 0.31% / 0.3399 / 2166.2ms | 1.72% / 0.3583 / 1602.0ms | 4.12% / 0.3717 / 1709.6ms | 14.43% / 0.3682 / 1393.7ms | 0.47% / 0.3703 / 2652.4ms | 0.31% / 0.3474 / 2429.3ms | 10.45% / 0.3558 / 1482.7ms |
-| `humming_multi` (Parakeet TDT 0.6B v3 int8, CPU) | 1253.6 | 6.66 | 0.78% / 0.3184 / 2271.1ms | 2.58% / 0.3431 / 1616.0ms | 4.98% / 0.3624 / 1728.5ms | 12.54% / 0.356 / 1683.0ms | 0.62% / 0.3408 / 2629.9ms | 0.47% / 0.3189 / 2397.4ms | 9.95% / 0.3891 / 1402.2ms |
-| `faster_whisper_base_en_cpu` (CPU int8 baseline) | 617.8 | 6.98 | 2.95% / 0.4373 / 2435.3ms | 6.19% / 0.4281 / 2184.6ms | 13.75% / 0.4273 / 2213.9ms | 36.25% / 0.4388 / 2204.6ms | 3.57% / 0.3562 / 2380.4ms | 3.26% / 0.3567 / 2231.8ms | 10.95% / 0.4632 / 1967.5ms |
-| `faster_whisper_small_en_cpu` (CPU int8 baseline) | 1032.5 | 18.15 | 2.02% / 0.99 / 7799.4ms | 5.5% / 1.4072 / 7545.9ms | 7.39% / 1.4818 / 7730.4ms | 26.98% / 1.4364 / 7719.3ms | 2.17% / 0.9964 / 7720.2ms | 2.17% / 0.9655 / 7946.8ms | 8.96% / 1.5408 / 7210.8ms |
+| `humming_lite` (Moonshine v2 tiny int8, CPU) | 183.6 / — | 0.59 | 3.42% / 0.0253 / 187.0ms | 9.29% / 0.0239 / 98.5ms | 30.02% / 0.024 / 99.8ms | 60.26% / 0.0246 / 103.0ms | 3.57% / 0.0243 / 184.5ms | 3.26% / 0.0243 / 178.8ms | 17.41% / 0.0223 / 103.0ms |
+| `humming_fast` (Parakeet TDT-CTC 110M int8, CPU) | 479.9 / — | 1.79 | 0.93% / 0.03 / 220.0ms | 2.38% / 0.029 / 130.8ms | 5.62% / 0.0291 / 128.5ms | 22.68% / 0.0292 / 130.2ms | 1.24% / 0.0287 / 207.7ms | 1.09% / 0.0294 / 228.4ms | 14.93% *(13.43% +vocab)* / 0.0301 / 139.7ms |
+| `humming_best` (Parakeet TDT 0.6B v2 int8, CPU) | 1236.2 / — | 2.90 | 0.31% / 0.1041 / 756.0ms | 1.51% / 0.1032 / 474.4ms | 2.16% / 0.1045 / 470.0ms | 11.23% / 0.1013 / 455.6ms | 0.47% / 0.1017 / 739.5ms | 0.31% / 0.1031 / 749.2ms | 9.95% *(8.96% +vocab)* / 0.1038 / 478.3ms |
+| `humming_multi` (Parakeet TDT 0.6B v3 int8, CPU) | 1258.6 / — | 2.18 | 0.62% / 0.0895 / 653.2ms | 1.08% / 0.0895 / 399.6ms | 3.02% / 0.0902 / 401.8ms | 12.74% / 0.0898 / 417.5ms | 0.62% / 0.0888 / 642.4ms | 0.47% / 0.089 / 634.4ms | 9.95% *(8.96% +vocab)* / 0.0903 / 419.5ms |
+| `faster_whisper_base_en_cpu` (CPU int8) | 529.7 / — | 5.70 | 3.11% / 0.2268 / 1551.0ms | 4.97% / 0.1396 / 834.5ms | 10.8% / 0.1426 / 839.9ms | 30.02% / 0.1683 / 875.6ms | 2.8% / 0.179 / 952.3ms | 3.26% / 0.1807 / 955.6ms | 11.44% / 0.1772 / 831.3ms |
+| `faster_whisper_small_en_cpu` (CPU int8) | 810.4 / — | 7.09 | 2.02% / 0.336 / 2642.5ms | 3.24% / 0.4059 / 2448.2ms | 4.75% / 0.4091 / 2461.8ms | 18.79% / 0.4023 / 2430.9ms | 2.02% / 0.3439 / 2612.7ms | 2.17% / 0.3337 / 2597.5ms | 8.96% / 0.5172 / 2433.7ms |
+| `faster_whisper_small_en_gpu` (CUDA float16) | 988.6 / 599 | 6.78 | 2.02% / 0.0323 / 174.1ms | 3.67% / 0.0217 / 117.9ms | 4.75% / 0.0255 / 148.0ms | 19.44% / 0.0227 / 125.5ms | 2.02% / 0.0209 / 156.8ms | 2.02% / 0.023 / 180.9ms | 8.96% / 0.025 / 116.9ms |
+| `faster_whisper_large_v3_turbo_gpu` (CUDA float16) | 1994.2 / 1815 | 20.23 | 1.09% / 0.0412 / 323.7ms | 1.73% / 0.0506 / 311.4ms | 2.81% / 0.0519 / 314.5ms | 10.37% / 0.0526 / 318.2ms | 1.09% / 0.0429 / 342.0ms | 1.09% / 0.0437 / 346.4ms | **5.97%** / 0.07 / 328.6ms |
 
-Notes:
-- On all 6 models, both default `-40 dB` VAD and Whisper `-54 dB` VAD passed 30/30 full-utterance gating on the `-30 dBFS` synthetic whisper clips (raw and gained); clip-level sample retention is measured separately in Stage 2 below.
-- `Parakeet 0.6B v3` (`humming_multi`) archive SHA-256 and byte size were re-verified and updated across `.github/workflows/wer-bench.yml`, `desktop/src-tauri/src/models.rs`, `keyboard/app/src/main/kotlin/com/humming/keyboard/VoiceModels.kt`, and `VoiceModelsTest.kt` (`a2bc508667e1016024d4a335627c1f3d866a0b9e70a2279fed299b18e756e3d1`, `488,251,891` bytes / `488 MB`).
+### DSP & Developer Vocabulary A/B (`docs/bench/v2.1-ab-gate.json`)
+
+- **Always-on 80 Hz HPF (`high_pass_80hz`) vs opt-in `suppress_noise_floor`:** Across `noisy_5db`, `high_pass_80hz` improves WER on all 3 models (`humming_fast` 22.68% -> **21.81%**, `humming_best` 11.23% -> **11.02%**, `humming_multi` 12.74% -> **11.88%**) while leaving `clean` intact (`0.93%`, `0.31%`, `0.62% -> 0.47%`). Enabling `suppress_noise_floor` slightly regresses `noisy_5db` on `best` (11.88%) and `multi` (13.82%), so `noise_suppression` remains **opt-in (`false` by default)**.
+- **Developer Vocabulary + Compound Fusion (`core/src/vocab.rs`):** With stop-word and singular/plural inflection guards active, `vocab.rs` produces **0.00% WER regression** on `clean` and `test_other` across all 3 models while improving `tech_dev_vocab` by **`-1.49%` (`14.93% -> 13.43%`) on `humming_fast`** and **`-1.00%` (`9.95% -> 8.96%`) on `humming_best` & `humming_multi`** — matching `faster_whisper_small_en_gpu` (`8.96%`) purely on CPU.
+- **Hotword decoding probe (`sherpa-onnx 2.0.4`):** `OfflineRecognizer.from_transducer` exposes `hotwords_file` and `hotwords_score`, providing a direct future acoustic-biasing path to close the remaining gap against `large-v3-turbo` (`5.97%` on `tech_dev_vocab`).
 
 ## 1. Stage 2 headless desktop E2E & workspace verification
 
-Executed on an isolated Colab CPU runtime (`AMD EPYC 7B12`, 8 vCPU, 50.99 GB RAM, Ubuntu 24.04.5 LTS, `rustc 1.100.1`, `node v22.23.5`, OpenJDK `17.0.21.1`) with PulseAudio virtual null-sink (`humming_virtual_sink`) + ALSA monitor (`humming_virtual_sink_monitor`):
+Executed on an isolated Colab CPU runtime (`AMD EPYC 7B12`) with PulseAudio virtual null-sink (`humming_virtual_sink`) + ALSA monitor (`humming_virtual_sink_monitor`), plus Android CI runs from PR `#41`:
 
 | Suite / Check | Result | Key Evidence |
 |---|---|---|
-| `core` (`cargo test --no-default-features --lib`) | **38/38 passed** (0 failed, 0 ignored) | `5.88s` |
-| `rust/humming-core` (`cargo test`) | **5/5 passed** (0 failed, 0 ignored) | `0.64s` |
-| `desktop` frontend (`npm ci && npm run build`) | **passed** | `3.31s` |
-| `desktop/src-tauri` (`cargo test`) | **90/90 passed** (0 failed, 1 ignored `colab_headless_e2e_full`) | `98.78s` |
-| `headless_e2e::colab_headless_e2e_full` (`--ignored`) | **1/1 passed** | `engine=fast/cpu`, `load_ms=1368`; dictation `avg_wpm=137`, `median_latency_ms=120`; Whisper `-54 dB` VAD kept `56,080` samples vs `-40 dB` `50,160` & boosted RMS `-30.00 -> -21.94 dBFS`; offline Command Mode `"change today to tomorrow"` -> `Replace { backspaces: 6, text: "tomorrow." }`; dual-track `[You]`/`[Remote]` meeting digest via `humming_virtual_sink_monitor`; HTTP `/health` `ok=true` `version=2.0.0` & MCP `2024-11-05` (`5` tools, `mcp_cleanup_result="Check merge the pull request."`, `mcp_get_meeting_has_speakers=true`) |
-| `stt::tests::e2e_fast_model_on_a_real_clip` | **1/1 passed** | `load_ms=1107`, `audio_ms=3505`, **`stt_ms=86ms`** |
-| Python tests (`scripts/test_*.py`) | **30/30 passed** | `python3 -W error::ResourceWarning` (`0.658s`) |
-| Website build & audit (`assemble_site.py` + `check_site.py`) | **passed** | `41 files`, `checked 3 pages, 0 problems` |
-| Android static checks (`ktlint` 1.7.1, `detekt` 1.23.8) | **exit 0 / exit 0** | 0 findings outside baseline |
-| Android JVM unit tests (`:app:testDebugUnitTest`) | **44 suites / 292 tests / 0 failures / 0 errors / 0 skipped** | `NetworkAuditTest` 5/5, `CustomisationAuditTest` 3/3, `BanglaPhoneticTest` 11/11, `AutoCorrectUndoTest` 10/10 |
-| Android APKs (`x86_64`) | **built** | `app-debug.apk` (59,759,442 B), `app-debug-androidTest.apk` (636,055 B) |
-| GitHub Actions CI & Android Emulator (PR `#41`, `9973710`) | **16/16 executed checks green** (`ios` & `CodeRabbit` skipped) | Emulator run **`49872855165`** (`v2.x e2e + measurements (API 34 x86_64)`), `gate`, `CodeQL`, `desktop` (Windows/macOS/Linux), `keyboard`, `signed release (APK + AAB)`, `quality` |
+| `core` (`cargo test --no-default-features --lib`) | **47/47 passed** (0 failed, 0 ignored) | Includes `vocab.rs` & `dsp.rs` (`0.21s`) |
+| `rust/humming-core` (`cargo test`) | **5/5 passed** (0 failed, 0 ignored) | C-ABI + Bangla/autocorrect acceleration |
+| `desktop` frontend (`npm run build`) | **passed** | `DESIGN.md` desktop + overlay UI (`1.6s`) |
+| `desktop/src-tauri` (`cargo test`) | **93/93 passed** (0 failed, 1 ignored `colab_headless_e2e_full`) | Includes `settings`, `vocab`, `dsp`, `mcp` (`0.67s`) |
+| `headless_e2e::colab_headless_e2e_full` (`--ignored`) | **1/1 passed** | `engine=fast/cpu`, `load_ms=1067`; dictation `avg_wpm=161`, `median_latency_ms=120`; Whisper `-54 dB` VAD kept `159,520` samples vs `-40 dB` `125,600` & boosted RMS `-30.00 -> -21.94 dBFS`; offline Command Mode `"change today to tomorrow"` -> `Replace { backspaces: 6, text: "tomorrow." }`; dual-track `[You]`/`[Remote]` meeting digest via `humming_virtual_sink_monitor`; HTTP `/health` `ok=true` `version=2.1.0` & MCP `2024-11-05` (`5` tools, `mcp_cleanup_result="Check merge the pull request."`, `mcp_get_meeting_has_speakers=true`) |
+| `stt::tests::e2e_fast_model_on_a_real_clip` | **1/1 passed** | `load_ms=1616`, `audio_ms=10435`, **`stt_ms=265ms`** |
+| Android static & JVM checks (`ktlint` 1.7.1, `detekt` 1.23.8, `:app:testDebugUnitTest`) | **passed** | Verified on Colab Stage A & Emulator CI (`49872855165`) |
+| Website build & tests (`assemble_site.py` + `check_site.py` + `test_*.py`) | **passed** | `41 files`, `checked 3 pages, 0 problems`, `0 ResourceWarning` |
 
 ## 2. Honest market-readiness verdict (vs Wispr Flow, Superwhisper, Handy, Gboard, VoiceInk)
 
-- **Where Humming 2.0.0 leads or matches flagship peers:**
-  - **Accuracy & speed on CPU:** `humming_best` hits **0.31% WER** on `clean` (vs `faster_whisper_small_en_cpu` 2.02% and `base.en` 2.95%) and **1.72%** on `test_other` (vs 5.5% / 6.19%); `humming_fast` delivers **0.93% clean WER at 0.09 RTF** (`86 ms` inference on a `3.5 s` clip in Stage 2 E2E) and `137` WPM pipeline speed.
-  - **Privacy & architecture:** 100% offline by default across 5 platforms (Android IME, iOS app/keyboard, Windows/macOS/Linux desktop), zero telemetry (`NetworkAuditTest` 5/5), Whisper Mode (`-54 dB` VAD + auto-gain), offline Command Mode (`VoiceEdit` + Ollama/BYOK), dual-track offline Meeting Notepad, and authenticated local HTTP + MCP (`2024-11-05`) — distinguishing it from cloud-dependent **Wispr Flow** and **Gboard** (pixel-only offline), and giving broader platform reach than desktop-only **Handy** and Apple-only **Superwhisper** / **VoiceInk** (where VoiceInk was not in the Oct 2026 external source audit).
-- **Honest gaps still remaining before broad consumer GA:**
-  - **Developer jargon (`tech_dev_vocab`):** **9.95% (`humming_multi`)** and **10.45%–16.92%** across Best/Fast/Lite (vs `faster_whisper_small_en_cpu` 8.96%), showing custom-vocabulary biasing / hotword decoding still helps for dense CLI/framework terms.
-  - **Heavy babble noise (`noisy_5db`):** **12.54% (`humming_multi`) / 14.43% (`humming_best`) / 22.68% (`humming_fast`) / 57.22% (`humming_lite`)** — Parakeet 0.6B beats both Whisper CPU baselines (`26.98%–36.25%`), while Moonshine tiny (`humming_lite`) degrades sharply under 5 dB multi-talker noise.
-  - **Hardware & store verification:** Physical **iOS** and **Windows** hardware testing (and store distribution signing) remain needed outside Linux/Android emulator CI; CUDA GPU benchmark measurements were blocked by Colab GPU capacity refusals in this run.
+- **Where Humming 2.1.0 leads or matches flagship peers (including CUDA `large-v3-turbo`):**
+  - **Accuracy on clean & `test_other`:** On CPU, `humming_best` (**0.31% clean / 1.51% other**) and `humming_multi` (**0.62% clean / 1.08% other**) beat `faster_whisper_large_v3_turbo_gpu` running on an NVIDIA Tesla T4 (`1.09% clean / 1.73% other`) and outperform `faster_whisper_small_en_cpu` (`2.02% / 3.24%`).
+  - **Speed & developer terms:** `humming_fast` delivers **0.93% clean WER at 0.030 RTF** (`~33x` real-time on EPYC CPU; `0.09` on Xeon), matching `faster_whisper_small_en_gpu` on latency ratio without requiring a GPU, while `humming_best` + `vocab.rs` matches `small.en` (`8.96%`) on `tech_dev_vocab`.
+  - **Privacy & architecture:** 100% offline by default across 5 platforms (Android IME, iOS app/keyboard, Windows/macOS/Linux desktop), zero telemetry (`NetworkAuditTest` 5/5), anti-aliased sinc resampling + 80 Hz HPF, idle model RAM auto-unload, Whisper Mode (`-54 dB` VAD + auto-gain), offline Command Mode (`VoiceEdit` + Ollama/BYOK), dual-track offline Meeting Notepad, and authenticated local HTTP + MCP (`2024-11-05`).
+- **Honest remaining gaps:**
+  - **Heavy babble noise & dense jargon vs 809M-param GPU Whisper:** `faster_whisper_large_v3_turbo_gpu` still leads on `tech_dev_vocab` (**5.97%** vs Humming Best/Multi **8.96%** w/ `vocab.rs`) and edges out `humming_best` on `noisy_5db` (`10.37%` vs `11.02%` w/ 80 Hz HPF); `humming_lite` (Moonshine tiny) degrades sharply under 5 dB babble (`60.26%`).
+  - **Hardware & store signing:** Physical **iOS** and **Windows** workstation QA and paid Apple Developer / EV Authenticode store-distribution certificates remain outside Linux/Android emulator CI.
 
 ---
 

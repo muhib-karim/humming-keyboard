@@ -1,6 +1,5 @@
-// Humming website: turns the download buttons into direct links to the current release's files.
-// Reads the update feeds that pages.yml mirrors next to this page (same origin, no third parties). Without them the
-// buttons keep pointing at the latest GitHub Release, so the page works with JavaScript off or before a release.
+// Humming website client logic: same-origin release feed hydration + accessible tab switchers.
+// Makes zero third-party network requests (only same-origin updates/latest.json and updates/android.json).
 (function () {
   "use strict";
   var REPO = "https://github.com/muhib-karim/humming-keyboard/releases/download/";
@@ -14,28 +13,47 @@
 
   function base(url) { return String(url || "").split("/").pop(); }
 
-  function set(platform, file, tag) {
+  function setReleaseLink(platform, file, tag) {
     var card = document.querySelector('.dl[data-platform="' + platform + '"]');
     if (!card || !file) return;
     var link = card.querySelector("[data-link]");
     var label = card.querySelector("[data-file]");
     if (link) link.href = REPO + "v" + tag + "/" + encodeURIComponent(file);
-    if (label) label.textContent = file;
+    if (label) {
+      label.textContent = file;
+      label.title = file;
+    }
   }
 
   Promise.all([json("updates/latest.json"), json("updates/android.json")]).then(function (res) {
     var desk = res[0], android = res[1], p = desk.platforms || {}, v = desk.version;
     if (!v) return;
-    set("android", android.apk, android.versionName || v);
-    if (p["windows-x86_64-nsis"]) set("windows", base(p["windows-x86_64-nsis"].url), v);
-    if (p["linux-x86_64-appimage"]) set("linux", base(p["linux-x86_64-appimage"].url), v);
+    setReleaseLink("android", android.apk, android.versionName || v);
+    if (p["windows-x86_64-nsis"]) setReleaseLink("windows", base(p["windows-x86_64-nsis"].url), v);
+    if (p["linux-x86_64-appimage"]) setReleaseLink("linux", base(p["linux-x86_64-appimage"].url), v);
     var app = p["darwin-aarch64-app"] && base(p["darwin-aarch64-app"].url);
-    if (app) set("macos", app.replace(/\.app\.tar\.gz$/, ".dmg"), v);
+    if (app) setReleaseLink("macos", app.replace(/\.app\.tar\.gz$/, ".dmg"), v);
     var ver = document.getElementById("dl-version");
-    if (ver) ver.textContent = "Current version: " + v + ".";
-  }).catch(function () { /* keep the links to the latest GitHub Release */ });
+    if (ver) ver.textContent = "Current release: v" + v + ".";
+  }).catch(function () { /* keep static links to GitHub latest release */ });
 
-  // Interactive "How Humming transforms voice" preview (pure client-side, zero network).
+  function setupArrowKeyNav(tabButtons, activate) {
+    tabButtons.forEach(function (btn, idx) {
+      btn.addEventListener("keydown", function (ev) {
+        var nextIdx = -1;
+        if (ev.key === "ArrowRight") nextIdx = (idx + 1) % tabButtons.length;
+        else if (ev.key === "ArrowLeft") nextIdx = (idx - 1 + tabButtons.length) % tabButtons.length;
+        else if (ev.key === "Home") nextIdx = 0;
+        else if (ev.key === "End") nextIdx = tabButtons.length - 1;
+        if (nextIdx >= 0) {
+          ev.preventDefault();
+          tabButtons[nextIdx].focus();
+          activate(tabButtons[nextIdx]);
+        }
+      });
+    });
+  }
+
   var DEMOS = {
     clean: {
       inLabel: "Raw speech (spoken aloud)",
@@ -45,13 +63,21 @@
       outText: "Let's meet at 4pm and bring the printed slides.",
       meta: "Removes fillers and stutters, applies self-corrections, and punctuates on-device across Android, iOS, and desktop."
     },
+    vocab: {
+      inLabel: "Raw speech + compound dev dictation",
+      inText: "\"push git hub changes via cube cuddle for anthropik on post gres\"",
+      outLabel: "Normalized developer vocabulary",
+      badge: "Dev Pack + Fuzzy Soundex",
+      outText: "Push GitHub changes via kubectl for Anthropic on PostgreSQL.",
+      meta: "Combines multi-word spoken phrase fusion with Soundex + bounded Levenshtein dictionary matching and stop-word safety guards."
+    },
     lists: {
       inLabel: "Raw speech (spoken list)",
       inText: "\"groceries bullet point eggs bullet point oat milk bullet point sourdough\"",
       outLabel: "Formatted Markdown list",
       badge: "100% offline · Smart lists",
       outText: "Groceries:\n- Eggs\n- Oat milk\n- Sourdough",
-      meta: "Recognizes both \"bullet point\" commands and natural \"first, ... second, ... third, ...\" lists identically on every platform."
+      meta: "Recognizes both \"bullet point\" commands and natural \"first, ... second, ... third, ...\" sequences identically across platforms."
     },
     edit: {
       inLabel: "Existing text + voice command",
@@ -59,7 +85,7 @@
       outLabel: "Edited in place",
       badge: "100% offline · 36 shared vectors",
       outText: "See you Thursday at noon",
-      meta: "Whole-utterance guard ensures normal dictation like \"change the oil to synthetic\" is never misinterpreted as a command."
+      meta: "Whole-utterance guard prevents ordinary dictation like \"change the oil to synthetic\" from triggering edits."
     },
     command: {
       inLabel: "Selected text + Ctrl/Cmd+Shift+E",
@@ -67,51 +93,52 @@
       outLabel: "Rewritten right over selection",
       badge: "Local Ollama or BYOK · Command Mode",
       outText: "Could we reschedule our call to next week? Please let me know what times work best for you.",
-      meta: "Works with 100% offline local Ollama (zero API key) or your own OpenAI, Anthropic, or Gemini key — audio never leaves your machine."
+      meta: "Supports offline local Ollama or optional BYOK API keys — audio never leaves your device."
     },
     meetings: {
       inLabel: "Dual-track mic + system audio + notes",
       inText: "Notes: \"- confirm WASAPI loopback\"\n[00:14 · You]: \"Does WASAPI capture remote speakers without a bot?\"\n[00:26 · Remote]: \"Yes, send the release notes by Friday.\"",
       outLabel: "Synthesized Markdown + speaker citations",
       badge: "100% offline · Dual-track · No call bot",
-      outText: "## Action Items\n- [00:26 · Remote] Send the release notes by Friday.\n- [00:14 · You] Confirm WASAPI loopback capture & tag v2.0.",
-      meta: "Records your mic [You] and system output [Remote] simultaneously on Windows WASAPI or Unix/Mac monitor/BlackHole, with Ask Across Meetings."
+      outText: "## Action Items\n- [00:26 · Remote] Send the release notes by Friday.\n- [00:14 · You] Confirm WASAPI loopback capture & tag release.",
+      meta: "Records mic [You] alongside system audio [Remote] on Windows WASAPI or Unix/Mac loopback monitors."
     },
     mcp: {
       inLabel: "Claude Desktop / Cursor -> POST /mcp",
       inText: "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"humming_search_meetings\",\"arguments\":{\"query\":\"WASAPI Friday\"}}}",
       outLabel: "Loopback MCP JSON-RPC 2.0 response",
       badge: "127.0.0.1 Bearer Auth · Built-in MCP",
-      outText: "[v2.0 Sync · 00:26 · Remote] Yes, send the release notes by Friday.",
-      meta: "Zero cloud MCP relay: exposes 5 local MCP tools plus /v1/transcribe, /v1/cleanup, /v1/meetings, and /v1/history on 127.0.0.1."
+      outText: "[00:26 · Remote] Yes, send the release notes by Friday.",
+      meta: "Zero cloud relay: exposes 5 local MCP tools plus /v1/transcribe, /v1/cleanup, /v1/meetings, and /v1/history on 127.0.0.1."
     },
     whisper: {
-      inLabel: "Soft voice (-50 dB late-night room)",
-      inText: "[faint mic RMS 0.01 -> Whisper Mode auto-gain +4.5x + -54 dB VAD + 1.4s live overlay draft]",
+      inLabel: "Soft voice (-50 dB quiet room)",
+      inText: "[80 Hz HPF -> Whisper Mode +4.5x auto-gain + -54 dB VAD + rolling live overlay draft]",
       outLabel: "Crisp punctuation without shouting",
-      badge: "100% offline · Whisper Mode + Live Draft",
+      badge: "100% offline · Whisper Mode + Sinc DSP",
       outText: "Push the release branch after lunch and close the open issues.",
-      meta: "Whisper Mode rescues quiet dictation without clipping normal speech, while Live Draft previews words inside the frosted overlay pill."
+      meta: "80 Hz high-pass filtering and anti-aliased sinc resampling keep quiet articulation clear."
     },
     bangla: {
-      inLabel: "QWERTY phonetic typing",
+      inLabel: "QWERTY phonetic typing (Android)",
       inText: "ami bangla likhi",
       outLabel: "Bangla script (Latin 1 tap away)",
       badge: "100% offline · Avro conventions",
       outText: "আমি বাংলা লিখি",
-      meta: "Built into the Android keyboard: pure Kotlin Avro-style transliterator with retroflex capitals (T, D, N, R, Sh) and long vowels (I, U, O)."
+      meta: "Pure Kotlin Avro-style phonetic engine built into the Android keyboard with retroflex capitals and vowel conjuncts."
     }
   };
 
-  var tabs = document.querySelectorAll(".demo-tab");
-  if (tabs.length) {
-    function showDemo(key, animate) {
+  var demoTabs = Array.from(document.querySelectorAll("[data-demo]"));
+  if (demoTabs.length) {
+    function showDemo(btn) {
+      var key = btn.getAttribute("data-demo");
       var d = DEMOS[key];
       if (!d) return;
-      tabs.forEach(function (t) {
-        var on = t.getAttribute("data-demo") === key;
-        t.classList.toggle("active", on);
+      demoTabs.forEach(function (t) {
+        var on = t === btn;
         t.setAttribute("aria-selected", on ? "true" : "false");
+        t.setAttribute("tabindex", on ? "0" : "-1");
       });
       var setTxt = function (id, v) { var el = document.getElementById(id); if (el) el.textContent = v; };
       setTxt("demo-in-label", d.inLabel);
@@ -120,58 +147,36 @@
       setTxt("demo-badge", d.badge);
       setTxt("demo-out-text", d.outText);
       setTxt("demo-meta", d.meta);
-      var outEl = document.getElementById("demo-out-text");
-      if (animate && outEl) {
-        outEl.classList.remove("swap");
-        void outEl.offsetWidth;
-        outEl.classList.add("swap");
-      }
+      btn.scrollIntoView({ block: "nearest", inline: "nearest" });
     }
-    tabs.forEach(function (t) {
-      t.addEventListener("click", function () { showDemo(t.getAttribute("data-demo"), true); });
+    demoTabs.forEach(function (t) {
+      t.addEventListener("click", function () { showDemo(t); });
     });
-    showDemo("clean", false);
+    setupArrowKeyNav(demoTabs, showDemo);
+    showDemo(demoTabs[0]);
   }
 
-  // Progressive scroll reveal for bento cards (skipped under prefers-reduced-motion).
-  var reveals = document.querySelectorAll("[data-reveal]");
-  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reveals.length && !reduce && "IntersectionObserver" in window) {
-    document.documentElement.classList.add("js-anim");
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("is-revealed");
-          io.unobserve(entry.target);
-        }
+  var platTabs = Array.from(document.querySelectorAll("[data-plat]"));
+  var platPanels = Array.from(document.querySelectorAll(".plat-panel"));
+  if (platTabs.length) {
+    function showPlat(btn) {
+      var target = btn.getAttribute("data-plat");
+      platTabs.forEach(function (t) {
+        var on = t === btn;
+        t.setAttribute("aria-selected", on ? "true" : "false");
+        t.setAttribute("tabindex", on ? "0" : "-1");
       });
-    }, { rootMargin: "0px 0px -24px 0px", threshold: 0.05 });
-    reveals.forEach(function (el) {
-      var r = el.getBoundingClientRect();
-      if (r.top < window.innerHeight * 1.1) {
-        el.classList.add("is-revealed");
-      } else {
-        io.observe(el);
-      }
+      platPanels.forEach(function (p) {
+        var match = p.id === "panel-" + target;
+        p.hidden = !match;
+        if (match) p.setAttribute("tabindex", "0");
+        else p.removeAttribute("tabindex");
+      });
+    }
+    platTabs.forEach(function (t) {
+      t.addEventListener("click", function () { showPlat(t); });
     });
+    setupArrowKeyNav(platTabs, showPlat);
+    showPlat(platTabs[0]);
   }
-
-  Promise.all([
-    fetch("https://api.github.com/repos/muhib-karim/humming-keyboard", { headers: { Accept: "application/vnd.github+json" } }),
-    fetch("https://api.github.com/repos/muhib-karim/humming-keyboard/releases?per_page=100", { headers: { Accept: "application/vnd.github+json" } })
-  ]).then(function (rs) {
-    if (!rs[0].ok || !rs[1].ok) return null;
-    return Promise.all([rs[0].json(), rs[1].json()]);
-  }).then(function (pair) {
-    if (!pair) return;
-    var repo = pair[0], rels = Array.isArray(pair[1]) ? pair[1] : [];
-    var dl = rels.reduce(function (s, r) {
-      return s + (Array.isArray(r.assets) ? r.assets.reduce(function (a, x) { return a + (Number(x.download_count) || 0); }, 0) : 0);
-    }, 0);
-    var setTxt = function (id, v) { var el = document.getElementById(id); if (el && v !== undefined && v !== null) el.textContent = String(v); };
-    if (dl > 0) setTxt("hk-stat-downloads", dl.toLocaleString("en-US"));
-    if (rels[0] && rels[0].tag_name) setTxt("hk-stat-release", rels[0].tag_name);
-    setTxt("hk-stat-stars", Number(repo.stargazers_count || 0).toLocaleString("en-US"));
-    setTxt("hk-stat-forks", Number(repo.forks_count || 0).toLocaleString("en-US"));
-  }).catch(function () {});
 })();

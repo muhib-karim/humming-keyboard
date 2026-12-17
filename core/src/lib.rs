@@ -8,12 +8,14 @@ uniffi::setup_scaffolding!();
 
 pub mod audio;
 pub mod cleanup;
+pub mod dsp;
 mod engine;
 mod error;
 #[cfg(feature = "ffi")]
 pub mod ffi;
 pub mod model;
 pub mod vad;
+pub mod vocab;
 pub mod voice_edit;
 
 pub use cleanup::{cleanup, CleanupOpts, DictionaryEntry};
