@@ -1,3 +1,4 @@
+import HummingCore
 import SwiftUI
 import UIKit
 
@@ -22,7 +23,7 @@ struct DictateView: View {
                 .background(RoundedRectangle(cornerRadius: 18).fill(Color(.secondarySystemBackground)))
 
                 status
-                MicButton(listening: dictation.isListening) { dictation.toggle() }
+                MicButton(phase: dictation.phase) { dictation.toggle() }
                     .accessibilityIdentifier("mic")
 
                 HStack(spacing: 12) {
@@ -39,7 +40,7 @@ struct DictateView: View {
                         Label("Clear", systemImage: "trash")
                     }
                     .buttonStyle(.bordered)
-                    .disabled(dictation.committed.isEmpty && dictation.partial.isEmpty)
+                    .disabled(!dictation.canClear)
                 }
             }
             .padding()
@@ -63,6 +64,9 @@ struct DictateView: View {
 
     @ViewBuilder private var status: some View {
         switch dictation.phase {
+        case .preparing:
+            Text("Checking microphone access. Tap to cancel.")
+                .font(.subheadline).foregroundColor(.secondary)
         case .listening:
             Label("Listening, on this iPhone. Tap to stop.", systemImage: "waveform")
                 .font(.subheadline).foregroundColor(Brand.accentText)
@@ -88,14 +92,16 @@ struct Chip: View {
 }
 
 struct MicButton: View {
-    var listening: Bool
+    var phase: DictationSession.Phase
     var action: () -> Void
     @State private var pulse = false
+
+    private var active: Bool { phase == .listening || phase == .preparing }
 
     var body: some View {
         Button(action: action) {
             ZStack {
-                if listening {
+                if phase == .listening {
                     Circle().stroke(Brand.accent.opacity(0.35), lineWidth: 10)
                         .frame(width: 112, height: 112)
                         .scaleEffect(pulse ? 1.15 : 0.95)
@@ -105,13 +111,13 @@ struct MicButton: View {
                 }
                 Circle().fill(Brand.accent).frame(width: 88, height: 88)
                     .shadow(color: Brand.accent.opacity(0.4), radius: 10, y: 4)
-                Image(systemName: listening ? "stop.fill" : "mic.fill")
+                Image(systemName: active ? "stop.fill" : "mic.fill")
                     .font(.system(size: 34, weight: .semibold))
                     .foregroundColor(.white)
             }
             .frame(width: 120, height: 120)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(listening ? "Stop dictation" : "Start dictation")
+        .accessibilityLabel(phase == .preparing ? "Cancel dictation startup" : (active ? "Stop dictation" : "Start dictation"))
     }
 }

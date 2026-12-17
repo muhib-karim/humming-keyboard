@@ -26,14 +26,25 @@ class DictationOutputTest {
         }
         override fun clearComposing() { composing = "" }
         fun type(s: String) { base.append(s) }
+
+        var releases = 0
+
+        override fun abandonComposing() {
+            releases++
+        }
     }
 
-    private val tone: ShortArray = ShortArray(sr / 10) { i -> (0.2 * 32767 * sin(2 * PI * 220 * i / sr)).toInt().toShort() }
+    private val tone: ShortArray =
+        ShortArray(sr / 10) { i -> (0.2 * 32767 * sin(2 * PI * 220 * i / sr)).toInt().toShort() }
     private val quiet = ShortArray(sr / 10)
 
     /** [minutes] of talking with natural pauses, fed in 100 ms blocks like the recorder, every segment "transcribed". */
-    private fun talk(minutes: Double, field: FakeField, previews: MutableList<String>, live: Boolean = true):
-        Pair<DictationOutput, List<String>> {
+    private fun talk(
+        minutes: Double,
+        field: FakeField,
+        previews: MutableList<String>,
+        live: Boolean = true,
+    ): Pair<DictationOutput, List<String>> {
         val out = DictationOutput(field, { previews.add(it) }, glue = " ", live = live)
         val words = mutableListOf<String>()
         val seg = Segmenter(sr) { _ ->
@@ -46,8 +57,14 @@ class DictationOutputTest {
         while (blocks < total) {
             val talkBlocks = 20 + (k % 4) * 10 // 2-5 s phrases
             val pauseBlocks = if (k % 3 == 0) 9 else 6
-            repeat(talkBlocks) { seg.feed(tone, tone.size); blocks++ }
-            repeat(pauseBlocks) { seg.feed(quiet, quiet.size); blocks++ }
+            repeat(talkBlocks) {
+                seg.feed(tone, tone.size)
+                blocks++
+            }
+            repeat(pauseBlocks) {
+                seg.feed(quiet, quiet.size)
+                blocks++
+            }
             k++
         }
         seg.flush()
@@ -211,6 +228,69 @@ class DictationOutputTest {
     private val bank = DictationOutput.Target("com.example.bank", 3)
 
     @Test
+    fun cancellingAfterFocusChangedLeavesTheOtherEditorsCompositionAlone() {
+        val field = FakeField()
+        var focused = notes
+        val out = DictationOutput(field, {}, target = notes, currentTarget = { focused })
+        out.onPartial("dictated draft")
+        focused = bank
+        field.composing = "another app's word"
+
+        out.discard()
+
+        assertEquals("another app's word", field.text)
+        assertEquals(1, field.releases)
+        assertEquals("", out.draft)
+        assertFalse(out.onFinal("late result"))
+    }
+
+    @Test
+    fun detachingAfterInputRestartDoesNotEraseTheNewGeneration() {
+        val field = FakeField()
+        var focused = notes
+        val out = DictationOutput(field, {}, target = notes, currentTarget = { focused })
+        out.onPartial("dictated draft")
+        focused = notes.copy(generation = notes.generation + 1)
+        field.composing = "new selection"
+
+        out.detach()
+
+        assertEquals("new selection", field.text)
+        assertEquals(1, field.releases)
+        assertEquals("", out.draft)
+        assertFalse(out.attached)
+        assertFalse(out.onFinal("late result"))
+    }
+
+    @Test
+    fun rejectedFirstDraftReleasesCompositionWithoutErasingAnyText() {
+        val field = FakeField()
+        field.composing = "existing suggestion"
+        val rejectingField =
+            object : DictationOutput.Field by field {
+                override fun setComposing(text: String): Boolean = false
+            }
+        val out = DictationOutput(rejectingField, {}, target = notes)
+        out.onPartial("rejected")
+        out.discard()
+        assertEquals("existing suggestion", field.text)
+        assertEquals(1, field.releases)
+        assertEquals(0, out.draftUpdates)
+    }
+
+    @Test
+    fun hidingDuringFinalisationRemovesTheDraftAndBlocksLateInsertion() {
+        val field = FakeField()
+        val out = DictationOutput(field, {}, target = notes)
+        out.onPartial("dictated draft")
+        out.onStop()
+        out.detach()
+        assertEquals("", field.text)
+        assertFalse(out.onFinal("late result"))
+        assertEquals(0, out.commits)
+    }
+
+    @Test
     fun aDraftIsNotReplayedIntoAnotherAppsField() {
         val field = FakeField()
         var focused: DictationOutput.Target? = notes
@@ -258,6 +338,7 @@ class DictationOutputTest {
         out.onStop()
         focused = bank
         assertFalse(out.onFinal("draft final"))
+        assertEquals(1, field.releases)
         assertEquals(0, out.commits)
         assertEquals("", out.draft)
     }

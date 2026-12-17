@@ -1179,10 +1179,6 @@ fn start_meeting(
         .filter(|d| !d.trim().is_empty())
         .or_else(|| (!s.meeting_device.trim().is_empty()).then(|| s.meeting_device.clone()))
         .unwrap_or_else(|| s.input_device.clone());
-    let sys_dev = system_device
-        .filter(|d| !d.trim().is_empty() && d.trim() != "off")
-        .or_else(|| (!s.meeting_system_device.trim().is_empty() && s.meeting_system_device.trim() != "off").then(|| s.meeting_system_device.clone()));
-    let has_sys = sys_dev.is_some();
     let started_ms = now_ms();
     let level_app = app.clone();
     state
@@ -1190,12 +1186,13 @@ fn start_meeting(
         .start(&dev, 0, move |rms| {
             let _ = level_app.emit("meeting-level", rms);
         })?;
-    if let Some(ref sys) = sys_dev {
-        if let Err(e) = state.meeting_system_recorder.start_loopback(sys, 0, |_| {}) {
+    let has_sys = match state.meeting_system_recorder.start_meeting_loopback(system_device.as_deref()) {
+        Ok(active) => active,
+        Err(e) => {
             let _ = state.meeting_recorder.stop();
-            return Err(format!("Could not open system audio device \"{sys}\": {e}"));
+            return Err(e);
         }
-    }
+    };
     let meeting = state
         .meetings
         .lock()

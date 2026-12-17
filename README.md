@@ -68,21 +68,29 @@ sample sentence, because CI machines have no microphone. Sample text is made up.
 
 ## Quickstart
 
-**Use it.** Download the file for your platform from the
-[latest release](https://github.com/muhib-karim/humming-keyboard/releases/latest) and follow [Install](#install).
-On Android: install the APK, enable Humming as a keyboard, tap the mic key and talk. The speech model downloads once;
-after that, dictation in the default Offline mode needs no network.
+**Try offline dictation.** Choose the [installer for your device](#install). Start with a blank note
+and say “The blue train leaves on Tuesday.” Check that the sentence appears once.
 
-**Build and test it.** Each part has one test command (toolchains and more commands:
-[Build from source](#build-from-source)):
+- **Android:** Enable and select Humming, then tap the mic. If asked, allow microphone access and **tap again**.
+  Wait for the Fast model (104 MB) to download. Tap the mic again to stop.
+- **iPhone / iPad:** Dictate in the Humming **app**, not the keyboard extension. Stop, then use the keyboard's
+  **Insert your latest dictation** button if available, or copy and paste the result.
+- **Desktop:** On **Dictation**, download Fast under **Speech engine**. When ready, use **Try it here** before testing
+  the global shortcut in an editor: hold `Ctrl+Shift+Space` (`Cmd+Shift+Space` on Mac) and release to insert.
+
+[First-run help and troubleshooting](docs/USER_GUIDE.md) · [Device test checklist](docs/DEVICE_CHECKS.md)
+
+**Build and test it.** Clone once. Run only the lines for your platform in a POSIX shell. See
+[Build from source](#build-from-source) for toolchains and Windows notes.
 
 ```sh
 git clone https://github.com/muhib-karim/humming-keyboard.git && cd humming-keyboard
-(cd keyboard && ./gradlew :app:testDebugUnitTest)          # Android keyboard
-(cd core && cargo test --no-default-features --lib)        # shared Rust core
-(cd desktop/src-tauri && cargo test)                       # desktop app
-(cd ios/HummingCore && swift test)                         # iOS clean-up and edit-by-voice rules
-python3 -m unittest discover -s scripts -p 'test_*.py'     # release, site and CI scripts
+(cd keyboard && sh gradlew :app:testDebugUnitTest)                  # Android keyboard
+(cd core && cargo test --no-default-features --lib)                # shared Rust core
+(cd rust/humming-core && cargo test --locked --lib)                # acceleration library
+(cd desktop && npm ci && npm run build && cd src-tauri && cargo test)
+(cd ios/HummingCore && swift test)                                 # Swift rules, not the iOS app
+python3 -m unittest discover -s scripts -p 'test_*.py'               # release, site and CI scripts
 ```
 
 CI runs them on pull requests, each platform's tests when its code changed:
@@ -92,10 +100,10 @@ CI runs them on pull requests, each platform's tests when its code changed:
 
 - **Offline by default, on every platform.** NVIDIA Parakeet on sherpa-onnx on Android and desktop; Apple's on-device
   recogniser on iPhone, with on-device recognition required (it refuses to run rather than fall back to a server).
-- **No length limit, no word caps, no account.** An hour of dictation works like ten seconds; memory stays flat. On
-  desktop no cap is set unless you choose one.
-- **Words land as you speak.** An underlined draft corrects itself in place and is typed once when you stop. Dictation
-  keeps going with the screen off.
+- **No account or word quota.** On desktop you can set a recording limit. Longer dictations use more memory
+  because desktop buffers audio until you stop.
+- **Drafts while you speak.** Android can show an underlined draft in your text field. On desktop the overlay
+  previews words before insertion; on iPhone the draft appears in the Humming app.
 - **Clean text.** Clean mode removes fillers and stutters and applies self-corrections ("3, no, 4pm" → "4pm");
   Accuracy mode also removes hedge fillers. Lists by voice, "scratch that", custom words with spoken → written
   replacements, spoken punctuation and voice commands on all platforms.
@@ -285,17 +293,17 @@ platform is in the [user guide](docs/USER_GUIDE.md).
 
 | Platform | File | Install |
 |---|---|---|
-| **Android** 8.0+ | `Humming-<version>.apk` | Open the APK, allow "install unknown apps" for your browser or file manager, install. Open Humming and follow the two steps (enable the keyboard, switch to it). The first mic tap downloads the Fast speech model once (104 MB). |
+| **Android** 8.0+ (ARM64) | `Humming-<version>.apk` | Open the APK, allow "install unknown apps" for your browser or file manager, install. Open Humming and follow the two steps (enable the keyboard, switch to it). Allow microphone access, then tap the mic again to download Fast (104 MB). |
 | **iPhone / iPad** (iOS 16+) | `Humming_<version>_unsigned.ipa` | Sideload with your own free Apple ID (Sideloadly, AltStore or Xcode; re-sign every 7 days), then add the keyboard in Settings > General > Keyboard. Guide: [docs/IOS_SIDELOAD.md](docs/IOS_SIDELOAD.md). |
 | **Windows** 10/11 x64 | `Humming_<version>_x64-setup.exe` or `_x64_en-US.msi` | Run the installer. SmartScreen: **More info** > **Run anyway** (unsigned build). |
 | **macOS** 11+ (Apple silicon and Intel) | `Humming_<version>_universal.dmg` | Drag to Applications, open once, then **System Settings > Privacy & Security > Open Anyway**. Allow Microphone and Accessibility. |
-| **Linux** x86-64 | `Humming_<version>_amd64.AppImage` or `.deb` | `chmod +x` the AppImage and run it, or `sudo apt install ./Humming_<version>_amd64.deb`. Auto-paste works on X11 and in XWayland apps; on pure Wayland every dictation is kept in History, one click to copy. |
+| **Linux** x86-64 | `Humming_<version>_amd64.AppImage` or `.deb` | `chmod +x` the AppImage and run it, or `sudo apt install ./Humming_<version>_amd64.deb`. If shortcuts or automatic paste fail under Wayland, use **Try it here** and copy the text, or use **History** if enabled. |
 
 ### Verify the Android APK
 
 ```sh
 sha256sum -c SHA256SUMS.txt --ignore-missing        # the APK's checksum matches the release
-apksigner verify --print-certs Humming-<version>.apk  # build-tools; check the signer below
+apksigner verify --print-certs Humming-*.apk        # keep only one APK here; check the signer below
 # Signer #1 certificate SHA-256 digest:
 # 8c8b68bbe63aa42a856159aaa5b0c90cd954eef78a980d39bcb66941753e1fc6
 ```
@@ -325,20 +333,24 @@ No account, no analytics, no ads, and no cloud speech engine of Humming's own. F
 [privacy policy](https://muhib-karim.github.io/humming-keyboard/privacy.html) (source:
 [play/PRIVACY_POLICY.md](play/PRIVACY_POLICY.md)).
 
-- **The offline voice path has no network code.** `NetworkAuditTest` scans every Kotlin and Java source in the app and
+- **Android's offline speech recognition runs locally.** `NetworkAuditTest` scans every Kotlin and Java source in the app and
   its libraries and fails the unit tests if any file other than `ModelDownload.kt`, `GifSearch.kt`, `LlmCleanup.kt` and
   `AppUpdate.kt` uses a network API; no voice-path file may import `java.net`. It is a check on the code as written,
   not a firewall at run time.
-- **Everything that uses the network:**
+- **Downloads, updates and optional network features:**
   1. the one-time speech model download from the sherpa-onnx GitHub release, checked against a pinned SHA-256 (Wi-Fi
      only if you choose);
   2. the update check of the sideloaded APK (off by default, opt in under Settings > Updates; Android always asks
      before installing) and of the desktop app (on by default); neither sends audio, text or identifiers;
-  3. GIF search (off by default, off in incognito unless allowed): only the words typed in its search box, to Openverse;
-  4. AI clean-up with your own key (off by default, never in incognito): the dictated **text**, never audio;
-  5. Online mode (off by default): hands **audio** to the phone's own speech service. Incognito does not switch it off,
+  3. Android GIF search (off by default, off in incognito unless allowed): only the words typed in its search box, to Openverse;
+  4. Android AI clean-up with your own key (off by default, never in incognito): the dictated **text**, never audio;
+  5. Android Online mode (off by default): hands **audio** to the phone's own speech service. Incognito does not switch it off,
      and neither does a password field: dictating into a password field in Online mode still sends that audio there
      (Humming keeps no history or AI clean-up of it). Use the default offline mode for anything secret.
+- **Desktop**: with **Provider** set to **Off** (default), dictation and rule-based edits need no AI service.
+  A configured remote provider can receive text from Command Mode, meeting summaries and questions. Regular
+  dictation has a separate AI polish switch. App names and window titles can accompany commands and polish.
+  See [what is stored and shared](desktop/README.md#privacy-and-network-access).
 - **Android backup**: if Android's device backup is on, Android may copy Humming's settings and personal dictionary
   to your Google account; Humming itself sends nothing.
 - **iPhone**: Apple's recogniser with on-device recognition required; the iOS app has no network code.
@@ -488,30 +500,36 @@ Requirements and every platform in detail: [desktop/README.md](desktop/README.md
 [docs/IOS_SIDELOAD.md](docs/IOS_SIDELOAD.md) (the Xcode route), [keyboard/ci/README.md](keyboard/ci/README.md) (the
 keyboard's CI scripts) and [docs/RELEASING.md](docs/RELEASING.md).
 
-```sh
-# Android (JDK 17, Android SDK platform 36, build-tools 35)
-cd keyboard
-./gradlew :app:testDebugUnitTest      # unit tests
-./gradlew :app:assembleDebug          # debug APK in app/build/outputs/apk/debug/
+Start each command at the repository root. Parentheses keep each directory change local to that command.
+On Windows, use Git Bash for these examples or run `.\gradlew.bat :app:testDebugUnitTest` from `keyboard`
+in PowerShell. The desktop build also needs the [native dependencies](desktop/README.md#build).
 
-# Kotlin style gates, the same ones CI runs (Java 17 only, no Gradle; from the repository root)
+```sh
+# Android (JDK 17, Android SDK platform 36, build-tools 35.0.0)
+(cd keyboard && sh gradlew :app:testDebugUnitTest :app:assembleDebug)
+
+# Kotlin style gates (Bash, Java 17, curl and sha256sum)
 bash keyboard/ci/static_checks.sh ktlint
 bash keyboard/ci/static_checks.sh detekt
 
-# Desktop (Node 20+, Rust stable, the platform toolchain)
-cd desktop && npm ci && npm run tauri dev
-cd desktop && npm run build && cd src-tauri && cargo test     # type check, then unit tests
+# Desktop (Node 20+, Rust stable and the platform toolchain)
+(cd desktop && npm ci && npm run build && cd src-tauri && cargo test)
+(cd desktop && npm run tauri dev)    # after npm ci; launches the app until you quit
 
-# Shared core (Rust stable; no speech model needed)
-cd core && cargo test --no-default-features --lib
+# Shared core and separate acceleration library (Rust stable)
+(cd core && cargo test --no-default-features --lib)
+(cd rust/humming-core && cargo test --locked --lib)
 
-# iOS (macOS, Xcode 16+)
-brew install xcodegen && cd ios && xcodegen generate && open Humming.xcodeproj
-cd ios/HummingCore && swift test      # clean-up rules, also on Linux
+# Swift package tests (macOS or Linux), then app project (macOS, Xcode 16+, XcodeGen)
+(cd ios/HummingCore && swift test)
+(cd ios && xcodegen generate && open Humming.xcodeproj)
 
 # Release, site and CI scripts (Python 3, no packages needed)
 python3 -m unittest discover -s scripts -p 'test_*.py'
 ```
+
+Android debug APKs appear under `keyboard/app/build/outputs/apk/debug/`. For a release build, run the
+[device checks](docs/DEVICE_CHECKS.md) too: a successful build cannot confirm microphone routing or typing into another app.
 
 The sherpa-onnx Android library is downloaded once during the build and checked against a pinned SHA-256; speech
 models are not in the APK. Without the release-signing environment variables, the release build is signed with the

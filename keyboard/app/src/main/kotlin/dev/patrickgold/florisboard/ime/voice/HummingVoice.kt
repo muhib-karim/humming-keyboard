@@ -185,7 +185,7 @@ object HummingVoice {
         // same input session of the field where the dictation started. Back from screen-off or another app, Android
         // starts a fresh input session (the input generation bumps), so nothing is replayed here and the final text
         // goes to History instead (fails closed).
-        if (recording()) output?.attach()
+        if (recording() || busy) output?.attach()
         _state.update { it.copy(clean = Prefs.cleanMode(app), offline = ModelStore.ready(app)) }
         ModelDownloader.removeListener(modelListener)
         ModelDownloader.addListener(modelListener)
@@ -201,8 +201,8 @@ object HummingVoice {
     fun onFinishInputView() {
         _menu.value = false
         main.removeCallbacks(warmRunnable)
-        if (recording()) output?.detach()
-        else if (!busy) close()
+        // A final transcript can still arrive while the microphone is already off.
+        if (recording() || busy) output?.detach() else close()
     }
 
     private val modelListener: (ModelDownloader.State) -> Unit = listener@{ st ->
@@ -314,6 +314,7 @@ object HummingVoice {
                 return // modelListener starts listening when the model lands
             }
         }
+        val startedIn = focusedTarget() ?: return fail("Choose a text field, then tap the mic again.")
         val editor by app.editorInstance()
         val before = editor.activeContent.textBeforeSelection
         val after = editor.activeContent.textAfterSelection
@@ -324,7 +325,6 @@ object HummingVoice {
         sessionIncognito = incognito(app)
         val dictionary = Prefs.dictionary(app)
         val s = if (streaming) StreamingSession(app) { partial -> main.post { onPartial(partial) } } else null
-        val startedIn = focusedTarget()
         output = DictationOutput(
             object : DictationOutput.Field {
                 // Live words are the field's composing text (the underlined draft), replaced in place on every partial;
@@ -333,10 +333,9 @@ object HummingVoice {
                 private fun ic() = dev.patrickgold.florisboard.FlorisImeService.currentInputConnection()
                 override fun setComposing(text: String): Boolean {
                     val ic = ic() ?: return false
-                    val ed by app.editorInstance()
                     ic.beginBatchEdit()
-                    if (!ed.externalComposing) {
-                        ed.externalComposing = true
+                    if (!editor.externalComposing) {
+                        editor.externalComposing = true
                         // The keyboard may have marked the word before the cursor as composing (suggestions): fix it in
                         // place first so the draft goes after it instead of replacing it.
                         ic.finishComposingText()
@@ -353,12 +352,12 @@ object HummingVoice {
 
                 @Suppress("ReturnCount")
                 override fun commitFinal(text: String, replacesDraft: Boolean): Boolean {
-                    val ed by app.editorInstance()
                     val ic = ic()
-                    if (ic == null) { ed.externalComposing = false; return false }
-                    // D5 voice editing: a whole utterance such as "change Tuesday to Wednesday" edits the text
-                    // before the cursor instead of being typed. Only when the target is really there;
-                    // otherwise it is dictation as usual.
+                    if (ic == null) {
+                        abandonComposing()
+                        return false
+                    }
+                    // Voice editing replaces text only when the spoken target is present; otherwise dictate normally.
                     val voiceEditOn = com.humming.keyboard.Prefs.voiceEdit(app)
                     // Commands are read from this recording's raw words, not the cleaned text (1.8).
                     val spoken = spokenRaw.ifBlank { text }
@@ -378,9 +377,8 @@ object HummingVoice {
                             done = ic.commitText(text, 1)
                             if (done) remember(text)
                         } else if (o == null) {
-                            // "undo that": remove only the keyboard's own last dictated text (from this or an
-                            // earlier recording), only in the same field and if it still sits before the cursor
-                            val mine = lastCommit.takeIf { startedIn != null && lastCommitTarget == startedIn }
+                            // Undo only our own last dictation, still before the cursor in this same field.
+                            val mine = lastCommit.takeIf { lastCommitTarget == startedIn }
                             val n = com.humming.keyboard.VoiceEdit.undoCount(before, mine)
                             if (n > 0) ic.deleteSurroundingText(n, 0)
                             remember(null)
@@ -392,35 +390,37 @@ object HummingVoice {
                             remember(null)
                         }
                         ic.endBatchEdit()
-                        ed.externalComposing = false
+                        abandonComposing()
                         return done
                     }
                     ic.beginBatchEdit()
-                    // commitText replaces the composing text: the draft when there is one, else nothing (the keyboard's
-                    // own composing word is fixed first).
+                    // Never let commitText replace a composing word that isn't our draft.
                     if (!replacesDraft) ic.finishComposingText()
                     val ok = ic.commitText(text, 1)
                     if (ok) remember(text)
                     ic.endBatchEdit()
-                    ed.externalComposing = false
+                    abandonComposing()
                     return ok
                 }
+
+                override fun abandonComposing() {
+                    editor.externalComposing = false
+                }
+
                 override fun clearComposing() {
-                    val ed by app.editorInstance()
                     ic()?.let { ic ->
                         ic.beginBatchEdit()
                         ic.setComposingText("", 1)
                         ic.finishComposingText()
                         ic.endBatchEdit()
                     }
-                    ed.externalComposing = false
+                    abandonComposing()
                 }
             },
             { p -> _state.update { it.copy(transcript = p) } },
             glue = glue,
             live = Prefs.liveTyping(app),
             adapt = { t -> com.humming.keyboard.DictationJoin.adapt(before, t, after, dictionary) },
-            // Bound to the field it started in: never replayed into another app or box (inOriginalField).
             target = startedIn,
             currentTarget = { focusedTarget() },
         )

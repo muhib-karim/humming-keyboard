@@ -4,6 +4,7 @@ name: quality
 #   - ktlint and detekt on the Android keyboard's Kotlin, pinned release files, each with a committed baseline in
 #     keyboard/config/ that holds only findings from before 1.7.1 (a missing baseline fails, it is never auto-created);
 #   - gitleaks over the whole git history;
+#   - the Rust accelerator: native tests (including C ABI) and a WebAssembly build;
 #   - the website: assembled exactly as pages.yml does, then every link, image and anchor checked;
 #   - the Python release, coverage, emulator-metrics and update-verifier script tests.
 # Android lint is the "lint" job in keyboard.yml; CodeQL is codeql.yml.
@@ -69,6 +70,22 @@ jobs:
           mkdir -p build/static
           "$RUNNER_TEMP/gitleaks" git --no-banner --redact --report-path build/static/gitleaks.json --report-format json .
           echo "gitleaks: 0 findings (report: build/static/gitleaks.json)"
+
+  fast-core:
+    name: Rust accelerator (native tests + WebAssembly build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Native and C ABI tests
+        working-directory: rust/humming-core
+        run: cargo test --locked --lib
+      - name: Build WebAssembly bindings
+        working-directory: rust/humming-core
+        run: cargo build --locked --lib --features wasm --target wasm32-unknown-unknown
 
   site-and-scripts:
     name: website check + script tests

@@ -82,7 +82,7 @@ jobs:
           grep '^E2E' "$RUNNER_TEMP/e2e.log" >> "$GITHUB_STEP_SUMMARY"
       - name: core tests without whisper.cpp (VAD, lists, dictionary)
         working-directory: core
-        run: cargo test --no-default-features --lib
+        run: cargo test --locked --no-default-features --lib
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
@@ -151,6 +151,10 @@ jobs:
             cargo clean -p sherpa-onnx-sys || true
             for t in $(echo "${RUST_TARGETS:-}" | tr ',' ' '); do cargo clean -p sherpa-onnx-sys --target "$t" || true; done
           fi
+      - name: Shared core tests on Windows and macOS (Linux ran in check)
+        if: runner.os != 'Linux'
+        working-directory: core
+        run: cargo test --locked --no-default-features --lib
       - name: npm ci
         working-directory: desktop
         run: npm ci

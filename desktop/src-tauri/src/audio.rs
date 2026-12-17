@@ -2,6 +2,7 @@
 //! indicator is only on while the user is actually dictating.
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+use humming_core::dsp::SincResampler;
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
@@ -10,7 +11,7 @@ use std::time::{Duration, Instant};
 struct Session {
     stop_tx: mpsc::Sender<()>,
     join: JoinHandle<()>,
-    buf: Arc<Mutex<Vec<f32>>>,
+    buf: Arc<Mutex<CaptureBuffer>>,
     rate: u32,
     started: Instant,
 }
@@ -174,43 +175,54 @@ fn sample_cap(max_seconds: u32) -> usize {
     if max_seconds == 0 { usize::MAX } else { crate::stt::SAMPLE_RATE as usize * max_seconds as usize }
 }
 
-/// Streaming linear resampler to 16 kHz, so a dictation of any length is stored at speech rate (an hour is ~230 MB
-/// of f32 instead of ~690 MB at 48 kHz) and nothing needs resampling after the key is released.
-struct Down16 {
-    ratio: f64,
-    /// Input-sample time of the next output sample.
-    pos: f64,
-    /// Index of the next input sample.
-    i: u64,
-    last: f32,
+/// Keep only 16 kHz audio, including for long dictations. Meeting drains take
+/// completed samples without resetting the anti-alias filter at every chunk.
+struct CaptureBuffer {
+    down: SincResampler,
+    samples: Vec<f32>,
+    cap: usize,
 }
 
-impl Down16 {
-    fn new(rate: u32) -> Self {
-        Down16 { ratio: rate as f64 / crate::stt::SAMPLE_RATE as f64, pos: 0.0, i: 0, last: 0.0 }
-    }
-    fn push(&mut self, input: &[f32], out: &mut Vec<f32>, cap: usize) {
-        for &s in input {
-            if self.i == 0 {
-                self.last = s;
-            }
-            let i = self.i as f64;
-            while self.pos <= i {
-                if out.len() < cap {
-                    let f = (self.pos - (i - 1.0)) as f32;
-                    out.push(self.last + (s - self.last) * f.clamp(0.0, 1.0));
-                }
-                self.pos += self.ratio;
-            }
-            self.last = s;
-            self.i += 1;
+impl CaptureBuffer {
+    fn new(rate: u32, cap: usize) -> Self {
+        Self {
+            down: SincResampler::new(rate, crate::stt::SAMPLE_RATE),
+            samples: Vec::with_capacity(cap.min(16_000 * 30)),
+            cap,
         }
     }
+
+    fn push(&mut self, input: &[f32]) {
+        self.down.push(input, &mut self.samples, self.cap);
+    }
+
+    fn finish(&mut self) -> Vec<f32> {
+        self.down.finish(&mut self.samples, self.cap);
+        std::mem::take(&mut self.samples)
+    }
 }
 
-fn to_mono<T: Copy>(data: &[T], channels: usize, conv: impl Fn(T) -> f32) -> Vec<f32> {
-    let ch = channels.max(1);
-    data.chunks(ch).map(|frame| frame.iter().map(|&s| conv(s)).sum::<f32>() / ch as f32).collect()
+fn to_mono<T: Copy>(data: &[T], channels: usize, conv: impl Fn(T) -> f32, mono: &mut Vec<f32>) {
+    mono.clear();
+    mono.extend(data.chunks(channels.max(1)).map(|frame| {
+        let sum = frame.iter().map(|&s| {
+            let v = conv(s);
+            if v.is_finite() { v.clamp(-1.0, 1.0) } else { 0.0 }
+        }).sum::<f32>();
+        sum / frame.len() as f32
+    }));
+}
+
+/// A missing monitor (e.g. BlackHole unplugged) must never become a second
+/// recording of the user's default microphone labelled as remote speech.
+fn select_input<T>(
+    name: &str,
+    loopback: bool,
+    find_named: impl FnOnce(&str) -> Option<T>,
+    default: impl FnOnce() -> Option<T>,
+) -> Option<T> {
+    let named = if name.is_empty() { None } else { find_named(name) };
+    if loopback { named } else { named.or_else(default) }
 }
 
 impl Recorder {
@@ -227,6 +239,17 @@ impl Recorder {
         level: impl Fn(f32) + Send + 'static,
     ) -> Result<(), String> {
         self.start_internal(device_name, false, max_seconds, level)
+    }
+
+    /// The UI preselects the saved device. Null or Off at the time of the
+    /// request means mic only, even when there is a saved system device.
+    pub fn start_meeting_loopback(&self, requested: Option<&str>) -> Result<bool, String> {
+        let Some(name) = requested.map(str::trim).filter(|d| !d.is_empty() && !d.eq_ignore_ascii_case("off")) else {
+            return Ok(false);
+        };
+        self.start_loopback(name, 0, |_| {})
+            .map_err(|e| format!("Could not open system audio device \"{name}\": {e}"))?;
+        Ok(true)
     }
 
     /// Opens a system-audio loopback stream (WASAPI output loopback on Windows; monitor/virtual input on Unix).
@@ -250,24 +273,22 @@ impl Recorder {
         if guard.is_some() {
             return Ok(());
         }
-        let buf = Arc::new(Mutex::new(Vec::<f32>::with_capacity(16_000 * 30)));
         let (stop_tx, stop_rx) = mpsc::channel::<()>();
-        let (ready_tx, ready_rx) = mpsc::channel::<Result<u32, String>>();
+        let (ready_tx, ready_rx) = mpsc::channel::<Result<Arc<Mutex<CaptureBuffer>>, String>>();
         let device_name = device_name.to_string();
-        let thread_buf = buf.clone();
         let join = std::thread::Builder::new()
             .name("humming-mic".into())
             .spawn(move || {
                 let host = cpal::default_host();
-                let clean = device_name.strip_prefix("[System] ").unwrap_or(&device_name).trim();
+                let clean = device_name.trim();
                 let (device, config) = if cfg!(target_os = "windows") && loopback {
+                    let clean = clean.strip_prefix("[System] ").unwrap_or(clean);
                     let dev = if clean.is_empty() || clean == "System Audio (Default Output)" {
                         host.default_output_device()
                     } else {
                         host.output_devices()
                             .ok()
                             .and_then(|mut it| it.find(|d| d.name().map(|n| n == clean).unwrap_or(false)))
-                            .or_else(|| host.default_output_device())
                     };
                     let Some(device) = dev else {
                         let _ = ready_tx.send(Err("no system audio output device found".into()));
@@ -282,22 +303,26 @@ impl Recorder {
                     };
                     (device, config)
                 } else {
-                    let dev = if clean.is_empty() {
-                        host.default_input_device()
-                    } else {
-                        host.input_devices()
-                            .ok()
-                            .and_then(|mut it| it.find(|d| d.name().map(|n| n == clean).unwrap_or(false)))
-                            .or_else(|| host.default_input_device())
-                    };
+                    let dev = select_input(
+                        clean,
+                        loopback,
+                        |name| host.input_devices().ok()?.find(|d| d.name().is_ok_and(|n| n == name)),
+                        || host.default_input_device(),
+                    );
                     let Some(device) = dev else {
-                        let _ = ready_tx.send(Err("no microphone found".into()));
+                        let message = if loopback {
+                            "the selected system audio input is unavailable; select a monitor or turn system audio off"
+                        } else {
+                            "no microphone found"
+                        };
+                        let _ = ready_tx.send(Err(message.into()));
                         return;
                     };
                     let config = match device.default_input_config() {
                         Ok(c) => c,
                         Err(e) => {
-                            let _ = ready_tx.send(Err(format!("the microphone cannot be opened: {e}")));
+                            let kind = if loopback { "system audio input" } else { "microphone" };
+                            let _ = ready_tx.send(Err(format!("the {kind} cannot be opened: {e}")));
                             return;
                         }
                     };
@@ -305,27 +330,27 @@ impl Recorder {
                 };
                 let rate = config.sample_rate().0;
                 let channels = config.channels() as usize;
-                let cap = sample_cap(max_seconds);
+                let buf = Arc::new(Mutex::new(CaptureBuffer::new(rate, sample_cap(max_seconds))));
                 let fmt = config.sample_format();
                 let stream_cfg: cpal::StreamConfig = config.into();
 
                 macro_rules! build {
                     ($t:ty, $conv:expr) => {{
-                        let b = thread_buf.clone();
-                        let mut down = Down16::new(rate);
+                        let b = buf.clone();
+                        let mut mono = Vec::new();
                         let mut last = Instant::now();
                         let mut acc = 0.0f32;
                         let mut n = 0usize;
                         device.build_input_stream(
                             &stream_cfg,
                             move |data: &[$t], _: &cpal::InputCallbackInfo| {
-                                let mono = to_mono(data, channels, $conv);
+                                to_mono(data, channels, $conv, &mut mono);
                                 for s in &mono {
                                     acc += s * s;
                                 }
                                 n += mono.len();
                                 if let Ok(mut v) = b.lock() {
-                                    down.push(&mono, &mut v, cap);
+                                    v.push(&mono);
                                 }
                                 if last.elapsed() >= Duration::from_millis(50) && n > 0 {
                                     level((acc / n as f32).sqrt());
@@ -361,13 +386,13 @@ impl Recorder {
                     let _ = ready_tx.send(Err(format!("the microphone cannot start: {e}")));
                     return;
                 }
-                let _ = ready_tx.send(Ok(rate));
+                let _ = ready_tx.send(Ok(buf));
                 let _ = stop_rx.recv();
                 drop(stream);
             })
             .map_err(|e| e.to_string())?;
 
-        let rate = match ready_rx.recv_timeout(Duration::from_secs(5)) {
+        let buf = match ready_rx.recv_timeout(Duration::from_secs(5)) {
             Ok(Ok(r)) => r,
             Ok(Err(e)) => {
                 let _ = join.join();
@@ -379,7 +404,6 @@ impl Recorder {
             }
         };
         // Samples are stored at 16 kHz whatever the device rate.
-        let _device_rate = rate;
         *guard = Some(Session { stop_tx, join, buf, rate: crate::stt::SAMPLE_RATE, started: Instant::now() });
         Ok(())
     }
@@ -389,7 +413,7 @@ impl Recorder {
         let session = self.session.lock().ok()?.take()?;
         let _ = session.stop_tx.send(());
         let _ = session.join.join();
-        let samples = std::mem::take(&mut *session.buf.lock().ok()?);
+        let samples = session.buf.lock().ok()?.finish();
         Some((samples, session.rate, session.started.elapsed().as_millis() as u64))
     }
 
@@ -397,7 +421,7 @@ impl Recorder {
     pub fn drain(&self) -> Option<(Vec<f32>, u32, u64)> {
         let guard = self.session.lock().ok()?;
         let session = guard.as_ref()?;
-        let samples = std::mem::take(&mut *session.buf.lock().ok()?);
+        let samples = std::mem::take(&mut session.buf.lock().ok()?.samples);
         Some((samples, session.rate, session.started.elapsed().as_millis() as u64))
     }
 
@@ -406,14 +430,14 @@ impl Recorder {
         let guard = self.session.lock().ok()?;
         let session = guard.as_ref()?;
         let buf = session.buf.lock().ok()?;
-        let start = buf.len().saturating_sub(max_samples);
-        Some((buf[start..].to_vec(), session.rate, session.started.elapsed().as_millis() as u64))
+        let start = buf.samples.len().saturating_sub(max_samples);
+        Some((buf.samples[start..].to_vec(), session.rate, session.started.elapsed().as_millis() as u64))
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{apply_whisper_gain, sample_cap, synthesize_cue_pcm, Down16};
+    use super::{apply_whisper_gain, sample_cap, select_input, synthesize_cue_pcm, to_mono, CaptureBuffer};
 
     #[test]
     fn cue_synthesis_handles_start_and_stop() {
@@ -432,19 +456,59 @@ mod tests {
 
     #[test]
     fn streaming_resampler_matches_rate_and_has_no_cap() {
-        let mut d = Down16::new(48_000);
-        let mut out = Vec::new();
+        let mut d = CaptureBuffer::new(48_000, usize::MAX);
         // One minute of 48 kHz in 10 ms callbacks.
         let block = vec![0.25f32; 480];
         for _ in 0..6_000 {
-            d.push(&block, &mut out, usize::MAX);
+            d.push(&block);
         }
+        let out = d.finish();
         assert!((out.len() as i64 - 960_000).abs() <= 1, "got {}", out.len());
         assert!((out[1234] - 0.25).abs() < 1e-6);
-        let mut d = Down16::new(44_100);
-        let mut out = Vec::new();
-        d.push(&vec![0.0f32; 44_100], &mut out, usize::MAX);
+        let mut d = CaptureBuffer::new(44_100, usize::MAX);
+        d.push(&vec![0.0f32; 44_100]);
+        let out = d.finish();
         assert!((out.len() as i64 - 16_000).abs() <= 1, "got {}", out.len());
+    }
+
+    #[test]
+    fn meeting_mic_only_never_starts_system_capture() {
+        let recorder = super::Recorder::default();
+        for requested in [None, Some(""), Some("  "), Some("off"), Some(" Off ")] {
+            assert_eq!(recorder.start_meeting_loopback(requested), Ok(false));
+            assert!(!recorder.is_recording());
+        }
+    }
+
+    #[test]
+    fn missing_loopback_never_opens_the_default_microphone() {
+        for name in ["", "disconnected monitor"] {
+            let unavailable = select_input::<u8>(name, true, |_| None, || panic!("opened a microphone"));
+            assert_eq!(unavailable, None);
+            assert_eq!(select_input(name, false, |_| None, || Some(1)), Some(1));
+        }
+        assert_eq!(select_input("monitor", true, |_| Some(2), || Some(1)), Some(2));
+        assert_eq!(select_input("mic", false, |_| Some(3), || Some(1)), Some(3));
+    }
+
+    #[test]
+    fn downmix_reuses_output_and_does_not_poison_meter_with_bad_samples() {
+        let mut mono = vec![42.0];
+        to_mono(&[0.5, 0.25, f32::NAN, 0.5, 0.25], 2, |s| s, &mut mono);
+        assert_eq!(mono, [0.375, 0.25, 0.25]);
+        to_mono(&[i16::MIN, 0], 1, |s| s as f32 / 32768.0, &mut mono);
+        assert_eq!(mono, [-1.0, 0.0]);
+    }
+
+    #[test]
+    fn mic_capture_flushes_tail_and_respects_the_recording_limit() {
+        let mut capture = CaptureBuffer::new(48_000, 159);
+        capture.push(&[0.5; 480]);
+        assert!(capture.samples.len() < 159);
+        let samples = capture.finish();
+        assert_eq!(samples.len(), 159);
+        assert!(samples.iter().all(|s| (*s - 0.5).abs() < 1e-6));
+        assert!(capture.finish().is_empty());
     }
 
     #[test]

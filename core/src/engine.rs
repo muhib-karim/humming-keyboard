@@ -1,4 +1,4 @@
-use crate::audio::resample_linear;
+use crate::dsp::resample_sinc;
 use crate::cleanup::{cleanup, CleanupOpts};
 use crate::vad::{self, VadConfig};
 use crate::{CoreError, SAMPLE_RATE};
@@ -205,7 +205,7 @@ impl Engine {
         let pcm: Cow<[f32]> = if sample_rate == SAMPLE_RATE {
             Cow::Borrowed(samples)
         } else {
-            Cow::Owned(resample_linear(samples, sample_rate, SAMPLE_RATE))
+            Cow::Owned(resample_sinc(samples, sample_rate, SAMPLE_RATE))
         };
         let mut speech = if self.cfg.vad.enabled {
             vad::trim(&pcm, SAMPLE_RATE, &self.cfg.vad)

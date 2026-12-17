@@ -1,4 +1,5 @@
 import AVFoundation
+import Combine
 import Foundation
 import HummingCore
 import Speech
@@ -8,16 +9,14 @@ import Speech
 /// Each recognition request is restarted as it ends, so there is no length limit. Every finished phrase goes
 /// through Humming's clean-up (the same rules as Android and desktop); accuracy mode turns on the strict rules.
 final class Dictation: ObservableObject {
-    enum Phase: Equatable { case idle, listening, unavailable(String) }
-
-    @Published var phase: Phase = .idle
+    @Published private var session = DictationSession()
+    var phase: DictationSession.Phase { session.phase }
+    var canClear: Bool { !committed.isEmpty || !partial.isEmpty || !session.utterance.isEmpty }
     @Published var committed = ""
     @Published var partial = ""
 
     // Keep list markers and sentence punctuation until commands from later chunks have been applied.
     private var transcript = ""
-    /// Raw words of the current recording (all recognition chunks since start), for edit by voice.
-    private var recordingRaw = ""
 
     weak var settings: AppSettings?
 
@@ -26,35 +25,37 @@ final class Dictation: ObservableObject {
     private let lock = NSLock()
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
-    private var generation = 0
+    private var hasTap = false
+    private var activatedAudio = false
     private var failures = 0
     private var demoTimer: Timer?
 
-    var isListening: Bool { phase == .listening }
-
-    func toggle() { isListening ? stop() : start() }
+    func toggle() { session.isActive ? stop() : start() }
 
     func clear() {
+        // The recognizer reports cumulative text. Merely blanking the view would bring
+        // discarded words back on the very next partial or final result.
+        stop(discard: true)
         committed = ""
-        partial = ""
         transcript = ""
         SharedStore.latestDictation = ""
         SharedStore.latestUtterance = ""
     }
 
-    func start() {
-        recordingRaw = ""
-        SharedStore.latestUtterance = ""
-        SFSpeechRecognizer.requestAuthorization { status in
+    private func start() {
+        guard let ticket = session.prepare() else { return }
+        SFSpeechRecognizer.requestAuthorization { [weak self] status in
             DispatchQueue.main.async {
+                guard let self = self, self.session.accepts(ticket) else { return }
                 guard status == .authorized else {
-                    self.phase = .unavailable("Speech recognition is off for Humming. Turn it on in Settings > Privacy & Security > Speech Recognition.")
+                    self.stop(error: "Speech recognition is off for Humming. Turn it on in Settings > Privacy & Security > Speech Recognition.")
                     return
                 }
-                AVAudioSession.sharedInstance().requestRecordPermission { ok in
+                AVAudioSession.sharedInstance().requestRecordPermission { [weak self] ok in
                     DispatchQueue.main.async {
+                        guard let self = self, self.session.accepts(ticket) else { return }
                         guard ok else {
-                            self.phase = .unavailable("Microphone access is off for Humming. Turn it on in Settings > Privacy & Security > Microphone.")
+                            self.stop(error: "Microphone access is off for Humming. Turn it on in Settings > Privacy & Security > Microphone.")
                             return
                         }
                         self.begin()
@@ -66,16 +67,24 @@ final class Dictation: ObservableObject {
 
     private func begin() {
         guard let rec = recognizer, rec.supportsOnDeviceRecognition else {
-            phase = .unavailable("On-device English recognition isn't installed on this iPhone. Add English in Settings > General > Keyboard > Dictation Languages, then try again. Humming never sends your voice to a server.")
+            stop(error: "On-device English recognition isn't installed on this iPhone. Add English in Settings > General > Keyboard > Dictation Languages, then try again. Humming never sends your voice to a server.")
             return
         }
         do {
-            let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.record, mode: .measurement, options: .duckOthers)
-            try session.setActive(true, options: .notifyOthersOnDeactivation)
+            let audio = AVAudioSession.sharedInstance()
+            // .duckOthers is not supported for a record-only session.
+            try audio.setCategory(.record, mode: .measurement, options: [])
+            try audio.setActive(true)
+            activatedAudio = true
             let input = engine.inputNode
+            let hardware = input.inputFormat(forBus: 0)
             let format = input.outputFormat(forBus: 0)
-            input.removeTap(onBus: 0)
+            guard audio.isInputAvailable,
+                  DictationSession.validInput(sampleRate: hardware.sampleRate, channels: hardware.channelCount),
+                  DictationSession.validInput(sampleRate: format.sampleRate, channels: format.channelCount) else {
+                stop(error: "No microphone is available. Check the audio input, then tap the mic to try again.")
+                return
+            }
             input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
                 guard let self = self else { return }
                 self.lock.lock()
@@ -83,17 +92,19 @@ final class Dictation: ObservableObject {
                 self.lock.unlock()
                 r?.append(buffer)
             }
+            hasTap = true
             engine.prepare()
             try engine.start()
             failures = 0
-            phase = .listening
+            SharedStore.latestUtterance = ""
             startTask(rec)
         } catch {
-            phase = .unavailable("Couldn't start the microphone: \(error.localizedDescription)")
+            stop(error: "Couldn't start the microphone: \(error.localizedDescription)")
         }
     }
 
     private func startTask(_ rec: SFSpeechRecognizer) {
+        guard let ticket = session.nextChunk() else { return }
         let req = SFSpeechAudioBufferRecognitionRequest()
         req.shouldReportPartialResults = true
         req.requiresOnDeviceRecognition = true
@@ -103,12 +114,10 @@ final class Dictation: ObservableObject {
         lock.lock()
         request = req
         lock.unlock()
-        generation += 1
-        let gen = generation
         var heard = false
         task = rec.recognitionTask(with: req) { [weak self] result, error in
             DispatchQueue.main.async {
-                guard let self = self, gen == self.generation else { return }
+                guard let self = self, self.session.accepts(ticket) else { return }
                 if let r = result {
                     heard = true
                     let s = r.bestTranscription.formattedString
@@ -117,11 +126,9 @@ final class Dictation: ObservableObject {
                 let ended = error != nil || (result?.isFinal ?? false)
                 guard ended else { return }
                 if !self.partial.isEmpty { self.commit(self.partial) }
-                guard self.isListening else { return }
                 self.failures = heard ? 0 : self.failures + 1
                 if self.failures >= 3 {
-                    self.stop()
-                    self.phase = .unavailable("On-device recognition stopped responding. Tap the mic to try again.")
+                    self.stop(error: "On-device recognition stopped responding. Tap the mic to try again.")
                 } else {
                     self.startTask(rec)   // keep going: no length limit
                 }
@@ -129,20 +136,28 @@ final class Dictation: ObservableObject {
         }
     }
 
-    func stop() {
-        guard isListening else { return }
-        phase = .idle
-        engine.stop()
-        engine.inputNode.removeTap(onBus: 0)
+    private func stop(error: String? = nil, discard: Bool = false) {
+        demoTimer?.invalidate()
+        demoTimer = nil
+        if !discard, !partial.isEmpty { commit(partial) }
+        partial = ""
+        session.end(error: error, discard: discard)
+        if hasTap {
+            engine.stop()
+            engine.inputNode.removeTap(onBus: 0)
+            hasTap = false
+        }
         lock.lock()
-        request?.endAudio()
+        let previous = request
         request = nil
         lock.unlock()
-        if !partial.isEmpty { commit(partial) }
-        generation += 1
-        task?.finish()
+        previous?.endAudio()
+        if discard { task?.cancel() } else { task?.finish() }
         task = nil
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        if activatedAudio {
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            activatedAudio = false
+        }
     }
 
     private func commit(_ raw: String) {
@@ -152,8 +167,8 @@ final class Dictation: ObservableObject {
                                             dictionary: vocab.terms, strict: settings?.accuracyMode ?? false,
                                             fillers: settings?.removeFillers ?? true, replacements: vocab.replacements)
         SharedStore.latestDictation = committed
-        recordingRaw = recordingRaw.isEmpty ? raw : recordingRaw + " " + raw
-        SharedStore.latestUtterance = recordingRaw
+        session.append(raw)
+        SharedStore.latestUtterance = session.utterance
     }
 
     // MARK: CI screenshots (the simulator has no microphone)
@@ -162,7 +177,11 @@ final class Dictation: ObservableObject {
         self.committed = committed
         transcript = committed
         self.partial = partial
-        phase = listening ? .listening : .idle
+        session.end()
+        if listening {
+            _ = session.prepare()
+            _ = session.nextChunk()
+        }
     }
 
     /// Plays a spoken sentence word by word, then the cleaned result, for the walkthrough recording.
@@ -172,16 +191,19 @@ final class Dictation: ObservableObject {
         committed = ""
         transcript = ""
         partial = ""
-        phase = .idle
+        session.end()
         demoTimer?.invalidate()
         demoTimer = Timer.scheduledTimer(withTimeInterval: 0.35, repeats: true) { [weak self] t in
             guard let self = self else { t.invalidate(); return }
-            if i == 0 { self.phase = .listening }
+            if i == 0 {
+                _ = self.session.prepare()
+                _ = self.session.nextChunk()
+            }
             if i < spoken.count {
                 self.partial = spoken[0...i].joined(separator: " ")
             } else if i == spoken.count + 2 {
                 self.commit("Um, so, I was, like, thinking we could meet at 3, no, 4pm on Friday")
-                self.phase = .idle
+                self.session.end()
                 t.invalidate()
             }
             i += 1

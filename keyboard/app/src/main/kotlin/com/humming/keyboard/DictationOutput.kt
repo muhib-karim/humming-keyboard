@@ -56,30 +56,36 @@ class DictationOutput(
     interface Field {
         /** Shows [text] as the composing draft, replacing the previous draft in place. False when there is no field. */
         fun setComposing(text: String): Boolean
-        /**
-         * Commits [text] as the dictation's one commit. [replacesDraft] = a draft is in the field and [text] replaces
-         * it. True when done.
-         */
+
+        /** Commits [text] once, replacing our own draft if [replacesDraft]. */
         fun commitFinal(text: String, replacesDraft: Boolean): Boolean
+
         /** Removes the draft from the field without committing anything. */
         fun clearComposing()
+
+        /** Release local ownership only. Never send edits to the newly focused input connection. */
+        fun abandonComposing() = Unit
     }
 
     enum class State { LISTENING, FINISHING, DONE }
 
     var state = State.LISTENING
         private set
+
     /** Number of commits made to the field (0 or 1). */
     var commits = 0
         private set
+
     /** Number of in-place draft updates sent to the field. */
     var draftUpdates = 0
         private set
     var lastPreview = ""
         private set
+
     /** The draft currently shown in the field (with [glue]), or "" when none. */
     var draft = ""
         private set
+
     /** False while the keyboard is hidden: nothing is shown in the field. */
     var attached = true
         private set
@@ -87,18 +93,29 @@ class DictationOutput(
     private fun showDraft(text: String) {
         val d = if (text.isEmpty()) "" else glue + adapt(text)
         if (d == draft) return
-        if (d.isEmpty()) { clearDraft(); return }
-        if (field.setComposing(d)) { draft = d; draftUpdates++ }
+        if (d.isEmpty()) {
+            clearDraft()
+            return
+        }
+        if (field.setComposing(d)) {
+            draft = d
+            draftUpdates++
+        } else if (draft.isEmpty()) {
+            // A rejected first draft must not leave normal keyboard composition disabled.
+            field.abandonComposing()
+        }
     }
 
     /** Forgets the draft without touching the focused field (it is not ours: the draft was in another field). */
     private fun abandonDraft() {
+        if (draft.isNotEmpty()) field.abandonComposing()
         draft = ""
     }
 
     private fun clearDraft() {
         if (draft.isEmpty()) return
-        field.clearComposing()
+        // Android can switch input connections before delivering the hide or Cancel callback.
+        if (inOriginalField()) field.clearComposing() else field.abandonComposing()
         draft = ""
     }
 
@@ -109,7 +126,9 @@ class DictationOutput(
         lastPreview = text
         preview(text)
         // In another field the framework already finished our composing span: forget it so it is not replaced twice.
-        if (attached) { if (inOriginalField()) showDraft(text) else abandonDraft() }
+        if (attached) {
+            if (inOriginalField()) showDraft(text) else abandonDraft()
+        }
     }
 
     /** Keyboard hidden mid-dictation (screen off, app switch): keep listening, take the draft out of the field. */
@@ -122,7 +141,11 @@ class DictationOutput(
     fun attach() {
         // Focus moved to a different field (or app) while the keyboard was hidden: stay detached so nothing spoken for
         // the first field is replayed into this one. Coming back to the original field attaches again.
-        if (!inOriginalField()) { abandonDraft(); attached = false; return }
+        if (!inOriginalField()) {
+            abandonDraft()
+            attached = false
+            return
+        }
         attached = true
         if (state == State.LISTENING && live) showDraft(lastPreview)
     }
