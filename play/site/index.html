@@ -95,6 +95,28 @@
           <span class="sandbox-badge">10 modes · 100% client-side preview</span>
         </figcaption>
 
+        <div class="waveform-strip" id="waveform-strip" aria-label="On-device dictation telemetry preview">
+          <span class="wave-status">
+            <span class="wave-dot" aria-hidden="true"></span>
+            <span>On-device · 0:12</span>
+          </span>
+          <span class="wave-bars" aria-hidden="true">
+            <span class="wave-bar wave-bar-1"></span>
+            <span class="wave-bar wave-bar-2"></span>
+            <span class="wave-bar wave-bar-3"></span>
+            <span class="wave-bar wave-bar-4"></span>
+            <span class="wave-bar wave-bar-5"></span>
+            <span class="wave-bar wave-bar-6"></span>
+            <span class="wave-bar wave-bar-7"></span>
+            <span class="wave-bar wave-bar-8"></span>
+            <span class="wave-bar wave-bar-9"></span>
+            <span class="wave-bar wave-bar-10"></span>
+            <span class="wave-bar wave-bar-11"></span>
+            <span class="wave-bar wave-bar-12"></span>
+          </span>
+          <button type="button" class="wave-toggle" id="wave-toggle" aria-controls="waveform-strip">Pause</button>
+        </div>
+
         <div class="tablist-scroll" role="tablist" aria-label="Humming dictation and platform modes">
           <button type="button" role="tab" id="tab-clean" aria-selected="true" tabindex="0" data-sample="clean">Clean</button>
           <button type="button" role="tab" id="tab-dev-vocab" aria-selected="false" tabindex="-1" data-sample="dev-vocab">Dev Vocab</button>
@@ -147,6 +169,23 @@
         </div>
       </figure>
     </div>
+
+    <div class="wrap hero-stage-wrap">
+      <figure class="visual-frame hero-showcase">
+        <figcaption class="visual-frame-bar">
+          <span class="visual-frame-kicker">Multi-platform Atelier surface</span>
+          <span class="visual-frame-meta">Desktop · Botless Meetings · Android 14 · iPhone · Local MCP</span>
+        </figcaption>
+        <div class="visual-frame-media">
+          <picture class="shot-light">
+            <img src="img/showcase-platforms-light.png" width="1600" height="920" fetchpriority="high" alt="Humming v3.0 multi-platform showcase in light Atelier theme featuring Desktop dictation, Dual-Track Meeting Notepad, Android 14 keyboard with voice strip, and iPhone on-device capture.">
+          </picture>
+          <picture class="shot-dark">
+            <img src="img/showcase-platforms-dark.png" width="1600" height="920" fetchpriority="high" alt="Humming v3.0 multi-platform showcase in dark Obsidian Velour theme featuring Desktop dictation, Dual-Track Meeting Notepad, Android 14 keyboard with voice strip, and iPhone on-device capture.">
+          </picture>
+        </div>
+      </figure>
+    </div>
   </section>
 
   <section id="proof" class="section section-alt" aria-labelledby="workflow-title">
@@ -158,12 +197,120 @@
       </header>
 
       <div class="gallery-tabs" role="tablist" aria-label="Platform screenshot gallery">
-        <button type="button" role="tab" id="gal-tab-android" aria-selected="true" tabindex="0" data-gallery="android">Android Keyboard</button>
+        <button type="button" role="tab" id="gal-tab-all" aria-selected="true" tabindex="0" data-gallery="all">All Platforms</button>
+        <button type="button" role="tab" id="gal-tab-android" aria-selected="false" tabindex="-1" data-gallery="android">Android Keyboard</button>
         <button type="button" role="tab" id="gal-tab-desktop" aria-selected="false" tabindex="-1" data-gallery="desktop">Desktop &amp; Meetings</button>
         <button type="button" role="tab" id="gal-tab-ios" aria-selected="false" tabindex="-1" data-gallery="ios">iPhone &amp; iPad</button>
       </div>
 
-      <div id="gal-panel-android" role="tabpanel" aria-labelledby="gal-tab-android" tabindex="0">
+      <div id="gal-panel-all" role="tabpanel" aria-labelledby="gal-tab-all" tabindex="0">
+        <div class="capture-grid capture-grid-bento">
+          <figure class="capture-card">
+            <div class="capture-stage capture-stage-desktop">
+              <picture class="shot-light">
+                <img src="img/desktop_home.png" width="1100" height="760" alt="Humming desktop workspace in light theme showing global shortcut controls, local speech engine picker, and Try it here field." loading="lazy">
+              </picture>
+              <picture class="shot-dark">
+                <img src="img/desktop_home_dark.png" width="1100" height="760" alt="Humming desktop workspace in dark theme showing global shortcut controls, local speech engine picker, and Try it here field." loading="lazy">
+              </picture>
+            </div>
+            <figcaption>
+              <p class="capture-title">Desktop Dictation &amp; FastAnything</p>
+              <p class="capture-desc">Hold Ctrl/Cmd+Shift+Space to dictate into any focused editor, rewrite via Command Mode (Ctrl/Cmd+Shift+E), or re-paste with Ctrl/Cmd+Shift+V.</p>
+              <div class="capture-foot">
+                <span class="capture-provenance">Desktop test build · 1100×760</span>
+                <a class="original-light" href="img/desktop_home.png">View light capture</a>
+                <a class="original-dark" href="img/desktop_home_dark.png">View dark capture</a>
+              </div>
+            </figcaption>
+          </figure>
+          <figure class="capture-card">
+            <div class="capture-stage capture-stage-desktop">
+              <picture class="shot-light">
+                <img src="img/desktop_meetings.png" width="1100" height="760" alt="Humming dual-track Meeting Notepad in light theme showing local notes alongside timestamped You and Remote speaker transcripts." loading="lazy">
+              </picture>
+              <picture class="shot-dark">
+                <img src="img/desktop_meetings_dark.png" width="1100" height="760" alt="Humming dual-track Meeting Notepad in dark theme showing local notes alongside timestamped You and Remote speaker transcripts." loading="lazy">
+              </picture>
+            </div>
+            <figcaption>
+              <p class="capture-title">Botless Dual-Track Meeting Notepad</p>
+              <p class="capture-desc">Zero call bots: captures mic [You] and OS loopback/monitor [Remote] simultaneously, builds local Markdown digests, and provides Catch Me Up recaps.</p>
+              <div class="capture-foot">
+                <span class="capture-provenance">Desktop test build · 1100×760</span>
+                <a class="original-light" href="img/desktop_meetings.png">View light capture</a>
+                <a class="original-dark" href="img/desktop_meetings_dark.png">View dark capture</a>
+              </div>
+            </figcaption>
+          </figure>
+          <figure class="capture-card">
+            <div class="capture-stage capture-stage-phone">
+              <img src="img/emulator_typed.png" width="540" height="1200" alt="Android 14 emulator showing the Humming Atelier keyboard with typed text in the practice editor and the microphone control." loading="lazy">
+            </div>
+            <figcaption>
+              <p class="capture-title">Android 14 Atelier Keyboard</p>
+              <p class="capture-desc">Built on FlorisBoard (Apache-2.0): 6-language suggestions, glide typing, Avro Bangla phonetic input, clipboard history, and 5 WCAG-verified themes.</p>
+              <div class="capture-foot">
+                <span class="capture-provenance">Android 14 CI emulator · 540×1200</span>
+                <a href="img/emulator_typed.png">View full capture</a>
+              </div>
+            </figcaption>
+          </figure>
+          <figure class="capture-card">
+            <div class="capture-stage capture-stage-phone">
+              <img src="img/emulator_voice_listening.png" width="540" height="1200" alt="Android 14 emulator showing Humming's Atelier inline voice listening strip with Rose Garnet meter ticks and matte Stop button above the keyboard." loading="lazy">
+            </div>
+            <figcaption>
+              <p class="capture-title">Android Inline Listening Strip</p>
+              <p class="capture-desc">Tap the mic to stream live preview copy locally without sending raw audio to any remote server. Keeps listening with the screen off if enabled.</p>
+              <div class="capture-foot">
+                <span class="capture-provenance">Android 14 CI emulator · 540×1200</span>
+                <a href="img/emulator_voice_listening.png">View full capture</a>
+              </div>
+            </figcaption>
+          </figure>
+          <figure class="capture-card">
+            <div class="capture-stage capture-stage-phone">
+              <picture class="shot-light">
+                <img src="img/ios_dictate.png" width="603" height="1311" alt="Humming iOS app in light theme displaying sample transcript and on-device US English recognition badge." loading="lazy">
+              </picture>
+              <picture class="shot-dark">
+                <img src="img/ios_dictate_dark.png" width="603" height="1311" alt="Humming iOS app in dark theme displaying sample transcript and on-device US English recognition badge." loading="lazy">
+              </picture>
+            </div>
+            <figcaption>
+              <p class="capture-title">iPhone On-Device Dictation</p>
+              <p class="capture-desc">Requires Apple’s on-device US English recognizer and never switches to cloud fallback. Applies shared Swift cleanup, lists, and voice-edit vectors.</p>
+              <div class="capture-foot">
+                <span class="capture-provenance">iPhone simulator · 603×1311</span>
+                <a class="original-light" href="img/ios_dictate.png">View light capture</a>
+                <a class="original-dark" href="img/ios_dictate_dark.png">View dark capture</a>
+              </div>
+            </figcaption>
+          </figure>
+          <figure class="capture-card">
+            <div class="capture-stage capture-stage-phone">
+              <picture class="shot-light">
+                <img src="img/ios_keyboard.png" width="603" height="1311" alt="Humming iOS keyboard extension in light theme showing the Insert latest dictation handoff control." loading="lazy">
+              </picture>
+              <picture class="shot-dark">
+                <img src="img/ios_keyboard_dark.png" width="603" height="1311" alt="Humming iOS keyboard extension in dark theme showing the Insert latest dictation handoff control." loading="lazy">
+              </picture>
+            </div>
+            <figcaption>
+              <p class="capture-title">iPhone Keyboard Extension Handoff</p>
+              <p class="capture-desc">The keyboard extension does not record audio; it inserts your latest local dictation or triggers the host app cleanly. Distributed as an unsigned IPA.</p>
+              <div class="capture-foot">
+                <span class="capture-provenance">iPhone simulator · 603×1311</span>
+                <a class="original-light" href="img/ios_keyboard.png">View light capture</a>
+                <a class="original-dark" href="img/ios_keyboard_dark.png">View dark capture</a>
+              </div>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <div id="gal-panel-android" role="tabpanel" aria-labelledby="gal-tab-android" hidden>
         <div class="capture-grid">
           <figure class="capture-card">
             <div class="capture-stage capture-stage-phone">
@@ -195,7 +342,7 @@
       </div>
 
       <div id="gal-panel-desktop" role="tabpanel" aria-labelledby="gal-tab-desktop" hidden>
-        <div class="capture-grid">
+        <div class="capture-grid capture-grid-bento">
           <figure class="capture-card">
             <div class="capture-stage capture-stage-desktop">
               <picture class="shot-light">
@@ -234,6 +381,25 @@
               </div>
             </figcaption>
           </figure>
+          <figure class="capture-card">
+            <div class="capture-stage capture-stage-desktop">
+              <picture class="shot-light">
+                <img src="img/desktop_settings.png" width="1100" height="760" alt="Humming desktop settings screen in light theme showing offline speech model toggles, cleanup rules, and loopback 127.0.0.1 MCP controls." loading="lazy">
+              </picture>
+              <picture class="shot-dark">
+                <img src="img/desktop_settings_dark.png" width="1100" height="760" alt="Humming desktop settings screen in dark theme showing offline speech model toggles, cleanup rules, and loopback 127.0.0.1 MCP controls." loading="lazy">
+              </picture>
+            </div>
+            <figcaption>
+              <p class="capture-title">Desktop Settings, Models &amp; Local MCP</p>
+              <p class="capture-desc">Manage local Parakeet/Moonshine models, configure 80 Hz HPF and Whisper Mode, and toggle the Bearer-protected 127.0.0.1 MCP server.</p>
+              <div class="capture-foot">
+                <span class="capture-provenance">Desktop test build · 1100×760</span>
+                <a class="original-light" href="img/desktop_settings.png">View light capture</a>
+                <a class="original-dark" href="img/desktop_settings_dark.png">View dark capture</a>
+              </div>
+            </figcaption>
+          </figure>
         </div>
       </div>
 
@@ -260,14 +426,20 @@
           </figure>
           <figure class="capture-card">
             <div class="capture-stage capture-stage-phone">
-              <img src="img/ios_keyboard.png" width="603" height="1311" alt="Humming iOS keyboard extension showing the Insert latest dictation handoff control." loading="lazy">
+              <picture class="shot-light">
+                <img src="img/ios_keyboard.png" width="603" height="1311" alt="Humming iOS keyboard extension in light theme showing the Insert latest dictation handoff control." loading="lazy">
+              </picture>
+              <picture class="shot-dark">
+                <img src="img/ios_keyboard_dark.png" width="603" height="1311" alt="Humming iOS keyboard extension in dark theme showing the Insert latest dictation handoff control." loading="lazy">
+              </picture>
             </div>
             <figcaption>
               <p class="capture-title">Keyboard extension handoff</p>
               <p class="capture-desc">The keyboard extension does not record audio; it inserts your latest local dictation or triggers the host app cleanly. Distributed as an unsigned IPA for sideloading.</p>
               <div class="capture-foot">
                 <span class="capture-provenance">iPhone simulator · 603×1311</span>
-                <a href="img/ios_keyboard.png">View full capture</a>
+                <a class="original-light" href="img/ios_keyboard.png">View light capture</a>
+                <a class="original-dark" href="img/ios_keyboard_dark.png">View dark capture</a>
               </div>
             </figcaption>
           </figure>
@@ -283,6 +455,21 @@
         <h2 id="arch-title">Six subsystems, zero cloud dependency.</h2>
         <p>Built across Rust (<code>core/</code> + <code>rust/humming-core</code>), Kotlin (<code>keyboard/</code>), and Swift (<code>ios/</code>) with shared parity vectors so rules behave identically everywhere.</p>
       </header>
+
+      <figure class="visual-frame arch-visual">
+        <figcaption class="visual-frame-bar">
+          <span class="visual-frame-kicker">End-to-end offline signal flow</span>
+          <span class="visual-frame-meta">80 Hz HPF · Hann Sinc · Parakeet / Moonshine · FastAnything · 127.0.0.1 MCP</span>
+        </figcaption>
+        <div class="visual-frame-media">
+          <picture class="shot-light">
+            <img src="img/showcase-pipeline-light.png" width="1600" height="760" loading="lazy" alt="Signal-flow architecture diagram in light theme tracing audio from microphone and OS loopback through 80 Hz HPF, Hann-windowed sinc resampling, on-device Parakeet or Moonshine ASR, FastAnything cleanup and Dev Vocab, into editor paste, Meeting Notepad, and 127.0.0.1 MCP.">
+          </picture>
+          <picture class="shot-dark">
+            <img src="img/showcase-pipeline-dark.png" width="1600" height="760" loading="lazy" alt="Signal-flow architecture diagram in dark theme tracing audio from microphone and OS loopback through 80 Hz HPF, Hann-windowed sinc resampling, on-device Parakeet or Moonshine ASR, FastAnything cleanup and Dev Vocab, into editor paste, Meeting Notepad, and 127.0.0.1 MCP.">
+          </picture>
+        </div>
+      </figure>
 
       <div class="arch-matrix">
         <article class="arch-cell">
@@ -338,9 +525,62 @@
         <p>Committed outputs from <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/bench/v2-colab-multicondition-wer.json">v2-colab-multicondition-wer.json</a>, <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/bench/v2.1-ab-gate.json">v2.1-ab-gate.json</a>, <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/bench/v3-ab-gate.json">v3-ab-gate.json</a>, and <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/bench/v3-fastanything-bench.json">v3-fastanything-bench.json</a>. Lower WER and lower RTF are better.</p>
       </header>
 
+      <figure class="visual-frame bench-visual">
+        <figcaption class="visual-frame-bar">
+          <span class="visual-frame-kicker">WER &amp; latency telemetry</span>
+          <span class="visual-frame-meta">LibriSpeech · noisy_5db · tech_dev_vocab · FastAnything WASM</span>
+        </figcaption>
+        <div class="visual-frame-media">
+          <picture class="shot-light">
+            <img src="img/showcase-benchmarks-light.png" width="1600" height="840" loading="lazy" alt="Benchmark visualization chart in light theme comparing Humming Best, Multi, Fast, and Lite against faster-whisper CPU and CUDA baselines across LibriSpeech, noisy_5db, and tech_dev_vocab.">
+          </picture>
+          <picture class="shot-dark">
+            <img src="img/showcase-benchmarks-dark.png" width="1600" height="840" loading="lazy" alt="Benchmark visualization chart in dark theme comparing Humming Best, Multi, Fast, and Lite against faster-whisper CPU and CUDA baselines across LibriSpeech, noisy_5db, and tech_dev_vocab.">
+          </picture>
+        </div>
+      </figure>
+
+      <div class="speedup-strip" aria-label="FastAnything WASM benchmark speedups">
+        <article class="speedup-card">
+          <div class="speedup-head">
+            <span class="speedup-val">289.01×</span>
+            <span class="speedup-delta">-99.7% latency</span>
+          </div>
+          <h3 class="speedup-name">BK-Tree 8k Autocorrect</h3>
+          <p class="speedup-timing">1429.92 → 4.95 µs/op</p>
+          <div class="speedup-meter" aria-hidden="true">
+            <span class="speedup-fill speedup-fill-bktree"></span>
+          </div>
+        </article>
+        <article class="speedup-card">
+          <div class="speedup-head">
+            <span class="speedup-val">5.86×</span>
+            <span class="speedup-delta">-82.9% latency</span>
+          </div>
+          <h3 class="speedup-name">Bangla 200-Sentence</h3>
+          <p class="speedup-timing">1437.48 → 245.15 µs/op</p>
+          <div class="speedup-meter" aria-hidden="true">
+            <span class="speedup-fill speedup-fill-bangla"></span>
+          </div>
+        </article>
+        <article class="speedup-card">
+          <div class="speedup-head">
+            <span class="speedup-val">1.47×</span>
+            <span class="speedup-delta">-32.2% latency</span>
+          </div>
+          <h3 class="speedup-name">10s VAD</h3>
+          <p class="speedup-timing">276.96 → 187.80 µs/op</p>
+          <div class="speedup-meter" aria-hidden="true">
+            <span class="speedup-fill speedup-fill-vad"></span>
+          </div>
+        </article>
+      </div>
+
+      <p class="table-lead" id="bench-caption">CPU host: AMD EPYC 7B12 (Linux 6.6.159+, x86_64) · GPU baseline host: NVIDIA Tesla T4 (15,360 MiB VRAM, CUDA float16) · Suites: LibriSpeech test-clean (n=30), test-other (n=30), noisy_5db 4-talker babble (n=30), synthetic tech_dev_vocab (n=20)</p>
+
       <div tabindex="0" role="region" aria-labelledby="bench-caption" class="table-wrap">
         <table class="data-table">
-          <caption id="bench-caption">CPU host: AMD EPYC 7B12 (Linux 6.6.159+, x86_64) · GPU baseline host: NVIDIA Tesla T4 (15,360 MiB VRAM, CUDA float16) · Suites: LibriSpeech test-clean (n=30), test-other (n=30), noisy_5db 4-talker babble (n=30), synthetic tech_dev_vocab (n=20)</caption>
+          <caption class="sr-only">Multi-condition ASR benchmark table</caption>
           <thead>
             <tr>
               <th scope="col">Model &amp; Runtime</th>
@@ -434,9 +674,11 @@
         <p>Verified against public vendor docs and source repositories in <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/COMPETITORS.md">COMPETITORS.md</a>. No vendor slandering, no hidden caveats.</p>
       </header>
 
+      <p class="table-lead" id="compare-caption">Voice dictation apps, meeting notepads, and mobile keyboards compared on offline default, pricing, OS coverage, telemetry, and license</p>
+
       <div tabindex="0" role="region" aria-labelledby="compare-caption" class="table-wrap">
         <table class="data-table">
-          <caption id="compare-caption">Voice dictation apps, meeting notepads, and mobile keyboards compared on offline default, pricing, OS coverage, telemetry, and license</caption>
+          <caption class="sr-only">Product comparison table</caption>
           <thead>
             <tr>
               <th scope="col">Product</th>

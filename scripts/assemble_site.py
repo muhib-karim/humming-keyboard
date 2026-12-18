@@ -17,11 +17,17 @@ IMAGES = {
     "docs/poster.png": "poster.png",
     "landing/icon.png": "icon.png",
     "docs/social-preview.png": "social-preview.png",
+    "docs/showcase-platforms-dark.png": "showcase-platforms-dark.png",
+    "docs/showcase-platforms-light.png": "showcase-platforms-light.png",
+    "docs/showcase-pipeline-dark.png": "showcase-pipeline-dark.png",
+    "docs/showcase-pipeline-light.png": "showcase-pipeline-light.png",
+    "docs/showcase-benchmarks-dark.png": "showcase-benchmarks-dark.png",
+    "docs/showcase-benchmarks-light.png": "showcase-benchmarks-light.png",
 }
 SCREENSHOTS = [
     "android_dictation.gif", "android_dictation_listening.png", "android_dictation_typed.png", "android_swipe.gif",
     "android_clipboard.png", "android_keyboard_dark.png", "android_themes.gif", "android_settings_voice.png",
-    "ios_dictate.png", "ios_dictate_dark.png", "ios_keyboard.png", "ios_settings.png", "ios_walkthrough.gif",
+    "ios_dictate.png", "ios_dictate_dark.png", "ios_keyboard.png", "ios_keyboard_dark.png", "ios_settings.png", "ios_walkthrough.gif",
     "desktop_home.png", "desktop_home_dark.png", "desktop_history.png", "desktop_settings.png", "desktop_settings_dark.png",
     "desktop_dictation.gif", "desktop_meetings.png", "desktop_meetings_dark.png",
     # 1.7.1: the CI emulator run (android-emulator.yml), unedited apart from scaling to 540x1200.
