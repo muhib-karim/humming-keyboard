@@ -321,14 +321,21 @@ class VoiceEditorIntegrationTest {
 
     private fun pollInsertBounds(available: Boolean): Rect? {
         val deadline = SystemClock.uptimeMillis() + INSERT_BOUNDS_WAIT_MS
-        val selector = By.pkg(ctx.packageName).text("Insert dictation").clickable(available)
+        val clickableButton = By.pkg(ctx.packageName).clickable(true).hasDescendant(By.text("Insert dictation"))
+        val inertLabel = By.pkg(ctx.packageName).text("Insert dictation")
         var bounds: Rect? = null
         var retriedStale = false
         // Wait for Compose to finish recomposing the clickable Button vs inert Surface so UIAutomator
         // never captures stale pre-recomposition bounds.
         while (bounds == null && SystemClock.uptimeMillis() < deadline) {
             bounds = try {
-                device.findObject(selector)?.visibleBounds?.takeUnless { it.isEmpty }
+                if (available) {
+                    device.findObject(clickableButton)?.visibleBounds?.takeUnless { it.isEmpty }
+                } else if (device.hasObject(clickableButton)) {
+                    null
+                } else {
+                    device.findObject(inertLabel)?.visibleBounds?.takeUnless { it.isEmpty }
+                }
             } catch (_: StaleObjectException) {
                 refreshInsertCache(retriedStale)
                 retriedStale = true
@@ -344,8 +351,9 @@ class VoiceEditorIntegrationTest {
     }
 
     private fun refreshInsertCache(alreadyRetried: Boolean) {
-        if (alreadyRetried) return
-        phase("bounds: Insert was rebuilt; re-querying")
+        if (!alreadyRetried) {
+            phase("bounds: Insert was rebuilt; re-querying")
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             inst.uiAutomation.clearCache()
         }

@@ -180,14 +180,14 @@
           </figure>
           <figure class="capture-card">
             <div class="capture-stage capture-stage-phone">
-              <img src="img/android_dictation_listening.png" width="432" height="960" alt="Android dictation strip actively listening with Rose Garnet waveform state and live preview." loading="lazy">
+              <img src="img/emulator_voice_listening.png" width="540" height="1200" alt="Android 14 emulator showing Humming's Atelier inline voice listening strip with Rose Garnet meter ticks and matte Stop button above the keyboard." loading="lazy">
             </div>
             <figcaption>
               <p class="capture-title">Offline Parakeet listening strip</p>
               <p class="capture-desc">Tap the mic to stream live preview copy locally without sending raw audio to any remote server. Keeps listening with the screen off if enabled.</p>
               <div class="capture-foot">
-                <span class="capture-provenance">Android device test build · 432×960</span>
-                <a href="img/android_dictation_listening.png">View full capture</a>
+                <span class="capture-provenance">Android 14 CI emulator · 540×1200</span>
+                <a href="img/emulator_voice_listening.png">View full capture</a>
               </div>
             </figcaption>
           </figure>
@@ -281,7 +281,7 @@
       <header class="section-head">
         <p class="section-index">02 / Architecture</p>
         <h2 id="arch-title">Six subsystems, zero cloud dependency.</h2>
-        <p>Built across Rust (`core/` + `rust/humming-core`), Kotlin (`keyboard/`), and Swift (`ios/`) with shared parity vectors so rules behave identically everywhere.</p>
+        <p>Built across Rust (<code>core/</code> + <code>rust/humming-core</code>), Kotlin (<code>keyboard/</code>), and Swift (<code>ios/</code>) with shared parity vectors so rules behave identically everywhere.</p>
       </header>
 
       <div class="arch-matrix">
@@ -301,9 +301,9 @@
 
         <article class="arch-cell">
           <span class="arch-num">03 · CORE ENGINE</span>
-          <h3>FastAnything (`humming-core-fast`) &amp; Dev Vocab</h3>
+          <h3>FastAnything (<code>humming-core-fast</code>) &amp; Dev Vocab</h3>
           <p>Unified Rust FFI/Wasm core powering BK-tree autocorrect, zero-HashMap Avro Bangla transliteration, command parsing, and <code>vocab.rs</code> compound developer fusion (<code>"cube cuddle" → kubectl</code>, <code>"post gres" → PostgreSQL</code>) with Soundex + stop-word guards.</p>
-          <p class="arch-spec">-1.00% to -1.49% tech_dev_vocab WER · 0.00% clean loss</p>
+          <p class="arch-spec">289.01× BK-Tree · 5.86× Bangla · 0.00% clean loss</p>
         </article>
 
         <article class="arch-cell">
@@ -335,7 +335,7 @@
       <header class="section-head">
         <p class="section-index">03 / Benchmarks</p>
         <h2 id="bench-title">Measured CPU &amp; GPU accuracy under 7 conditions.</h2>
-        <p>Committed outputs from <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/bench/v2-colab-multicondition-wer.json">v2-colab-multicondition-wer.json</a> and <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/bench/v2.1-ab-gate.json">v2.1-ab-gate.json</a> (2026-12-17). Lower WER and lower RTF are better.</p>
+        <p>Committed outputs from <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/bench/v2-colab-multicondition-wer.json">v2-colab-multicondition-wer.json</a>, <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/bench/v2.1-ab-gate.json">v2.1-ab-gate.json</a>, <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/bench/v3-ab-gate.json">v3-ab-gate.json</a>, and <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/bench/v3-fastanything-bench.json">v3-fastanything-bench.json</a>. Lower WER and lower RTF are better.</p>
       </header>
 
       <div tabindex="0" role="region" aria-labelledby="bench-caption" class="table-wrap">
@@ -412,10 +412,13 @@
       </div>
 
       <div class="bench-notes">
-        <p><strong>Honest scope &amp; findings:</strong> On CPU alone, Humming Best (<code>0.31%</code> clean) and Humming Multi (<code>1.08%</code> test-other) outperform CUDA <code>faster-whisper large-v3-turbo</code> on both LibriSpeech splits, while Humming Fast achieves <code>0.93%</code> clean WER at <code>0.030</code> RTF (11× faster than CPU <code>small.en</code>). In <code>v2.1-ab-gate.json</code>, <code>vocab.rs</code> lowers <code>tech_dev_vocab</code> WER by <code>-1.00%</code> to <code>-1.49%</code> with <code>0.00%</code> regression on clean or test-other, and 80 Hz HPF reduces <code>noisy_5db</code> errors across all three Parakeet models. Caveat: CUDA <code>large-v3-turbo</code> still leads on dense synthetic dev jargon (<code>5.97%</code> vs <code>8.96%</code>) and slightly edges out Best at 5 dB SNR (<code>10.37%</code> vs <code>11.02%</code>).</p>
+        <p><strong>v3.0 Colab verification &amp; honest scope:</strong> On CPU alone, Humming Best (<code>0.31%</code> clean) and Humming Multi (<code>1.08%</code> test-other) outperform CUDA <code>faster-whisper large-v3-turbo</code> on both LibriSpeech splits, while Humming Fast achieves <code>0.93%</code> clean WER at <code>0.030</code> RTF (11× faster than CPU <code>small.en</code>). In <code>v3-fastanything-bench.json</code> (100% parity verified), <code>humming-core-fast</code> WASM delivers <strong>289.01×</strong> faster 8k BK-Tree autocorrect (<code>1429.92 → 4.95 µs/op</code>), <strong>5.86×</strong> faster Bangla 200-sentence batching (<code>1437.48 → 245.15 µs/op</code>), and <strong>1.47×</strong> faster 10 s VAD framing (<code>276.96 → 187.80 µs/op</code>). In <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/bench/v3-ab-gate.json">v3-ab-gate.json</a> (2026-12-18), expanded v3.0 <code>vocab.rs</code> lowers <code>tech_dev_vocab</code> by <code>-5.47%</code> on Fast (<code>16.42% → 10.95%</code>) and <code>-2.48%</code> on Best (<code>11.44% → 8.96%</code>) with <code>0.00%</code> clean/test-other regression (note: <code>v3-ab-gate.json</code> used <code>gTTS</code> fallback vs neural <code>edge-tts</code> in <code>v2.1-ab-gate.json</code>), and 80 Hz HPF reduces Fast <code>noisy_5db</code> errors (<code>22.68% → 20.73%</code>). <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/bench/v3-colab-headless-e2e.json">v3-colab-headless-e2e.json</a> confirms desktop <code>v3.0.0</code>, <code>8</code> MCP tools, and PulseAudio loopback. Caveat: CUDA <code>large-v3-turbo</code> still leads on dense synthetic dev jargon (<code>5.97%</code> vs <code>8.96%</code>) and slightly edges out Best at 5 dB SNR (<code>10.37%</code> vs <code>11.02%</code>).</p>
         <p class="bench-links">
           Full JSON artifacts:<br>
           <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/BENCHMARKS.md">docs/BENCHMARKS.md</a><br>
+          <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/bench/v3-fastanything-bench.json">v3-fastanything-bench.json</a><br>
+          <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/bench/v3-ab-gate.json">v3-ab-gate.json</a><br>
+          <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/bench/v3-colab-headless-e2e.json">v3-colab-headless-e2e.json</a><br>
           <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/bench/v2-colab-multicondition-wer.json">v2-colab-multicondition-wer.json</a><br>
           <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/bench/v2.1-ab-gate.json">v2.1-ab-gate.json</a>
         </p>

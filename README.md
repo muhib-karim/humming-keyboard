@@ -79,7 +79,10 @@ CI runs relevant checks on pull requests when platform code changes.
 - **3-Way Platform Parity & Shared Vectors (`core/testdata/`, `keyboard/`, `ios/HummingCore/`)**: Synchronized `DevVocab` (82 compound phrase rules, 153 dev terms, 432 stop-word guards, OSA transposition matching), Avro `BanglaPhonetic`, and `{date}`/`{time}`/`{clipboard}` snippets across Rust, Kotlin, and Swift (`core/testdata/{dev_vocab,bangla,snippet}_vectors.json`).
 - **Botless Meeting Notepad Pro & Offline Bangla Utilities (`desktop/`, `ios/`)**: Added speaker track filtering (`All`/`[You]`/`[Remote]`), **Catch Me Up** timed digests, smart title suggestions, `.json` + `.md` exports, an offline **Avro Bangla Phonetic Utility** card on Desktop, and a collapsible **Bangla Phonetic Quick Pad** on iOS.
 - **Atelier Ink & Alabaster (`DESIGN.md` v3.0, `play/site/`)**: Unified light/dark design tokens (`System`/`Light`/`Dark` toggle) across Desktop, matte floating Overlay pill, iOS, 5 WCAG-verified Android themes (adding `humming_atelier_light` & `humming_obsidian_dark`), regenerated brand graphics, and the 10-mode interactive GitHub Pages site.
-- **Signal Processing, Reliability & Multi-Condition Benchmark (`core/src/dsp.rs`, `docs/bench/`)**: Hann-windowed sinc resampling, always-on 80 Hz HPF, idle model RAM unload, `cpal` audio cues, hardened Android emulator Compose waiting & `AutoCorrectUndo` tests, plus the committed 8-model CPU + NVIDIA Tesla T4 GPU benchmark (`v2-colab-multicondition-wer.json`: `humming_best` **0.31% clean**, `humming_multi` **1.08% test-other**) and DSP/Vocab A/B gate (`v2.1-ab-gate.json`).
+- **Signal Processing, Reliability & Multi-Condition Benchmark (`core/src/dsp.rs`, `docs/bench/`)**: Hann-windowed sinc resampling, always-on 80 Hz HPF, idle model RAM unload, `cpal` audio cues, hardened Android emulator Compose waiting & `AutoCorrectUndo` tests, plus the committed v2.1 8-model CPU + NVIDIA Tesla T4 GPU benchmark ([`v2-colab-multicondition-wer.json`](docs/bench/v2-colab-multicondition-wer.json): `humming_best` **0.31% clean**, `humming_multi` **1.08% test-other**) and v3.0 Colab verification:
+  - [`v3-fastanything-bench.json`](docs/bench/v3-fastanything-bench.json) (`wasm-node`, `parity_verified: true`): **289.01x** faster 8k BK-Tree autocorrect (`1429.92 -> 4.95 us/op`), **5.86x** faster Bangla 200-sentence batch (`1437.48 -> 245.15 us/op`), **1.47x** faster 10 s VAD (`276.96 -> 187.80 us/op`).
+  - [`v3-ab-gate.json`](docs/bench/v3-ab-gate.json) (`AMD EPYC 7B12`, `2026-12-18`): expanded `vocab.rs` lowers `tech_dev_vocab` by **`-5.47%`** on `humming_fast` (`16.42% -> 10.95%`) and **`-2.48%`** on `humming_best` (`11.44% -> 8.96%`) with `0.00%` clean/test-other regression (`clean` `0.93%` / `0.31%`, `test_other` `2.59%` / `1.51%`; note `tech_dev_vocab` used `gTTS` fallback vs neural `edge-tts` in [`v2.1-ab-gate.json`](docs/bench/v2.1-ab-gate.json)), and 80 Hz HPF reduces `noisy_5db` on Fast (`22.68% -> 20.73%`).
+  - [`v3-colab-headless-e2e.json`](docs/bench/v3-colab-headless-e2e.json) + workspace suites: `core` **81/81**, `rust/humming-core` **6/6**, `desktop/src-tauri` **91/91**, headless PulseAudio virtual-loopback E2E (`version: "3.0.0"`, `8` MCP tools, Whisper `-30.00 -> -21.94 dBFS`), and Playwright 9-viewport QA (`0` overflow / `0` errors).
 
 ### New in 2.0: Dual-Track Botless Meetings, Built-in Local MCP, Live Drafts & Whisper Mode
 
@@ -349,9 +352,12 @@ output committed in [`docs/bench/ci-37204875974-wer.json`](docs/bench/ci-3720487
 
 The sample is fixed (first 200 test-clean utterances by ID), so treat WER as ±0.5 points. These are desktop-CPU
 figures; phone speed is not measured here, so no phone latency is claimed. See also the **8-model CPU + NVIDIA Tesla T4
-GPU multi-condition audit** (noisy babble 10/5 dB, -30 dBFS whisper gain, and `tech_dev_vocab` + `vocab.rs` A/B) in
-[`AUDIT.md`](AUDIT.md), [`docs/bench/v2-colab-multicondition-wer.json`](docs/bench/v2-colab-multicondition-wer.json), and
-[`docs/bench/v2.1-ab-gate.json`](docs/bench/v2.1-ab-gate.json).
+GPU multi-condition audit** and **v3.0 Colab verification** in
+[`AUDIT.md`](AUDIT.md), [`docs/bench/v2-colab-multicondition-wer.json`](docs/bench/v2-colab-multicondition-wer.json),
+[`docs/bench/v2.1-ab-gate.json`](docs/bench/v2.1-ab-gate.json),
+[`docs/bench/v3-ab-gate.json`](docs/bench/v3-ab-gate.json),
+[`docs/bench/v3-fastanything-bench.json`](docs/bench/v3-fastanything-bench.json), and
+[`docs/bench/v3-colab-headless-e2e.json`](docs/bench/v3-colab-headless-e2e.json).
 
 Run it yourself: `python3 keyboard/ci/fetch_librispeech_sample.py bench test-clean 200`, then
 `python3 keyboard/ci/wer_bench.py <models_dir> bench/LibriSpeech wer.json 200 0` (needs `sherpa-onnx==1.13.8 jiwer soundfile`).
@@ -400,8 +406,8 @@ CI table above for claims. With 73 clips, gaps under about half a point are nois
 |---|---|---|
 | ![All features together](docs/images/m6_all_together.png) | ![Prediction](docs/images/m6_completion.png) | ![Emoji search](docs/images/m6_emoji_search.png) |
 | Everything on together | "Sounds gre" → "gre" · **great** · grew | Emoji search `:heart` |
-| ![Floating keyboard](docs/images/m6_floating.png) | ![Clipboard grid](docs/screenshots/android_clipboard.png) | ![Dark voice panel](docs/screenshots/android_dark_voice.png) |
-| Floating keyboard | Clipboard history | Voice panel (dark) |
+| ![Floating keyboard](docs/images/m6_floating.png) | ![Clipboard grid](docs/screenshots/android_clipboard.png) | ![Android Atelier voice strip](docs/screenshots/emulator_voice_listening.png) |
+| Floating keyboard | Clipboard history | Android v3.0 voice strip |
 
 <p>
 <img src="docs/screenshots/ios_dictate.png" width="180" alt="iPhone: clean text, offline badge">
@@ -411,8 +417,7 @@ CI table above for claims. With 73 clips, gaps under about half a point are nois
 <img src="docs/screenshots/desktop_settings_dark.png" width="380" alt="Desktop settings, AI polish, local HTTP API &amp; MCP server, dark">
 </p>
 
-These captures show earlier builds and sample data, not the forthcoming 2.1 redesign. The walkthroughs
-exercise the visible dictation flow with prerecorded or scripted samples, not a live microphone.
+The v3.0 emulator, iOS simulator, and desktop captures show the live Atelier Ink & Alabaster UI (the walkthrough GIFs and M6 feature panels show recorded/scripted sample flows, not a live microphone).
 
 Watch the [Android](docs/screenshots/android_dictation.gif), [iOS](docs/screenshots/ios_walkthrough.gif), or
 [desktop](docs/screenshots/desktop_dictation.gif) walkthrough.

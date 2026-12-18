@@ -25,7 +25,7 @@ SCREENSHOTS = [
     "desktop_home.png", "desktop_home_dark.png", "desktop_history.png", "desktop_settings.png", "desktop_settings_dark.png",
     "desktop_dictation.gif", "desktop_meetings.png", "desktop_meetings_dark.png",
     # 1.7.1: the CI emulator run (android-emulator.yml), unedited apart from scaling to 540x1200.
-    "emulator_settings_home.png", "emulator_keyboard.png", "emulator_typed.png",
+    "emulator_settings_home.png", "emulator_keyboard.png", "emulator_typed.png", "emulator_voice_listening.png",
 ]
 
 

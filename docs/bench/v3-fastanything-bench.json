@@ -1,0 +1,26 @@
+{
+  "benchmark": "v3-fastanything-bench",
+  "backend": "wasm-node",
+  "parity_verified": true,
+  "results": [
+    {
+      "workload": "Bangla Phonetic 200-Sentence Batch",
+      "before_us": 1437.48,
+      "after_us": 245.15,
+      "speedup_x": 5.86
+    },
+    {
+      "workload": "Autocorrect 8k Lexicon (Linear JS -> BK-Tree WASM)",
+      "before_us": 1429.92,
+      "after_us": 4.95,
+      "speedup_x": 289.01
+    },
+    {
+      "workload": "VAD 10s 16kHz Framing (sqrt+log10 JS -> Power+ZCR WASM)",
+      "before_us": 276.96,
+      "after_us": 187.8,
+      "speedup_x": 1.47
+    }
+  ],
+  "raw_stdout": "Backend active: wasm-node\nPARITY_OK: 100% parity verified across Bangla phonetic, 8k BK-tree autocorrect, Command-Mode parser, and 10s VAD!\n\n=== HUMMING-KEYBOARD BENCHMARK RESULTS ===\nBangla Phonetic 200-Sentence Batch: BEFORE=1437.48 us/op | AFTER=245.15 us/op | SPEEDUP=5.86x\nAutocorrect 8k Lexicon (Linear JS -> BK-Tree WASM): BEFORE=1429.92 us/op | AFTER=4.95 us/op | SPEEDUP=289.01x\nVAD 10s 16kHz Framing (sqrt+log10 JS -> Power+ZCR WASM): BEFORE=276.96 us/op | AFTER=187.80 us/op | SPEEDUP=1.47x"
+}
