@@ -6,10 +6,9 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import java.io.File
 
-/** Copies a picked photo into app storage, scaled to at most 1600 px, for the keyboard background. */
+/** Copies a picked photo into app storage, scaled to at most 1600 px, for keyboard backgrounds. */
 object KeyboardBackground {
     private const val PREFIX = "keyboard_background"
-
     fun import(ctx: Context, uri: Uri): String? = runCatching {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         ctx.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
@@ -26,10 +25,8 @@ object KeyboardBackground {
         bmp.recycle()
         out.absolutePath
     }.getOrNull()
-
     fun clear(ctx: Context) {
-        ctx.filesDir.listFiles()?.filter { it.name.startsWith(PREFIX) }?.forEach { it.delete() }
+        files(ctx).forEach { it.delete() }
     }
-
     fun files(ctx: Context): List<File> = ctx.filesDir.listFiles()?.filter { it.name.startsWith(PREFIX) } ?: emptyList()
 }

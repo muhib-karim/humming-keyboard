@@ -5,11 +5,8 @@ export function makeLevelMeter(element: HTMLElement, onInput?: (present: boolean
   const bars = Array.from(element.querySelectorAll<HTMLElement>("i"));
   const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
   const history = Array<number>(HISTORY_LENGTH).fill(METER_FLOOR);
-  let latest = 0;
-  let timeout: number | undefined;
-  const draw = () => {
-    bars.forEach((bar, i) => bar.style.setProperty("--level", history[i].toFixed(3)));
-  };
+  let latest = 0, timeout: number | undefined;
+  const draw = () => bars.forEach((bar, i) => bar.style.setProperty("--level", history[i].toFixed(3)));
   const reset = () => {
     window.clearTimeout(timeout);
     timeout = undefined;
@@ -28,10 +25,7 @@ export function makeLevelMeter(element: HTMLElement, onInput?: (present: boolean
     sample(rms: number) {
       if (!Number.isFinite(rms) || rms < 0) return;
       latest = performance.now();
-      if (timeout === undefined) {
-        onInput?.(true);
-        timeout = window.setTimeout(expire, METER_TIMEOUT_MS);
-      }
+      if (timeout === undefined) { onInput?.(true); timeout = window.setTimeout(expire, METER_TIMEOUT_MS); }
       if (preference.matches) return;
       history.shift();
       history.push(meterHeight(rms));

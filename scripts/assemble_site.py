@@ -19,6 +19,8 @@ IMAGES = {
     "docs/social-preview.png": "social-preview.png",
     "docs/showcase-platforms-dark.png": "showcase-platforms-dark.png",
     "docs/showcase-platforms-light.png": "showcase-platforms-light.png",
+    "docs/showcase-features-dark.png": "showcase-features-dark.png",
+    "docs/showcase-features-light.png": "showcase-features-light.png",
     "docs/showcase-pipeline-dark.png": "showcase-pipeline-dark.png",
     "docs/showcase-pipeline-light.png": "showcase-pipeline-light.png",
     "docs/showcase-benchmarks-dark.png": "showcase-benchmarks-dark.png",

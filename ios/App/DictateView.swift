@@ -9,293 +9,142 @@ struct DictateView: View {
     @Environment(\.colorSchemeContrast) private var contrast
     @State private var copiedText: String?
 
-    private var palette: DictatePalette {
-        DictatePalette(highContrast: contrast == .increased)
-    }
+    private var palette: DictatePalette { DictatePalette(highContrast: contrast == .increased) }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
-                    recordingStatus
-                    transcriptSurface
-                }
-                .frame(maxWidth: 600)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 18)
-                .frame(maxWidth: .infinity)
+                VStack(alignment: .leading, spacing: 22) { recordingStatus; transcriptSurface }
+                    .frame(maxWidth: 600).padding(.horizontal, 16).padding(.vertical, 18).frame(maxWidth: .infinity)
             }
-            .background(palette.canvas)
+            .background(Brand.paper)
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                primaryAction
-                    .frame(maxWidth: 600)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 10)
-                    .frame(maxWidth: .infinity)
-                    .background(palette.canvas)
-                    .overlay(alignment: .top) {
-                        Rectangle().fill(palette.line).frame(height: 1)
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
-                    }
+                primaryAction.frame(maxWidth: 600).padding(.horizontal, 16).padding(.vertical, 10).frame(maxWidth: .infinity)
+                    .background(Brand.paper).overlay(alignment: .top) { AtelierHairline(color: palette.line) }
             }
-            .navigationTitle("Humming")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(palette.canvas, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
+            .atelierNavBar("Humming")
         }
     }
 
     private var recordingStatus: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        let listening = dictation.phase == .listening
+        return VStack(alignment: .leading, spacing: 8) {
             modeLabels
             HStack(spacing: 8) {
-                if dictation.phase == .listening {
-                    Circle()
-                        .fill(Brand.rec)
-                        .frame(width: 8, height: 8)
-                        .accessibilityHidden(true)
-                }
-                Text(stateTitle)
-                    .font(.system(.title2, design: .serif).weight(.semibold))
-                    .foregroundColor(dictation.phase == .listening ? Brand.accentText : palette.ink)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("dictation-status")
+                if listening { Circle().fill(Brand.rec).frame(width: 8, height: 8).accessibilityHidden(true) }
+                AtelierHeading(text: phaseCopy.title, style: .title2, color: listening ? Brand.accentText : Brand.ink)
+                    .accessibilityAddTraits(.isHeader).accessibilityIdentifier("dictation-status")
             }
-            Text(stateDetail)
-                .font(.subheadline)
-                .foregroundColor(palette.muted)
-                .fixedSize(horizontal: false, vertical: true)
-            if dictation.phase == .listening {
-                MeasuredInputLevel(tint: Brand.accent, track: palette.line,
-                                   takeLevel: dictation.takeMicrophoneLevel)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+            Text(phaseCopy.detail).font(.subheadline).foregroundColor(palette.muted).fixedSize(horizontal: false, vertical: true)
+            if listening { MeasuredInputLevel(tint: Brand.accent, track: palette.line, takeLevel: dictation.takeMicrophoneLevel) }
+        }.frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder private var modeLabels: some View {
         if settings.accuracyMode {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 16) {
-                    offlineLabel
-                    accuracyLabel
-                }
-                .fixedSize(horizontal: true, vertical: false)
-                VStack(alignment: .leading, spacing: 6) {
-                    offlineLabel
-                    accuracyLabel
-                }
+            AdaptiveRow(16, 6) {
+                offlineLabel
+                Text("Accuracy mode").font(.footnote.weight(.medium)).foregroundColor(palette.muted)
             }
-        } else {
-            offlineLabel
-        }
+        } else { offlineLabel }
     }
 
     private var offlineLabel: some View {
         HStack(spacing: 5) {
-            Image(systemName: "lock")
-                .foregroundColor(Brand.ok)
-            Text("\(Dictation.languageName) · On-device")
-                .foregroundColor(palette.muted)
+            Image(systemName: "lock").foregroundColor(Brand.ok)
+            Text("\(Dictation.languageName) · On-device").foregroundColor(palette.muted)
         }
-        .font(.footnote.weight(.medium))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(Dictation.languageName), on-device")
-        .accessibilityIdentifier("dictation-language")
-    }
-
-    private var accuracyLabel: some View {
-        Text("Accuracy mode")
-            .font(.footnote.weight(.medium))
-            .foregroundColor(palette.muted)
+        .font(.footnote.weight(.medium)).accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(Dictation.languageName), on-device").accessibilityIdentifier("dictation-language")
     }
 
     private var primaryAction: some View {
-        Button {
-            dictation.toggle()
-        } label: {
-            Label(micTitle, systemImage: micIcon)
-                .font(.headline)
-                .fixedSize(horizontal: false, vertical: true)
-                .foregroundColor(palette.onAccent)
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 4)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(palette.accent))
+        Button { dictation.toggle() } label: {
+            Label(phaseCopy.action, systemImage: phaseCopy.icon)
+                .font(.headline).fixedSize(horizontal: false, vertical: true).foregroundColor(.white)
+                .frame(maxWidth: .infinity, minHeight: 48).padding(.horizontal, 10).padding(.vertical, 4)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Brand.accentStrong))
         }
-        .buttonStyle(.plain)
-        .disabled(dictation.phase == .finishing)
-        .accessibilityIdentifier("mic")
+        .buttonStyle(.plain).disabled(dictation.phase == .finishing).accessibilityIdentifier("mic")
     }
 
     private var transcriptSurface: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Transcript")
-                .font(.system(.headline, design: .serif).weight(.semibold))
-                .foregroundColor(palette.ink)
-                .accessibilityAddTraits(.isHeader)
-            transcript
-                .font(.body)
-                .lineSpacing(5)
-                .frame(maxWidth: .infinity, minHeight: 106, alignment: .topLeading)
-
-            Rectangle()
-                .fill(palette.line)
-                .frame(height: 1)
-                .accessibilityHidden(true)
-
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 14) {
-                    copyButton
-                    clearButton
-                }
-                .fixedSize(horizontal: true, vertical: false)
-                VStack(alignment: .leading, spacing: 4) {
-                    copyButton
-                    clearButton
-                }
-            }
-        }
-        .padding(16)
-        .background {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(palette.surface)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .strokeBorder(palette.line, lineWidth: 1)
-                }
-                .accessibilityHidden(true)
-        }
+            AtelierHeading(text: "Transcript").accessibilityAddTraits(.isHeader)
+            transcript.font(.body).lineSpacing(5).frame(maxWidth: .infinity, minHeight: 106, alignment: .topLeading)
+            AtelierHairline(color: palette.line)
+            AdaptiveRow(14, 4) { copyButton; clearButton }
+        }.atelierCard(fill: Brand.surface, border: palette.line)
     }
 
     private var copyButton: some View {
         let copied = copiedText == dictation.committed
         return Button {
-            UIPasteboard.general.string = dictation.committed
-            SharedStore.latestDictation = dictation.committed
-            copiedText = dictation.committed
-        } label: {
-            Label(copied ? "Copied" : "Copy text", systemImage: copied ? "checkmark" : "doc.on.doc")
-                .frame(minHeight: 44)
-        }
-        .buttonStyle(.borderless)
-        .tint(Brand.accentText)
+            UIPasteboard.general.string = dictation.committed; SharedStore.latestDictation = dictation.committed; copiedText = dictation.committed
+        } label: { Label(copied ? "Copied" : "Copy text", systemImage: copied ? "checkmark" : "doc.on.doc").frame(minHeight: 44) }
+        .buttonStyle(.borderless).tint(Brand.accentText)
         .accessibilityHint("Copies the transcript so you can paste it into another app.")
         .disabled(dictation.committed.isEmpty || dictation.phase == .finishing)
     }
 
     private var clearButton: some View {
-        Button(role: .destructive) {
-            dictation.clear()
-            copiedText = nil
-        } label: {
-            Label("Clear", systemImage: "trash")
-                .frame(minHeight: 44)
-        }
-        .buttonStyle(.borderless)
-        .disabled(!dictation.canClear)
+        Button(role: .destructive) { dictation.clear(); copiedText = nil } label: {
+            Label("Clear", systemImage: "trash").frame(minHeight: 44)
+        }.buttonStyle(.borderless).disabled(!dictation.canClear)
     }
 
     @ViewBuilder private var transcript: some View {
         if dictation.committed.isEmpty && dictation.partial.isEmpty {
-            Text("Your words will appear here as you speak.")
-                .foregroundColor(palette.muted)
+            Text("Your words will appear here as you speak.").foregroundColor(palette.muted)
         } else {
-            (Text(dictation.committed).foregroundColor(palette.ink)
+            (Text(dictation.committed).foregroundColor(Brand.ink)
                 + Text(dictation.committed.isEmpty || dictation.partial.isEmpty ? "" : " ")
-                + Text(dictation.partial).foregroundColor(palette.muted))
-                .textSelection(.enabled)
+                + Text(dictation.partial).foregroundColor(palette.muted)).textSelection(.enabled)
         }
     }
 
-    private var stateTitle: String {
+    private var phaseCopy: (title: String, detail: String, action: String, icon: String) {
         switch dictation.phase {
-        case .idle: return "Ready to dictate"
-        case .preparing: return "Checking access"
-        case .listening: return "Listening"
-        case .finishing: return "Microphone off"
-        case .unavailable: return "Dictation unavailable"
-        }
-    }
-
-    private var stateDetail: String {
-        switch dictation.phase {
-        case .idle: return "Tap Start to turn speech into text on this device."
-        case .preparing: return "Humming is checking speech and microphone permissions."
-        case .listening: return "Tap Stop when you’re done. Your words stay on this device."
-        case .finishing: return "Finishing the last words on this device."
-        case .unavailable(let message): return message
-        }
-    }
-
-    private var micTitle: String {
-        switch dictation.phase {
-        case .idle: return "Start dictation"
-        case .preparing: return "Cancel"
-        case .listening: return "Stop dictation"
-        case .finishing: return "Finishing dictation"
-        case .unavailable: return "Try again"
-        }
-    }
-
-    private var micIcon: String {
-        switch dictation.phase {
-        case .idle: return "mic.fill"
-        case .preparing: return "xmark"
-        case .listening: return "stop.fill"
-        case .finishing: return "hourglass"
-        case .unavailable: return "arrow.clockwise"
+        case .idle: return ("Ready to dictate", "Tap Start to turn speech into text on this device.", "Start dictation", "mic.fill")
+        case .preparing: return ("Checking access", "Humming is checking speech and microphone permissions.", "Cancel", "xmark")
+        case .listening: return ("Listening", "Tap Stop when you’re done. Your words stay on this device.", "Stop dictation", "stop.fill")
+        case .finishing: return ("Microphone off", "Finishing the last words on this device.", "Finishing dictation", "hourglass")
+        case .unavailable(let message): return ("Dictation unavailable", message, "Try again", "arrow.clockwise")
         }
     }
 }
 
-/// Shared Atelier Ink & Alabaster tokens with increased-contrast adjustments.
+private struct AdaptiveRow<Content: View>: View {
+    let hSpacing, vSpacing: CGFloat
+    @ViewBuilder let content: () -> Content
+    init(_ hSpacing: CGFloat, _ vSpacing: CGFloat, @ViewBuilder content: @escaping () -> Content) {
+        self.hSpacing = hSpacing; self.vSpacing = vSpacing; self.content = content
+    }
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: hSpacing, content: content).fixedSize(horizontal: true, vertical: false)
+            VStack(alignment: .leading, spacing: vSpacing, content: content)
+        }
+    }
+}
+
 private struct DictatePalette {
-    let canvas: Color
-    let surface: Color
-    let ink: Color
-    let muted: Color
-    let line: Color
-    let accent: Color
-    let onAccent: Color
-
-    init(highContrast: Bool) {
-        canvas = Brand.paper
-        surface = Brand.surface
-        ink = Brand.ink
-        muted = highContrast ? Brand.ink : Brand.muted
-        line = highContrast ? Brand.ink.opacity(0.48) : Brand.line
-        accent = Brand.accentStrong
-        onAccent = .white
-    }
+    let highContrast: Bool
+    var muted: Color { highContrast ? Brand.ink : Brand.muted }
+    var line: Color { highContrast ? Brand.ink.opacity(0.48) : Brand.line }
 }
 
-/// A restrained visual level indicator. No sample means no mark; idle and simulator fixtures do not animate.
 private struct MeasuredInputLevel: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var peak: Float?
-    let tint: Color
-    let track: Color
+    let tint, track: Color
     let takeLevel: () -> Float?
     private let timer = Timer.publish(every: 0.12, on: .main, in: .common).autoconnect()
-
     var body: some View {
         if !reduceMotion {
-            GeometryReader { geometry in
-                if let peak {
-                    Capsule().fill(track)
-                        .overlay(alignment: .leading) {
-                            Capsule().fill(tint)
-                                .frame(width: geometry.size.width * CGFloat(peak))
-                        }
-                }
-            }
-            .frame(width: 92, height: 4)
-            .accessibilityHidden(true)
-            .onReceive(timer) { _ in
-                peak = takeLevel()
-            }
+            GeometryReader { g in
+                if let peak { Capsule().fill(track).overlay(alignment: .leading) { Capsule().fill(tint).frame(width: g.size.width * CGFloat(peak)) } }
+            }.frame(width: 92, height: 4).accessibilityHidden(true).onReceive(timer) { _ in peak = takeLevel() }
         }
     }
 }

@@ -38,7 +38,7 @@ jobs:
           node /tmp/pw/desktop_screens.mjs "$PWD/desktop/dist" "$PWD/screens"
           command -v ffmpeg || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null; }
           V=$(ls screens/video/*.webm | head -1)
-          ffmpeg -loglevel error -y -i "$V" -vf "fps=10,scale=760:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer:bayer_scale=4" screens/desktop_dictation.gif
+          ffmpeg -loglevel error -y -ss 0.8 -i "$V" -vf "fps=10,scale=760:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer:bayer_scale=4" screens/desktop_dictation.gif
           rm -rf screens/video
           ls -la screens
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

@@ -1,20 +1,16 @@
 package com.humming.keyboard
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import java.io.ByteArrayOutputStream
+import java.io.File
 
-/**
- * 16 kHz mono PCM16 capture. No length limit: capture runs until [stop] (live dictation streams every block to
- * [onChunk] and never needs the whole recording). [maxSeconds] > 0 restores a hard cap ([onLimit] then runs on the
- * capture thread and the caller calls [stop]). Only the first [keepSeconds] of audio are kept in memory for the clip
- * [stop] returns (History's "retry" copy); a longer dictation keeps streaming without growing memory.
- * The caller must hold RECORD_AUDIO before calling [start].
- */
+/** 16 kHz mono PCM16 capture with bounded clip retention for History retry. */
 class WavRecorder(
-    private val ctx: android.content.Context? = null,
+    private val ctx: Context? = null,
     private val maxSeconds: Int = 0,
     private val keepSeconds: Int = BuildConfig.MAX_RECORD_SECONDS,
     private val onChunk: ((ShortArray, Int) -> Unit)? = null,
@@ -28,16 +24,13 @@ class WavRecorder(
     private var thread: Thread? = null
     private var record: AudioRecord? = null
     private var bt: BluetoothMic.Route? = null
-
-    /** The Bluetooth headset dictation is using, or null for the phone's own mic. */
-    val bluetoothName: String? get() = bt?.label
     private val pcm = ByteArrayOutputStream()
     private val keepBytes: Long = SAMPLE_RATE * 2L * keepSeconds
-    /** Bytes captured so far (the whole session, not just the kept part). */
+
     @Volatile var capturedBytes = 0L
         private set
+    val bluetoothName: String? get() = bt?.label
     val capturedSeconds: Double get() = capturedBytes / (SAMPLE_RATE * 2.0)
-
     private fun deliver(buf: ByteArray, n: Int) {
         synchronized(pcm) {
             val room = keepBytes - pcm.size()
@@ -45,44 +38,34 @@ class WavRecorder(
         }
         capturedBytes += n
         val cb = onChunk ?: return
-        val s = ShortArray(n / 2)
-        for (i in s.indices) s[i] = ((buf[2 * i + 1].toInt() shl 8) or (buf[2 * i].toInt() and 0xFF)).toShort()
+        val s = ShortArray(n / 2) { i -> ((buf[2 * i + 1].toInt() shl 8) or (buf[2 * i].toInt() and 0xFF)).toShort() }
         cb(s, s.size)
     }
-
-    /** Debug builds: plays a WAV file as if it were the mic, in real time, then room silence (see [TestAudio]). */
+    private fun hitLimit(maxBytes: Long): Boolean {
+        if (capturedBytes < maxBytes) return false
+        running = false
+        onLimit()
+        return true
+    }
     private fun startTestSource(path: String): Boolean {
-        val bytes = try { java.io.File(path).readBytes() } catch (e: Exception) { return false }
+        val bytes = runCatching { File(path).readBytes() }.getOrNull() ?: return false
         val data = if (bytes.size > Wav.HEADER_BYTES) bytes.copyOfRange(Wav.HEADER_BYTES, bytes.size) else ByteArray(0)
         running = true
         val maxBytes = if (maxSeconds > 0) SAMPLE_RATE * 2L * maxSeconds else Long.MAX_VALUE
         thread = Thread({
-            val block = SAMPLE_RATE / 10 * 2 // 100 ms
+            val block = SAMPLE_RATE / 10 * 2
             var off = 0
             val t0 = System.nanoTime()
             var sent = 0L
             val silence = ByteArray(block)
             while (running) {
-                val n: Int
-                val buf: ByteArray
-                if (off < data.size) {
-                    n = minOf(block, data.size - off)
-                    buf = data.copyOfRange(off, off + n)
-                    off += n
-                } else {
-                    n = block
-                    buf = silence
-                }
+                val n = if (off < data.size) minOf(block, data.size - off) else block
+                val buf = if (off < data.size) data.copyOfRange(off, off + n).also { off += n } else silence
                 deliver(buf, n)
                 sent += n
-                if (capturedBytes >= maxBytes) {
-                    running = false
-                    onLimit()
-                    break
-                }
-                val due = t0 + sent * 1_000_000_000L / (SAMPLE_RATE * 2)
-                val wait = (due - System.nanoTime()) / 1_000_000
-                if (wait > 0) try { Thread.sleep(wait) } catch (e: InterruptedException) { break }
+                if (hitLimit(maxBytes)) break
+                val wait = (t0 + sent * 1_000_000_000L / (SAMPLE_RATE * 2) - System.nanoTime()) / 1_000_000
+                if (wait > 0 && runCatching { Thread.sleep(wait) }.isFailure) break
             }
         }, "humming-debug-voice-fixture").apply { start() }
         return true
@@ -97,8 +80,8 @@ class WavRecorder(
             AudioFormat.ENCODING_PCM_16BIT,
         )
         if (minBuf <= 0) return false
-        val bufSize = maxOf(minBuf, SAMPLE_RATE / 5 * 2) // at least 200 ms
-        val rec = try {
+        val bufSize = maxOf(minBuf, SAMPLE_RATE / 5 * 2)
+        val rec = runCatching {
             AudioRecord(
                 MediaRecorder.AudioSource.VOICE_RECOGNITION,
                 SAMPLE_RATE,
@@ -106,17 +89,13 @@ class WavRecorder(
                 AudioFormat.ENCODING_PCM_16BIT,
                 bufSize,
             )
-        } catch (e: Exception) {
-            return false
-        }
+        }.getOrNull() ?: return false
         if (rec.state != AudioRecord.STATE_INITIALIZED) {
             rec.release()
             return false
         }
         bt = ctx?.let { BluetoothMic.begin(it) }?.also { it.attach(rec) }
-        try {
-            rec.startRecording()
-        } catch (e: IllegalStateException) {
+        if (runCatching { rec.startRecording() }.isFailure) {
             rec.release()
             return false
         }
@@ -127,41 +106,28 @@ class WavRecorder(
             val buf = ByteArray(bufSize)
             while (running) {
                 val n = rec.read(buf, 0, buf.size)
-                if (n > 0) deliver(buf, n)
-                else if (n < 0) {
-                    // ERROR_DEAD_OBJECT etc.: the audio server dropped this recorder (rare; e.g. a call took the mic).
-                    // Keep the thread alive briefly instead of spinning; the panel's stop still works.
-                    try { Thread.sleep(20) } catch (e: InterruptedException) { break }
-                }
-                if (capturedBytes >= maxBytes) {
-                    running = false
-                    onLimit()
+                if (n > 0) {
+                    deliver(buf, n)
+                } else if (n < 0 && runCatching { Thread.sleep(20) }.isFailure) {
                     break
                 }
+                if (hitLimit(maxBytes)) break
             }
         }, "humming-rec").apply { start() }
         return true
     }
-
-    /** Stops capture and optionally retains the history/testing clip. Safe to call twice. */
     fun stop(keepAudio: Boolean = true): AudioClip {
         running = false
         thread?.join(1_000)
         thread = null
         record?.let {
-            try {
-                it.stop()
-            } catch (e: IllegalStateException) {
-                // already stopped
-            }
+            runCatching { it.stop() }
             it.release()
         }
         record = null
         bt?.end()
         bt = null
-        val data = synchronized(pcm) {
-            if (keepAudio) pcm.toByteArray() else ByteArray(0).also { pcm.reset() }
-        }
+        val data = synchronized(pcm) { if (keepAudio) pcm.toByteArray() else ByteArray(0).also { pcm.reset() } }
         return AudioClip(data, SAMPLE_RATE)
     }
 }

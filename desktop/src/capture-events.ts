@@ -4,46 +4,26 @@ export class CaptureEventGate {
   private rank = -1;
 
   status(id: number, state: string): boolean {
-    const rank = state === "recording" ? 0
-      : state === "transcribing" ? 1
-      : state === "ready" || state === "error" || state === "no_model" ? 2
-      : -1;
+    const rank = state === "recording" ? 0 : state === "transcribing" ? 1 : state === "ready" || state === "error" || state === "no_model" ? 2 : -1;
     if (rank < 0 || !Number.isSafeInteger(id) || id <= 0 || id < this.newest) return false;
     if (id === this.newest && rank <= this.rank) return false;
-    this.newest = id;
-    this.rank = rank;
+    this.newest = id; this.rank = rank;
     return true;
   }
-
-  allows(id: number): boolean {
-    return id === this.newest && this.rank === 0;
-  }
+  allows(id: number): boolean { return id === this.newest && this.rank === 0; }
 }
 
 /** A replacement invalidates the old callback even if it was already queued when cancelled. */
-export function recordingClock(
-  now: () => number,
-  schedule: (callback: () => void, delay: number) => number,
-  cancel: (handle: number) => void,
-  display: (seconds: number) => void,
-) {
-  let startedAt: number | undefined;
-  let pending: number | undefined;
-  let generation = 0;
-
-  function elapsed(): number | undefined {
-    return startedAt === undefined ? undefined : Math.max(0, now() - startedAt);
-  }
-
+export function recordingClock(now: () => number, schedule: (cb: () => void, delay: number) => number, cancel: (h: number) => void, display: (secs: number) => void) {
+  let startedAt: number | undefined, pending: number | undefined, generation = 0;
+  const elapsed = () => (startedAt === undefined ? undefined : Math.max(0, now() - startedAt));
   function stop(): number | undefined {
     const ms = elapsed();
     ++generation;
     if (pending !== undefined) cancel(pending);
-    pending = undefined;
-    startedAt = undefined;
+    pending = startedAt = undefined;
     return ms === undefined ? undefined : Math.floor(ms / 1000);
   }
-
   function start() {
     stop();
     startedAt = now();
@@ -57,6 +37,5 @@ export function recordingClock(
     }
     tick();
   }
-
   return { start, stop };
 }

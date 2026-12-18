@@ -6,7 +6,7 @@ package com.humming.keyboard
 
 import dev.patrickgold.florisboard.ime.text.key.KeyCode
 
-/** Humming: what TalkBack reads for a key. Letters read as themselves; function keys get a spoken name. */
+/** TalkBack labels for keys. */
 object HummingA11y {
     fun describe(code: Int, label: String?): String = when (code) {
         KeyCode.SPACE -> "Space"

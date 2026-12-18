@@ -1,6 +1,6 @@
 [package]
 name = "humming-desktop"
-version = "3.0.0"
+version = "3.1.0"
 description = "Humming for Windows and macOS: hold a hotkey, speak, and clean text lands in whatever app has focus"
 edition = "2021"
 license = "Apache-2.0"
@@ -45,7 +45,8 @@ humming-core-fast = { path = "../../rust/humming-core" }
 windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
 
 [profile.release]
-codegen-units = 4
+codegen-units = 1
 lto = "thin"
 opt-level = 3
 strip = true
+panic = "abort"

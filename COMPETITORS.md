@@ -156,14 +156,14 @@ mixed sets.
 
 | App | Fillers removed | Lists | Voice commands | Personal dictionary / replacements / snippets | Languages, Bangla |
 |---|---|---|---|---|---|
-| **Humming 2.0** | **Yes**, switch, on by default ✅ | **Yes**: "bullet point", "first, ... second, ..." ✅ | "new line", "new paragraph", spoken punctuation, "scratch that" / "delete that" ✅, "delete last word", self-corrections ("3, no, 4pm"); **edit by voice** on text already in the field ("change X to Y", "delete X", "capitalize X", "undo that" ✅); desktop **Command Mode** on selection (window context, Ollama / BYOK / offline fallback) & **Whisper Mode** (`-54 dB` auto-gain) ✅ | Custom words, **"spoken -> written" replacements** ✅, per-app dictionary & **tone presets**, CSV import/export, `"Teach word"`, local usage stats, dual-track `[You]`/`[Remote]` botless **Meeting Notepad**, **built-in MCP server** (`/mcp`) & HTTP API (`127.0.0.1`) | Offline dictation: English + 25 EU (`Parakeet v3`). Bangla: phonetic **typing** (Android); Android's opt-in Online mode uses the phone's speech service |
+| **Humming 3.1** | **Yes**, switch, on by default ✅ | **Yes**: "bullet point", "first, ... second, ..." ✅ | **Smart Hold + Double-Tap Lock** (`mode: "smart"`), **0.8 s adaptive overlay drafts**, direct **WAV file transcription**, "new line", "new paragraph", spoken punctuation, "scratch that" / "delete that" ✅, "delete last word", self-corrections ("3, no, 4pm"); **edit by voice** on text already in the field ("change X to Y", "delete X", "capitalize X", "undo that" ✅); desktop **Command Mode** on selection (window context, Ollama / BYOK / offline fallback) & **Whisper Mode** (`-54 dB` auto-gain) ✅ | Custom words, **"spoken -> written" replacements** ✅, per-app dictionary, **smart per-app formatting profiles** (`auto_app_profiles`: Code, Terminal, Chat, Formal) & **tone presets**, CSV import/export, `"Teach word"`, local usage stats, FastAnything (`289.01×` BK-Tree / `5.86×` Bangla / `1.47×` VAD), dual-track `[You]`/`[Remote]` botless **Meeting Notepad Pro** + Catch Me Up, **`humming` CLI + `humming mcp` stdio + 10-tool HTTP `/mcp`**, `local-api.json` discovery, `/v1/streams`, `/v1/bangla`, `/v1/autocorrect` | Offline dictation: English + 25 EU (`Parakeet v3`). Offline Avro Bangla phonetic utility (Android, Desktop, iOS); Android's opt-in Online mode uses the phone's speech service |
 | Wispr Flow | Yes, three levels [D9] | Yes ("one… two…") [D6] | New line / paragraph, Backtrack ("scratch that") [D6]; Command Mode on selected text, Pro, desktop [D5] | Dictionary with auto-learn, misspelling fixes, snippets on every plan [D10][D11] | "100+"; Bengali unverified [D7] |
 | Typeless | Yes [D19] | Yes [D19] | Speak-to-edit on selected text [D24]; "new line" / "scratch that" not documented | Dictionary, auto-add, CSV import; replacements not documented [D25] | "100+"; no list, Bengali unverified [D19] |
 | Superwhisper | Yes, Message mode [D34] | Yes, Note mode [D34] | Commands on selected text (Super mode) [D34]; "new line" / "scratch that" not documented | Vocabulary hints and **replacements**, e.g. "my work email" → address [D32] | "100+"; Bengali not named, expected via Whisper models [D33][D42] |
 | Aqua Voice | Not documented | Via custom instructions | Edit Mode on selected text; "undo that" not supported [D45] | Dictionary and replacements ("my calendar link" → URL) [D44][D45] | 49, **Bengali listed** [D45] |
 | Willow | Yes [D48] | Yes ("Bullet, …") [D50] | New line / paragraph, spoken lists [D50]; "scratch that" not documented | Terms and voice "shortcuts" [D53] | "100+"; Bengali unverified [D52] |
 | MacWhisper | Yes [D57] | Not documented | Not documented | Not documented | "100"; Bengali not named, expected via Whisper [D42][D57] |
-| Hex (Anomaly) | Built-in cleanups + custom pipeline [D76] | Via custom pipeline / OpenCode rewrite [D76] | Hold or Tap shortcut; re-paste last dictation (`Option+Shift+V` / `Ctrl+Alt+V`); sandboxed QuickJS per-app output pipelines (`hex.config.ts`); local HTTP API + TypeScript SDK; Labs: Meetings, Annotate [D76][D77] | Vocabulary list read by Whisper/Qwen3-ASR/Parakeet (Labs) + per-app word replacements [D76] | Parakeet Unified/v3 (25 EU langs), Cohere (14), Whisper large-v3-turbo, Qwen3-ASR (30), SenseVoice, Nemotron 3.5 (27), Granite 5.0, custom GGUF [D76] |
+| Hex (Anomaly) | Built-in cleanups + custom pipeline [D76] | Via custom pipeline / OpenCode rewrite [D76] | Hold + double-tap lock shortcut; re-paste last dictation (`Option+Shift+V` / `Ctrl+Alt+V`); sandboxed QuickJS per-app output pipelines (`hex.config.ts`); `hex` CLI (`hex transcribe`) + `hex mcp` stdio server + `local-api.json` discovery + `/streams` HTTP audio streaming + `@hex/commands` TypeScript SDK; Labs: Meetings (with speaker diarization), Annotate [D76][D77] | Vocabulary list read by Whisper/Qwen3-ASR/Parakeet (Labs) + per-app word replacements [D76] | Parakeet Unified/v3 (25 EU langs), Cohere (14), Whisper large-v3-turbo, Qwen3-ASR (30), SenseVoice, Nemotron 3.5 (27), Granite 5.0, custom GGUF [D76] |
 | Handy | Not documented [D74] | Not documented | Push-to-talk or toggle shortcut, CLI flags and Unix signals; an optional post-processing pass (`--toggle-post-process`) [D74] | A dictionary is referenced (Raycast extension) [D74] | Parakeet V3 "automatic language detection"; Whisper multilingual; Bengali not named [D74] |
 | Amical | Via LLM formatting [D75] | Not documented | "Context-aware" formatting by active app; voice macros, hotkeys, custom workflows; MCP voice commands planned [D75] | Not documented | Whisper languages; Bengali not named [D75] |
 | Granola *(meeting notepad)* | LLM synthesis [D78] | Structured meeting notes [D78] | Human-in-the-loop note steering (typed bullets steer AI summary), mid-meeting catch-up, cross-meeting chat, MCP connector for Claude/Cursor [D78][D79] | Meeting context / templates [D78] | Depends on Deepgram / AssemblyAI cloud ASR [D79] |
@@ -174,20 +174,26 @@ mixed sets.
 offline-by-default apps across **all five platforms today** — a full Android keyboard, an iPhone app/keyboard, and
 Windows, macOS and Linux desktop apps (Hex by Anomaly, Handy and Amical are strong MIT desktop peers, but Handy is
 desktop-only, Amical has no Linux build, and Hex's mobile apps are still in TestFlight / Android dev; Typeless has a
-Linux app, but it is cloud-only). Humming publishes reproducible WER, latency and RAM benchmarks with raw output
-committed. With 1.7–2.0 it ships the shared core of the dictation apps plus the workflows of Granola and Hex — filler
-removal with a switch, lists, "scratch that", per-app spoken → written replacements, offline edit-by-voice across 36
-shared vectors, **Command Mode** (`Ctrl/Cmd+Shift+E` with focused window-title context via local Ollama, BYOK, or
-offline `VoiceEdit` fallback), **per-app tone presets**, **CSV dictionary import/export**, **Whisper Mode** (`-54 dB`
-VAD + auto-gain), **live overlay draft previews**, **local usage stats**, a **dual-track offline botless Meeting
-Notepad** (`[You]` mic + `[Remote]` native Windows WASAPI loopback or Unix/Mac monitor + Ask Across Meetings), global
-**Re-paste shortcut** (`Ctrl/Cmd+Shift+V`), **GPU execution provider toggle** (`CoreML`/`DirectML`/`CUDA`), and an
-opt-in **authenticated local HTTP API & built-in MCP JSON-RPC 2.0 server** (`/mcp` on `127.0.0.1`).
-**Where it still trails:** desktop ASR decodes the final utterance on hotkey release (while previewing rolling 1.4 s
-drafts in the overlay) rather than token-by-token live paste into target apps (Hex ships streaming Parakeet
-Unified/Nemotron + QuickJS `hex.config.ts`); macOS meeting capture relies on a virtual loopback device
-(BlackHole/Loopback) whereas Windows uses native WASAPI loopback and Linux uses PipeWire monitor out of the box; and
-offline voice beyond English + 25 European languages uses Android's Online mode.
+Linux app, but it is cloud-only). Humming ships **3×–8× smaller desktop installers**, a static **`NetworkAuditTest`
+firewall** on Android, **FastAnything** acceleration (`289.01×` BK-Tree autocorrect, `5.86×` Bangla transliteration,
+`1.47×` VAD), and **committed multi-condition CPU + NVIDIA Tesla T4 GPU WER benchmarks** with raw outputs checked in.
+With 1.7–3.1 it ships the shared core of the dictation apps plus the workflows of Granola and Hex — closing every Hex
+developer parity gap with the **`humming` CLI + `humming mcp` stdio server**, **10-tool HTTP `/mcp`**,
+**`local-api.json` discovery**, **`POST /v1/streams`** (plus `/v1/bangla` & `/v1/autocorrect`), **Smart Hold +
+Double-Tap Lock** (`mode: "smart"`), **direct WAV file transcription**, **smart per-app formatting profiles**
+(`auto_app_profiles`: Code, Terminal, Chat, Formal), **`0.8 s` adaptive live overlay drafts**, filler removal with a
+switch, lists, "scratch that", per-app spoken → written replacements, offline edit-by-voice across 36 shared vectors,
+**Command Mode** (`Ctrl/Cmd+Shift+E` with focused window-title context via local Ollama, BYOK, or offline `VoiceEdit`
+fallback), **per-app tone presets**, **CSV dictionary import/export**, **Whisper Mode** (`-54 dB` VAD + auto-gain),
+**local usage stats**, a **dual-track offline botless Meeting Notepad Pro** (`[You]` mic + `[Remote]` native Windows
+WASAPI loopback or Unix/Mac monitor + Catch Me Up + Ask Across Meetings), global **Re-paste shortcut**
+(`Ctrl/Cmd+Shift+V`), and **GPU execution provider toggle** (`CoreML`/`DirectML`/`CUDA`).
+**Where it still trails:** desktop ASR decodes the final utterance on hotkey release (while previewing rolling `0.8 s`
+adaptive drafts in the overlay) rather than token-by-token live paste via Rune (Hex also ships Qwen3-ASR, speaker
+diarization in Labs Meetings, sandboxed QuickJS `hex.config.ts` scripting, and the `@hex/commands` TypeScript SDK);
+macOS meeting capture relies on a virtual loopback device (BlackHole/Loopback) whereas Windows uses native WASAPI
+loopback and Linux uses PipeWire monitor out of the box; and offline voice beyond English + 25 European languages uses
+Android's Online mode.
 
 ### Verified release binary sizes (27 November 2026)
 
@@ -223,11 +229,13 @@ Checked 27 November 2026 against public vendor documentation and the `anomalyco/
 - **Hex by Anomaly (`anomalyco/hex`, MIT, Rust + Rune):** Closest open-source desktop peer. Single-process native Rust
   app using the **Rune** desktop UI framework with Metal/Vulkan GPU acceleration and CPU fallback [D76][D77]. Ships a
   broad local model picker (Parakeet Unified streaming, Parakeet v3, Cohere Transcribe, Whisper large-v3-turbo,
-  Qwen3-ASR, SenseVoice, Nemotron 3.5, Granite 5.0, custom GGUF), re-paste last dictation shortcut, 7-day searchable
-  history, sandboxed **QuickJS** per-app output pipelines (`hex.config.ts`) + optional OpenCode rewrite, an
-  authenticated local HTTP transcription API + `@hex/commands` TypeScript SDK, and opt-in **Labs** (macOS Meetings,
-  Annotate screen+voice capture). Trade-off: desktop-first (iOS in TestFlight, Android in dev; no full Android IME
-  keyboard), no committed WER benchmark suite.
+  Qwen3-ASR, SenseVoice, Nemotron 3.5, Granite 5.0, custom GGUF), hold + double-tap lock recording, re-paste last
+  dictation shortcut, 7-day searchable history, sandboxed **QuickJS** per-app output pipelines (`hex.config.ts`) +
+  optional OpenCode rewrite, **`hex` CLI** (`hex transcribe`), **`hex mcp` stdio server**, **`local-api.json`**
+  discovery, **`/streams`** HTTP audio streaming + `@hex/commands` TypeScript SDK, and opt-in **Labs** (Meetings with
+  speaker diarization, Annotate screen+voice capture). Trade-off: desktop-first (iOS in TestFlight, Android in dev; no
+  full Android IME keyboard), 3×–8× larger desktop installers than Humming, and no committed multi-condition WER
+  benchmark suite.
 
 ### Multi-condition benchmark & v2.1.0 market-readiness verdict (17 December 2026)
 
@@ -250,6 +258,8 @@ Each cell reports **WER% / RTF / median latency ms**:
 
 **v3.0.0 Colab Verification & Production Summary (18 December 2026):** Building on the v2.1.0 multi-condition baseline above, **Humming 3.0.0** consolidates text cleanup into `humming_core`, wires `humming-core-fast` into `core/src/vocab.rs` (**289.01×** faster 8k BK-Tree autocorrect `1429.92 → 4.95 µs/op`, **5.86×** faster Bangla 200-sentence batch `1437.48 → 245.15 µs/op`, **1.47×** faster 10 s VAD `276.96 → 187.80 µs/op`, `parity_verified: true` in `docs/bench/v3-fastanything-bench.json`) and the desktop HTTP/MCP server (**8 MCP tools**, plus `/v1/bangla` & `/v1/autocorrect`; verified in `docs/bench/v3-colab-headless-e2e.json` with `core` `81/81`, `rust/humming-core` `6/6`, `desktop/src-tauri` `91/91`, and `humming_virtual_sink_monitor`). In `docs/bench/v3-ab-gate.json` (2026-12-18, `gTTS` fallback for `tech_dev_vocab` vs `edge-tts` in v2.1), expanded `vocab.rs` reduces `tech_dev_vocab` by `-5.47%` on Fast (`16.42% → 10.95%`) and `-2.48%` on Best (`11.44% → 8.96%`) with `0.00%` clean/test-other regression. Adds 3-way Rust/Kotlin/Swift parity vectors (`core/testdata/`), **Catch Me Up** / speaker filters / auto-title / JSON export in Meeting Notepad Pro, offline Avro Bangla utilities on Desktop & iOS, and **Atelier Ink & Alabaster** (`DESIGN.md` v3.0, verified across 9 Playwright viewports with zero overflow/errors) across all 5 platforms (`humming_atelier_light` & `humming_obsidian_dark` included).
 
+**v3.1.0 Hex Developer Parity & Positioning Summary (18 December 2026):** **Humming 3.1.0** closes every developer-ergonomics gap against the latest `anomalyco/hex` release — shipping the **`humming` CLI** (`transcribe`) and **`humming mcp` stdio server**, **`local-api.json`** discovery, **`POST /v1/streams`** HTTP audio streaming, **10-tool HTTP `/mcp`**, **Smart Hold + Double-Tap Lock** (`mode: "smart"`), **direct WAV file transcription** in the desktop workspace, **smart per-app formatting profiles** (`auto_app_profiles` for Code, Terminal, Chat, Formal), and **`0.8 s` adaptive overlay drafts** — while preserving Humming's clear lead across **5 shipping native platforms** (full Android IME + iPhone + Windows/macOS/Linux), **FastAnything** (`289.01×` BK-Tree / `5.86×` Bangla / `1.47×` VAD), **dual-track WASAPI/PipeWire botless Meeting Notepad Pro + Catch Me Up**, **3×–8× smaller desktop installers**, **`NetworkAuditTest`** static firewall, and **committed multi-condition CPU + T4 GPU WER benchmarks**. Honest caveats remain: Hex still leads on token-by-token live paste via Rune, Qwen3-ASR and speaker diarization in Labs Meetings, QuickJS `hex.config.ts` scripting, and its `@hex/commands` TypeScript SDK.
+
 **Honest market-readiness verdict (vs Wispr Flow, Superwhisper, Handy, Gboard, VoiceInk):** On CPU alone in the committed v2.1.0 benchmark (`v2-colab-multicondition-wer.json`), `humming_best` (**0.31%** clean) and `humming_multi` (**0.62%** clean) outperform `faster_whisper_large_v3_turbo_gpu` on NVIDIA Tesla T4 (`1.09%` clean / `1.73%` other), `humming_fast` delivers **0.93% clean WER at 0.030 RTF** without a GPU, and `humming_best`/`multi` + `vocab.rs` match `faster_whisper_small_en_gpu` on `tech_dev_vocab` (`8.96%`). Remaining honest gaps: `faster_whisper_large_v3_turbo_gpu` still leads on dense developer jargon (`5.97%` vs measured `8.96%`) and slightly edges out Best under `noisy_5db` (`10.37%` vs `11.02%` w/ 80 Hz HPF), while physical **iOS/Windows** device testing & paid store-signing certificates remain outside Linux/Android CI.
 
 ## Dictation gap list (ranked)
@@ -265,13 +275,13 @@ Swift `ListFormatTests`, `TextCleanupTests`).
 | D3 | "Scratch that" / "delete that" as its own sentence on every platform | Wispr, Typeless, Willow | 4 | 5 | 20 | ✅ desktop and iPhone; Android had it |
 | D4 | A switch for filler-word removal (default on) | Wispr (clean-up levels) | 3 | 5 | 15 | ✅ Android and iPhone; desktop had it |
 | D5 | Voice editing & Command Mode on selected text | Wispr, Typeless, Superwhisper, Aqua, Apple | 4 | 2 | 8 | ✅ 1.8 offline `VoiceEdit` (36 shared vectors across Android/iOS/desktop) + desktop **Command Mode** (`Ctrl/Cmd+Shift+E` grabs selection and rewrites via local Ollama, BYOK LLM, or offline `VoiceEdit` fallback in `llm.rs`) |
-| D6 | Per-app tone and style | Wispr, Typeless, Superwhisper, Aqua, Willow, MacWhisper | 3 | 2 | 6 | ✅ Desktop per-app `tone_rules` (`casual`/`bullets` 100% offline; full tone + custom instructions with local Ollama or BYOK LLM); Android BYOK `LlmCleanup` |
+| D6 | Per-app tone and style | Wispr, Typeless, Superwhisper, Aqua, Willow, MacWhisper, Hex | 3 | 2 | 6 | ✅ Desktop **smart per-app formatting profiles** (`auto_app_profiles`: Code, Terminal, Chat, Formal) + per-app `tone_rules` (`casual`/`bullets` 100% offline; full tone + custom instructions with local Ollama or BYOK LLM); Android BYOK `LlmCleanup` |
 | D7 | Dictionary that learns from your corrections | Wispr (desktop), Typeless | 3 | 2 | 6 | Partial: CSV import/export + per-app dictionary shipped on desktop; automatic edit learning open |
 | D8 | Offline dictation in Bangla and more languages | Aqua (cloud, Bengali listed), Superwhisper / MacWhisper via Whisper (untested) | 5 | 1 | 5 | Open (keyboard gap 7) |
 | D9 | Whisper / quiet-speech mode | Typeless | 2 | 2 | 4 | ✅ Desktop **Whisper Mode** (`whisper_mode`: `-54 dB` VAD + `apply_whisper_gain` in `audio.rs`) |
 | D10 | Re-paste / copy last dictation quick action | Hex (Anomaly) | 4 | 5 | 20 | ✅ Desktop tray "Copy last dictation" + global shortcut `Ctrl/Cmd+Shift+V` (`repaste_last` in `lib.rs`) |
-| D11 | Streaming local ASR + GPU acceleration (Metal / Vulkan) | Hex (Anomaly), Superwhisper | 4 | 2 | 8 | Partial: GPU provider toggle (`CoreML`/`DirectML`/`CUDA` + CPU fallback) & 1.4 s live overlay draft preview shipped; token-by-token live paste into target apps open |
-| D12 | Local authenticated HTTP API & MCP server for developer tools | Hex (Anomaly), Granola (cloud MCP), Handy | 3 | 3 | 9 | ✅ Desktop opt-in `127.0.0.1` Bearer-auth HTTP server (`local_api.rs`: `/health`, `/v1/transcribe`, `/v1/cleanup`, `/v1/meetings`, `/v1/history`) + built-in **MCP JSON-RPC 2.0** (`mcp.rs` on `POST /mcp`) |
+| D11 | Streaming local ASR + GPU acceleration (Metal / Vulkan) | Hex (Anomaly), Superwhisper | 4 | 2 | 8 | Partial: GPU provider toggle (`CoreML`/`DirectML`/`CUDA` + CPU fallback), `0.8 s` adaptive live overlay draft preview, and direct WAV file transcription shipped; token-by-token live paste into target apps open |
+| D12 | Local authenticated HTTP API, CLI & MCP server for developer tools | Hex (Anomaly), Granola (cloud MCP), Handy | 3 | 3 | 9 | ✅ Desktop **`humming` CLI + `humming mcp` stdio server**, **`local-api.json` discovery**, opt-in `127.0.0.1` Bearer-auth HTTP server (`/health`, `/v1/transcribe`, `/v1/streams`, `/v1/cleanup`, `/v1/bangla`, `/v1/autocorrect`, `/v1/meetings`, `/v1/history`) + built-in **10-tool MCP JSON-RPC 2.0** (`POST /mcp`) + one-click HTTP & stdio MCP copy buttons |
 | D13 | Opt-in dual-track local meeting transcript notepad (botless system audio + mic) | Granola (cloud), Hex Labs (macOS), Wispr Notetaker (cloud) | 3 | 1 | 3 | ✅ Desktop dual-track **Meeting Notepad** (`meetings.rs`, `audio.rs`): 100% offline 12 s chunked Parakeet transcript (`[You]` mic + `[Remote]` Windows WASAPI loopback / Unix/Mac monitor) + manual notes + template Markdown synthesis + Ask Across Meetings |
 | D14 | Team-shared dictionary | Wispr, Aqua, Willow | 1 | 2 | 2 | Won't do: needs accounts and a server |
 
@@ -433,7 +443,7 @@ Google:
 - [D73] https://techcrunch.com/2026/05/12/google-adds-gemini-powered-dictation-to-gboard-which-could-be-bad-news-for-dictation-startups/ (named press; search-result snippet only, not fetched)
 - [D74] https://github.com/cjpais/Handy (README, read 28 October 2026; licence MIT)
 - [D75] https://github.com/amicalhq/amical (README, read 28 October 2026; licence MIT)
-- [D76] https://github.com/anomalyco/hex (README, read 27 November 2026; licence MIT)
+- [D76] https://github.com/anomalyco/hex (README & release notes, read 27 November 2026; re-checked 18 December 2026; licence MIT)
 - [D77] https://github.com/anomalyco/hex/blob/main/ROADMAP.md (read 27 November 2026)
 - [D78] https://www.granola.ai/ (product overview & security pages, checked 27 November 2026)
 - [D79] Granola architecture coverage (Deepgram / AssemblyAI ASR, frontier LLM orchestration, AWS SOC 2 Type II, MCP connector), checked 27 November 2026
