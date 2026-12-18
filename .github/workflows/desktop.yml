@@ -41,21 +41,21 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: "desktop/src-tauri -> target"
-          prefix-key: v3-sherpa
+          prefix-key: v4-sherpa
       - name: sherpa-onnx static libraries present
-        # sherpa-onnx-sys downloads its prebuilt static libraries into target/sherpa-onnx-prebuilt from its build
-        # script. The Rust cache prunes the library files but can leave the empty lib/ folders behind, and the build
+        # sherpa-onnx-sys downloads its prebuilt static libraries into target/.../sherpa-onnx-prebuilt from its build
+        # script. The Rust cache prunes the library files but can leave empty lib/ folders behind, and the build
         # script trusts any existing lib/ folder, so linking fails ("could not find native static library
-        # sherpa-onnx-c-api"). When the libraries are missing, delete the whole prebuilt folder (empty dirs included)
-        # and re-run the build script, so it downloads and unpacks a fresh copy.
+        # sherpa-onnx-c-api"). When the libraries are missing, remove stale folders at any depth and clean
+        # sherpa-onnx-sys so the build script downloads a fresh copy.
         shell: bash
         working-directory: desktop/src-tauri
         run: |
-          if [ -d target ] && ! find target -path '*sherpa-onnx-prebuilt*' \( -name 'libsherpa-onnx-c-api*' -o -name 'sherpa-onnx-c-api*.lib' \) | grep -q .; then
-            echo "prebuilt sherpa-onnx libraries missing from the cache: removing the stale folder, re-running its build script"
-            find target -maxdepth 4 -type d -name sherpa-onnx-prebuilt -prune -exec rm -rf {} +
+          if [ -d target ] && ! find target/debug -path '*sherpa-onnx-prebuilt*' \( -name 'libsherpa-onnx-c-api*' -o -name 'sherpa-onnx-c-api*.lib' \) 2>/dev/null | grep -q .; then
+            echo "prebuilt sherpa-onnx libraries missing from the cache: removing stale folders, re-running its build script"
+            find target -type d \( -name 'sherpa-onnx-prebuilt' -o -name 'sherpa-onnx-sys-*' \) -prune -exec rm -rf {} +
+            rm -rf ~/.cache/sherpa-onnx* || true
             cargo clean -p sherpa-onnx-sys || true
-            for t in $(echo "${RUST_TARGETS:-}" | tr ',' ' '); do cargo clean -p sherpa-onnx-sys --target "$t" || true; done
           fi
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
@@ -133,23 +133,38 @@ jobs:
         with:
           workspaces: "desktop/src-tauri -> target"
           key: ${{ matrix.name }}
-          prefix-key: v3-sherpa
+          prefix-key: v4-sherpa
       - name: sherpa-onnx static libraries present
-        # sherpa-onnx-sys downloads its prebuilt static libraries into target/sherpa-onnx-prebuilt from its build
-        # script. The Rust cache prunes the library files but can leave the empty lib/ folders behind, and the build
+        # sherpa-onnx-sys downloads its prebuilt static libraries into target/.../sherpa-onnx-prebuilt from its build
+        # script. The Rust cache prunes the library files but can leave empty lib/ folders behind, and the build
         # script trusts any existing lib/ folder, so linking fails ("could not find native static library
-        # sherpa-onnx-c-api"). When the libraries are missing, delete the whole prebuilt folder (empty dirs included)
-        # and re-run the build script, so it downloads and unpacks a fresh copy.
+        # sherpa-onnx-c-api"). Check each release target, remove stale folders at any depth, and clean both debug
+        # and release profiles so the build script re-downloads a fresh copy.
         shell: bash
         working-directory: desktop/src-tauri
         env:
           RUST_TARGETS: ${{ matrix.rust_targets }}
         run: |
-          if [ -d target ] && ! find target -path '*sherpa-onnx-prebuilt*' \( -name 'libsherpa-onnx-c-api*' -o -name 'sherpa-onnx-c-api*.lib' \) | grep -q .; then
-            echo "prebuilt sherpa-onnx libraries missing from the cache: removing the stale folder, re-running its build script"
-            find target -maxdepth 4 -type d -name sherpa-onnx-prebuilt -prune -exec rm -rf {} +
+          need_clean=0
+          if [ -d target ]; then
+            if [ -n "${RUST_TARGETS:-}" ]; then
+              for t in $(echo "$RUST_TARGETS" | tr ',' ' '); do
+                find "target/$t/release" -path '*sherpa-onnx-prebuilt*' \( -name 'libsherpa-onnx-c-api*' -o -name 'sherpa-onnx-c-api*.lib' \) 2>/dev/null | grep -q . || need_clean=1
+              done
+            else
+              find target/release -path '*sherpa-onnx-prebuilt*' \( -name 'libsherpa-onnx-c-api*' -o -name 'sherpa-onnx-c-api*.lib' \) 2>/dev/null | grep -q . || need_clean=1
+            fi
+          fi
+          if [ "$need_clean" = "1" ]; then
+            echo "prebuilt sherpa-onnx libraries missing from the release cache: removing stale folders, re-running its build script"
+            find target -type d \( -name 'sherpa-onnx-prebuilt' -o -name 'sherpa-onnx-sys-*' \) -prune -exec rm -rf {} +
+            rm -rf ~/.cache/sherpa-onnx* || true
             cargo clean -p sherpa-onnx-sys || true
-            for t in $(echo "${RUST_TARGETS:-}" | tr ',' ' '); do cargo clean -p sherpa-onnx-sys --target "$t" || true; done
+            cargo clean --release -p sherpa-onnx-sys || true
+            for t in $(echo "${RUST_TARGETS:-}" | tr ',' ' '); do
+              cargo clean -p sherpa-onnx-sys --target "$t" || true
+              cargo clean --release -p sherpa-onnx-sys --target "$t" || true
+            done
           fi
       - name: Shared core tests on Windows and macOS (Linux ran in check)
         if: runner.os != 'Linux'

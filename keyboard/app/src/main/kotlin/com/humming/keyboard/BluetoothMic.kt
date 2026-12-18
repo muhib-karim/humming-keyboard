@@ -53,14 +53,15 @@ object BluetoothMic {
 
     @Suppress("DEPRECATION")
     private fun connect(am: AudioManager, input: AudioDeviceInfo): Route {
-        val comm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            am.availableCommunicationDevices.firstOrNull {
+        val connectedBle = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val comm = am.availableCommunicationDevices.firstOrNull {
                 it.type == AudioDeviceInfo.TYPE_BLE_HEADSET || it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
             }
+            comm != null && am.setCommunicationDevice(comm)
         } else {
-            null
+            false
         }
-        return if (comm != null && am.setCommunicationDevice(comm)) {
+        return if (connectedBle) {
             Route(am, input, usedSco = false)
         } else {
             am.startBluetoothSco()
