@@ -265,10 +265,20 @@
   });
 
   var galleryPanels = {
+    all: document.getElementById("gal-panel-all"),
     android: document.getElementById("gal-panel-android"),
     desktop: document.getElementById("gal-panel-desktop"),
     ios: document.getElementById("gal-panel-ios")
   };
+
+  var waveStrip = document.getElementById("waveform-strip");
+  var waveToggle = document.getElementById("wave-toggle");
+  if (waveStrip && waveToggle) {
+    waveToggle.addEventListener("click", function () {
+      var paused = waveStrip.classList.toggle("is-paused");
+      waveToggle.textContent = paused ? "Play" : "Pause";
+    });
+  }
 
   initTablist('#proof [role="tablist"]', function (tab) {
     var selectedKey = tab.getAttribute("data-gallery");
