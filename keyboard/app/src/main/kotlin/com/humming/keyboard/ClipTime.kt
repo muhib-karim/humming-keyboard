@@ -4,7 +4,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** Humming (M5): human time labels for clipboard items and the clean-up setting. Pure: ClipTimeTest. */
+/** Human time labels for clipboard items and retention settings (ClipTimeTest). */
 object ClipTime {
     fun ago(thenMs: Long, nowMs: Long, locale: Locale = Locale.getDefault()): String {
         val s = ((nowMs - thenMs) / 1000).coerceAtLeast(0)
@@ -17,8 +17,6 @@ object ClipTime {
             else -> SimpleDateFormat("d MMM", locale).format(Date(thenMs))
         }
     }
-
-    /** Minutes as "45 min", "3 h", "2 days", "1 week". */
     fun duration(minutes: Int): String = when {
         minutes < 60 -> "$minutes min"
         minutes < 1440 -> if (minutes % 60 == 0) "${minutes / 60} h" else "${minutes / 60} h ${minutes % 60} min"

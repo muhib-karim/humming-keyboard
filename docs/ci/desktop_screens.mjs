@@ -18,7 +18,7 @@ const server = createServer(async (req, res) => {
 const mock = () => {
   const now = Date.now();
   const settings = {
-    hotkey: "CommandOrControl+Shift+Space", command_hotkey: "CommandOrControl+Shift+E", repaste_hotkey: "CommandOrControl+Shift+V", stt_provider: "auto", mode: "hold", model: "fast",
+    hotkey: "CommandOrControl+Shift+Space", command_hotkey: "CommandOrControl+Shift+E", repaste_hotkey: "CommandOrControl+Shift+V", stt_provider: "auto", mode: "smart", model: "fast",
     clean_mode: true, remove_fillers: true, self_corrections: true, voice_commands: true, voice_edit: true,
     format_lists: true, accuracy_mode: true,
     dictionary: [{ spoken: "hum ming", written: "Humming", apps: [] }, { spoken: "", written: "Okonkwo", apps: [] }, { spoken: "", written: "GitHub", apps: ["Code"] }],
@@ -28,6 +28,7 @@ const mock = () => {
     llm_provider: "ollama", llm_endpoint: "", llm_model: "llama3.2:3b", llm_api_key: "", llm_polish_dictation: false,
     local_api_enabled: true, local_api_port: 17831, local_api_token: "demo-token",
     dev_vocab_pack: true, vocab_fuzzy_threshold: 0.25, noise_suppression: false, model_unload_mins: 15, audio_feedback: false,
+    auto_app_profiles: true,
     schema: 2,
   };
   const meetings = [
@@ -58,9 +59,9 @@ const mock = () => {
     get_settings: () => settings,
     save_settings: (a) => Object.assign(settings, a.settings),
     get_status: () => status,
-    update_status: () => ({ state: "up_to_date", current: "3.0.0", latest: null, notes: null, message: "Humming is up to date", done: 0, total: 0, last_checked: 1790000000, can_install: true }),
-    check_for_updates: () => ({ state: "up_to_date", current: "3.0.0", latest: null, notes: null, message: "Humming is up to date", done: 0, total: 0, last_checked: 1790000000, can_install: true }),
-    app_info: () => ({ version: "3.0.0", os: "linux", arch: "x86_64", provider: "auto", models_dir: "~/.local/share/humming/models", history_file: "~/.local/share/humming/history.json" }),
+    update_status: () => ({ state: "up_to_date", current: "3.1.0", latest: null, notes: null, message: "Humming is up to date", done: 0, total: 0, last_checked: 1790000000, can_install: true }),
+    check_for_updates: () => ({ state: "up_to_date", current: "3.1.0", latest: null, notes: null, message: "Humming is up to date", done: 0, total: 0, last_checked: 1790000000, can_install: true }),
+    app_info: () => ({ version: "3.1.0", os: "linux", arch: "x86_64", provider: "auto", models_dir: "~/.local/share/humming/models", history_file: "~/.local/share/humming/history.json" }),
     get_usage_stats: () => ({ total_dictations: 142, total_words: 8420, total_audio_ms: 3560000, avg_wpm: 142, time_saved_secs: 9070, median_latency_ms: 215 }),
     list_models: () => [
       { id: "fast", label: "Fast", blurb: "Parakeet 110M. Instant and very accurate. Recommended.", download_bytes: 104337827, disk_bytes: 126e6, ram_mb: 500, wer_pct: 2.7, downloaded: true, active: true },
@@ -69,6 +70,8 @@ const mock = () => {
     list_input_devices: () => ["Built-in Microphone", "USB Headset", "PipeWire System Monitor (Loopback)"],
     list_loopback_devices: () => ["PipeWire System Monitor (Loopback)"],
     get_history: () => history,
+    export_history_markdown: () => ["# Humming Dictation History", "", ...history.map((h) => `- **${new Date(h.ts).toISOString()}** (${(h.audio_ms / 1000).toFixed(1)}s): ${h.text}`)].join("\n"),
+    export_history_json: () => JSON.stringify(history, null, 2),
     list_meetings: () => meetings,
     active_meeting_id: () => null,
     synthesize_meeting: () => meetings[0],
@@ -82,6 +85,7 @@ const mock = () => {
     test_llm: () => "This is a quick test of local AI polish.",
     regenerate_api_token: () => settings,
     preview_cleanup: () => "I was thinking we could meet at 4pm.",
+    transcribe_wav_bytes: () => ({ text: "Sample WAV transcript cleaned locally.", raw: "um sample wav transcript cleaned locally", audio_ms: 2100, latency_ms: 145, model: "fast" }),
     test_start: () => { status = { state: "recording", message: "Listening. Click again to stop." }; emit("status", status); },
     test_stop: () => {
       status = { state: "transcribing", message: "Transcribing on this computer..." }; emit("status", status);

@@ -7,23 +7,17 @@ struct HummingApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
-                .environmentObject(settings)
-                .environmentObject(dictation)
-                .tint(Brand.accentText)
-                .onAppear { dictation.settings = settings }
+            RootView().environmentObject(settings).environmentObject(dictation)
+                .tint(Brand.accentText).onAppear { dictation.settings = settings }
         }
     }
 }
 
 #if DEBUG && targetEnvironment(simulator)
-/// Launch arguments used only by CI to take screenshots on the simulator (it has no microphone):
-/// `-demo dictate|listening|keyboard|settings|walkthrough|delayed-final|finishing|recovery`.
 enum Demo {
     static var mode: String? { UserDefaults.standard.string(forKey: "demo") }
     static let sample = "Please send the quarterly report to the whole team by Friday afternoon."
 }
-
 #endif
 
 struct RootView: View {
@@ -34,12 +28,9 @@ struct RootView: View {
 
     var body: some View {
         TabView(selection: $tab) {
-            DictateView()
-                .tabItem { Label("Dictate", systemImage: "mic.fill") }.tag(0)
-            KeyboardTab()
-                .tabItem { Label("Keyboard", systemImage: "keyboard") }.tag(1)
-            SettingsView()
-                .tabItem { Label("Settings", systemImage: "gearshape") }.tag(2)
+            DictateView().tabItem { Label("Dictate", systemImage: "mic.fill") }.tag(0)
+            KeyboardTab().tabItem { Label("Keyboard", systemImage: "keyboard") }.tag(1)
+            SettingsView().tabItem { Label("Settings", systemImage: "gearshape") }.tag(2)
         }
         #if DEBUG && targetEnvironment(simulator)
         .onAppear {
@@ -56,5 +47,12 @@ struct RootView: View {
             }
         }
         #endif
+    }
+}
+
+extension View {
+    func atelierNavBar(_ title: String, background: Color = Brand.paper) -> some View {
+        navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(background, for: .navigationBar).toolbarBackground(.visible, for: .navigationBar)
     }
 }
