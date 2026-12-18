@@ -53,7 +53,7 @@ jobs:
         with:
           path: art
       - name: Release script tests (dry run, fake artifacts)
-        run: python3 -m unittest scripts/test_assemble_release.py
+        run: python3 -m unittest scripts/test_assemble_release.py scripts/test_publish_release.py
       - name: Assemble the release (every platform, verify signatures, latest.json, android.json, SHA256SUMS.txt)
         id: assemble
         env:
@@ -72,17 +72,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PRERELEASE: ${{ steps.assemble.outputs.PRERELEASE }}
-        run: |
-          set -euo pipefail
-          V="${GITHUB_REF_NAME#v}"
-          if [ "$PRERELEASE" = "true" ]; then KIND=(--prerelease --latest=false); else KIND=(--prerelease=false --latest); fi
-          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" out/* --clobber
-            gh release edit "$GITHUB_REF_NAME" "${KIND[@]}" --notes-file NOTES.md
-          else
-            gh release create "$GITHUB_REF_NAME" out/* --verify-tag "${KIND[@]}" --title "Humming $V" --notes-file NOTES.md
-          fi
-          gh release view "$GITHUB_REF_NAME" --json isPrerelease,assets --jq '"prerelease: \(.isPrerelease)", (.assets[].name)'
+        run: python3 scripts/publish_release.py out NOTES.md
 
   pages:
     # The website mirrors the latest final release's update files, so a pre-release has nothing to deploy.

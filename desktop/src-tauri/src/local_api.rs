@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 const MAX_BODY_BYTES: usize = 32 * 1024 * 1024; // 32 MB (~16 minutes of 16 kHz mono WAV)
@@ -85,6 +85,101 @@ pub fn authorized(req: &HttpRequest, expected_token: &str) -> bool {
     let Some(val) = req.headers.get("authorization") else { return false };
     let Some(tok) = val.strip_prefix("Bearer ").or_else(|| val.strip_prefix("bearer ")) else { return false };
     constant_time_eq(tok.trim().as_bytes(), expected_token.as_bytes())
+}
+
+const CORE_ENGLISH_LEXICON: &[&str] = &[
+    "accuracy", "benchmark", "branch", "browser", "clipboard", "commit", "deploy", "dictionary",
+    "document", "hello", "history", "humming", "keyboard", "keyboards", "latency", "meeting",
+    "meetings", "message", "microphone", "offline", "parakeet", "phonetic", "project", "refactor",
+    "release", "schedule", "settings", "shortcut", "summary", "template", "terminal", "testing",
+    "transcript", "transliterate", "update", "whisper", "window", "workspace", "world",
+];
+
+fn base_autocorrect() -> &'static humming_core_fast::autocorrect::AutocorrectEngine {
+    static ENGINE: OnceLock<humming_core_fast::autocorrect::AutocorrectEngine> = OnceLock::new();
+    ENGINE.get_or_init(|| {
+        let mut lex = String::new();
+        for &w in CORE_ENGLISH_LEXICON {
+            lex.push_str(w);
+            lex.push_str("\t1000\n");
+        }
+        for &w in humming_core::vocab::DEV_VOCAB_PACK {
+            if !w.contains(char::is_whitespace) {
+                lex.push_str(w);
+                lex.push_str("\t500\n");
+            }
+        }
+        humming_core_fast::autocorrect::AutocorrectEngine::from_lexicon(&lex)
+    })
+}
+
+/// Suggests spelling corrections using `humming_core_fast`'s Trie + BK-tree Damerau-Levenshtein engine,
+/// combining the built-in developer/core lexicon with any extra user dictionary terms.
+pub fn autocorrect_words(word: &str, max_dist: usize, limit: usize, extra_terms: &[String]) -> Vec<String> {
+    let q = word.trim();
+    if q.is_empty() {
+        return Vec::new();
+    }
+    let dist = (max_dist as u32).clamp(1, 3);
+    let lim = limit.clamp(1, 20);
+    let mut merged: HashMap<String, (u32, u32)> = HashMap::new();
+    for s in base_autocorrect().suggest(q, dist, lim) {
+        merged.insert(s.word, (s.distance, s.freq));
+    }
+    if !extra_terms.is_empty() {
+        let mut extra_lex = String::new();
+        for t in extra_terms {
+            let trimmed = t.trim();
+            if !trimmed.is_empty() && !trimmed.contains(char::is_whitespace) {
+                extra_lex.push_str(trimmed);
+                extra_lex.push_str("\t2000\n");
+            }
+        }
+        if !extra_lex.is_empty() {
+            let extra_eng = humming_core_fast::autocorrect::AutocorrectEngine::from_lexicon(&extra_lex);
+            for s in extra_eng.suggest(q, dist, lim) {
+                merged
+                    .entry(s.word)
+                    .and_modify(|e| {
+                        e.0 = e.0.min(s.distance);
+                        e.1 = e.1.max(s.freq);
+                    })
+                    .or_insert((s.distance, s.freq));
+            }
+        }
+    }
+    let mut ranked: Vec<(String, u32, u32)> = merged.into_iter().map(|(w, (d, f))| (w, d, f)).collect();
+    ranked.sort_by(|a, b| a.1.cmp(&b.1).then_with(|| b.2.cmp(&a.2)).then_with(|| a.0.cmp(&b.0)));
+    ranked.truncate(lim);
+    ranked.into_iter().map(|(w, _, _)| w).collect()
+}
+
+pub fn handle_bangla(body: &[u8]) -> HttpResponse {
+    let parsed: serde_json::Value = match serde_json::from_slice(body) {
+        Ok(v) => v,
+        Err(e) => return HttpResponse::err(400, format!("invalid JSON: {e}")),
+    };
+    let Some(text) = parsed["text"].as_str() else {
+        return HttpResponse::err(400, "JSON body must include text string");
+    };
+    HttpResponse::json(
+        200,
+        &serde_json::json!({ "bangla": humming_core_fast::bangla::transliterate(text) }),
+    )
+}
+
+pub fn handle_autocorrect(body: &[u8], extra_terms: &[String]) -> HttpResponse {
+    let parsed: serde_json::Value = match serde_json::from_slice(body) {
+        Ok(v) => v,
+        Err(e) => return HttpResponse::err(400, format!("invalid JSON: {e}")),
+    };
+    let Some(word) = parsed["word"].as_str() else {
+        return HttpResponse::err(400, "JSON body must include word string");
+    };
+    let max_dist = parsed["max_dist"].as_u64().unwrap_or(2) as usize;
+    let limit = parsed["limit"].as_u64().unwrap_or(5) as usize;
+    let suggestions = autocorrect_words(word, max_dist, limit, extra_terms);
+    HttpResponse::json(200, &serde_json::json!({ "suggestions": suggestions }))
 }
 
 /// Minimal RIFF/WAVE PCM (16-bit int or 32-bit float) parser in memory; returns mono f32 samples and sample rate.
@@ -370,5 +465,28 @@ mod tests {
         let j: serde_json::Value = serde_json::from_str(&authed).unwrap();
         assert_eq!(j["path"], "/v1/cleanup");
         srv.stop();
+    }
+
+    #[test]
+    fn bangla_and_autocorrect_handlers_work() {
+        let b = handle_bangla(br#"{"text":"ami bangladesh"}"#);
+        assert_eq!(b.status, 200);
+        let bj: serde_json::Value = serde_json::from_str(&b.body).unwrap();
+        assert_eq!(bj["bangla"], "আমি বাংলাদেশ");
+        assert_eq!(handle_bangla(b"{bad").status, 400);
+
+        let a = handle_autocorrect(br#"{"word":"keybaord","max_dist":2,"limit":3}"#, &[]);
+        assert_eq!(a.status, 200);
+        let aj: serde_json::Value = serde_json::from_str(&a.body).unwrap();
+        assert_eq!(aj["suggestions"][0], "keyboard");
+
+        let custom = handle_autocorrect(
+            br#"{"word":"anthropik","max_dist":2,"limit":3}"#,
+            &["Anthropic".into()],
+        );
+        assert_eq!(custom.status, 200);
+        let cj: serde_json::Value = serde_json::from_str(&custom.body).unwrap();
+        assert_eq!(cj["suggestions"][0], "anthropic");
+        assert_eq!(handle_autocorrect(b"{bad", &[]).status, 400);
     }
 }

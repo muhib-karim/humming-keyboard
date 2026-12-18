@@ -1957,9 +1957,11 @@ checksum = "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87"
 
 [[package]]
 name = "humming-core"
-version = "2.1.0"
+version = "3.0.0"
 dependencies = [
+ "fancy-regex",
  "hound",
+ "humming-core-fast",
  "once_cell",
  "regex",
  "serde",
@@ -1967,16 +1969,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "humming-core-fast"
+version = "3.0.0"
+
+[[package]]
 name = "humming-desktop"
-version = "2.1.0"
+version = "3.0.0"
 dependencies = [
  "arboard",
  "bzip2 0.6.1",
  "cpal",
  "enigo",
- "fancy-regex",
  "hex",
  "humming-core",
+ "humming-core-fast",
  "once_cell",
  "serde",
  "serde_json",

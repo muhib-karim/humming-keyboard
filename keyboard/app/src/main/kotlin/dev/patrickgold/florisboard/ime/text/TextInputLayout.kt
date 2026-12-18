@@ -26,9 +26,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.LayoutDirection
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
@@ -43,8 +47,10 @@ import dev.patrickgold.jetpref.datastore.model.observeAsState
 import org.florisboard.lib.snygg.ui.SnyggIcon
 
 @Composable
-fun TextInputLayout(
+fun textInputLayout(
     modifier: Modifier = Modifier,
+    voiceBar: (@Composable () -> Unit)? = null,
+    voiceBlocksKeys: Boolean = false,
 ) {
     val context = LocalContext.current
     val keyboardManager by context.keyboardManager()
@@ -62,26 +68,48 @@ fun TextInputLayout(
                 .fillMaxWidth()
                 .wrapContentHeight(),
         ) {
-            Smartbar()
-            if (state.isActionsOverflowVisible) {
+            if (voiceBar == null) Smartbar() else voiceBar()
+            if (voiceBar == null && state.isActionsOverflowVisible) {
                 QuickActionsOverflowPanel()
             } else {
                 Box {
-                    val incognitoDisplayMode by prefs.keyboard.incognitoDisplayMode.observeAsState()
-                    val showIncognitoIcon = evaluator.state.isIncognitoMode &&
-                        incognitoDisplayMode == IncognitoDisplayMode.DISPLAY_BEHIND_KEYBOARD
-                    if (showIncognitoIcon) {
-                        SnyggIcon(
-                            FlorisImeUi.IncognitoModeIndicator.elementName,
-                            modifier = Modifier
-                                .matchParentSize()
-                                .align(Alignment.Center),
-                            painter = painterResource(R.drawable.ic_incognito),
-                        )
+                    val inactiveKeys = if (voiceBlocksKeys) {
+                        Modifier.alpha(INACTIVE_KEYBOARD_OPACITY).clearAndSetSemantics { }
+                    } else {
+                        Modifier
                     }
-                    TextKeyboardLayout(evaluator = evaluator)
+                    Box(inactiveKeys) {
+                        val incognitoDisplayMode by prefs.keyboard.incognitoDisplayMode.observeAsState()
+                        val showIncognitoIcon = evaluator.state.isIncognitoMode &&
+                            incognitoDisplayMode == IncognitoDisplayMode.DISPLAY_BEHIND_KEYBOARD
+                        if (showIncognitoIcon) {
+                            SnyggIcon(
+                                FlorisImeUi.IncognitoModeIndicator.elementName,
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .align(Alignment.Center),
+                                painter = painterResource(R.drawable.ic_incognito),
+                            )
+                        }
+                        TextKeyboardLayout(evaluator = evaluator)
+                    }
+                    if (voiceBlocksKeys) {
+                        // Voice owns the editor while recording/finishing. Keep the keys visible without
+                        // letting an on-screen key move the target cursor before Stop.
+                        Box(Modifier.matchParentSize().blockVoiceSessionTouches())
+                    }
                 }
             }
+        }
+    }
+}
+
+private const val INACTIVE_KEYBOARD_OPACITY = 0.68f
+
+private fun Modifier.blockVoiceSessionTouches() = pointerInput(Unit) {
+    awaitPointerEventScope {
+        while (true) {
+            awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
         }
     }
 }

@@ -19,7 +19,6 @@ package dev.patrickgold.florisboard.lib.compose
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.KeyboardActions
@@ -34,11 +33,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -49,6 +50,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,42 +58,39 @@ import androidx.compose.ui.unit.dp
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.lib.util.InputMethodUtils
 import org.florisboard.lib.android.showShortToastSync
-import org.florisboard.lib.android.showShortToast
 import org.florisboard.lib.compose.stringRes
 import org.florisboard.lib.compose.verticalTween
 
-private const val AnimationDuration = 200
+private const val ANIMATION_DURATION = 200
 
-private val PreviewEnterTransition = EnterTransition.verticalTween(AnimationDuration)
-private val PreviewExitTransition = ExitTransition.verticalTween(AnimationDuration)
+private val PreviewEnterTransition = EnterTransition.verticalTween(ANIMATION_DURATION)
+private val PreviewExitTransition = ExitTransition.verticalTween(ANIMATION_DURATION)
 
-val LocalPreviewFieldController = staticCompositionLocalOf<PreviewFieldController?> { null }
+val LOCAL_PRACTICE_FIELD = staticCompositionLocalOf<PreviewFieldController?> { null }
 
 @Composable
-fun rememberPreviewFieldController(): PreviewFieldController {
-    return remember { PreviewFieldController() }
-}
+fun rememberPreviewFieldController(): PreviewFieldController = remember { PreviewFieldController() }
 
 class PreviewFieldController {
     val focusRequester = FocusRequester()
     var isVisible by mutableStateOf(false)
+    var focusForPractice by mutableStateOf(false)
     var text by mutableStateOf(TextFieldValue(""))
 }
 
 @Composable
-fun PreviewKeyboardField(
+fun previewKeyboardField(
     controller: PreviewFieldController,
     modifier: Modifier = Modifier,
     hint: String = stringRes(R.string.settings__preview_keyboard),
 ) {
-    val context = LocalContext.current
     val focusManager = LocalFocusManager.current
-
     AnimatedVisibility(
         visible = controller.isVisible,
         enter = PreviewEnterTransition,
         exit = PreviewExitTransition,
     ) {
+        requestPracticeKeyboard(controller)
         SelectionContainer {
             TextField(
                 modifier = modifier
@@ -114,20 +113,7 @@ fun PreviewKeyboardField(
                         maxLines = 1,
                     )
                 },
-                trailingIcon = {
-                    Row {
-                        IconButton(onClick = {
-                            if (!InputMethodUtils.showImePicker(context)) {
-                                context.showShortToastSync("Error: InputMethodManager service not available!")
-                            }
-                        }) {
-                            Icon(
-                                imageVector = Icons.Default.Keyboard,
-                                contentDescription = null,
-                            )
-                        }
-                    }
-                },
+                trailingIcon = { previewKeyboardPicker() },
                 keyboardActions = KeyboardActions(
                     onDone = { focusManager.clearFocus() },
                 ),
@@ -141,5 +127,33 @@ fun PreviewKeyboardField(
                 ),
             )
         }
+    }
+}
+
+@Composable
+private fun requestPracticeKeyboard(controller: PreviewFieldController) {
+    val context = LocalContext.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(controller.focusForPractice) {
+        if (!controller.focusForPractice || !InputMethodUtils.isFlorisboardSelected(context)) return@LaunchedEffect
+        withFrameNanos { }
+        controller.focusRequester.requestFocus()
+        keyboard?.show()
+        controller.focusForPractice = false
+    }
+}
+
+@Composable
+private fun previewKeyboardPicker() {
+    val context = LocalContext.current
+    IconButton(onClick = {
+        if (!InputMethodUtils.showImePicker(context)) {
+            context.showShortToastSync("Error: InputMethodManager service not available!")
+        }
+    }) {
+        Icon(
+            imageVector = Icons.Default.Keyboard,
+            contentDescription = stringRes(R.string.settings__preview_keyboard_switch),
+        )
     }
 }

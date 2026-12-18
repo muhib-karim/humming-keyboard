@@ -1,0 +1,57 @@
+{
+  "command_mode_offline": {
+    "action": "Replace { backspaces: 6, text: \"tomorrow.\" }",
+    "command": "change today to tomorrow",
+    "seed": "Let's deploy the release today."
+  },
+  "dictation": {
+    "history_stats": {
+      "avg_wpm": 161,
+      "median_latency_ms": 120,
+      "time_saved_secs": 32,
+      "total_audio_ms": 10435,
+      "total_dictations": 1,
+      "total_words": 28
+    },
+    "you_clean": "He hoped there would be stew for dinner, turnips and carrots and bruised potatoes, and fat mutton pieces to be ladled out in thick, peppered flour fattened sauce.",
+    "you_raw": "He hoped there would be stew for dinner, turnips and carrots and bruised potatoes, and fat mutton pieces to be ladled out in thick, peppered flour fattened sauce"
+  },
+  "engine": {
+    "load_ms": 1176,
+    "model": "fast",
+    "provider": "cpu"
+  },
+  "local_api_and_mcp": {
+    "health": {
+      "mcp": "/mcp",
+      "model": "fast",
+      "ok": true,
+      "provider": "cpu",
+      "status": "ready",
+      "version": "3.0.0"
+    },
+    "history_count": 1,
+    "mcp_cleanup_result": "Check merge the pull request.",
+    "mcp_get_meeting_has_speakers": true,
+    "mcp_protocol_version": "2024-11-05",
+    "mcp_tools_count": 8,
+    "meetings_count": 1
+  },
+  "loopback_devices_discovered": [
+    "humming_virtual_sink_monitor"
+  ],
+  "meeting": {
+    "digest": "# Colab Virtual-Audio E2E Meeting\n\n## Your Notes\n\n- verify headless PulseAudio null-sink\n\n## Key Moments\n\n- **[00:03 · You]** He hoped there would be stew for dinner, turnips and carrots and bruised potatoes, and fat mutton pieces to be ladled out in thick, peppered flour fattened sauce.\n- **[00:11 · Remote]** Stuff it into you his belly counselled him.\n",
+    "markdown_preview": "# Colab Virtual-Audio E2E Meeting\n\n## Your Notes\n\n- verify headless PulseAudio null-sink\n\n## Key Moments\n\n- **[00:03 · You]** He hoped there would be stew for dinner, turnips and carrots and bruised potatoes, and fat mutton pieces to be ladled out in thick, peppered flour fattened sauce.\n- **[00:11 · Remote]** Stuff it into you his belly counselled him.\n\n---\n\n## Transcript\n\n[00:03 · You] He hoped there would be stew for dinner, turnips and carrots and bruised potatoes, and fat mutton pieces to be ladled out in thick, peppered flour fattened sauce.\n[00:11 · Remote] Stuff it into you his belly counselled him.\n",
+    "remote_clean": "Stuff it into you his belly counselled him.",
+    "remote_raw": "Stuff it into you his belly counselled him.",
+    "title": "Colab Virtual-Audio E2E Meeting"
+  },
+  "whisper_mode": {
+    "boosted_rms_dbfs": -21.94477081298828,
+    "boosted_transcript": "He hoped there would be stew for dinner, turnips and carrots and bruised potatoes, and fat mutton pieces to be ladled out in thick, peppered flour fattened sauce",
+    "default_vad_kept_samples": 125600,
+    "input_rms_dbfs": -30.00006866455078,
+    "whisper_vad_kept_samples": 159520
+  }
+}

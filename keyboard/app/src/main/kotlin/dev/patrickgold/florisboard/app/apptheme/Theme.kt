@@ -29,54 +29,126 @@ import androidx.core.view.WindowCompat
 import dev.patrickgold.florisboard.app.AppTheme
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.jetpref.datastore.model.observeAsState
+import org.florisboard.lib.color.HUMMING_PINK
 import org.florisboard.lib.color.neutralDynamicColorScheme
 import org.florisboard.lib.color.systemAccentOrDefault
 
+@Suppress("MagicNumber")
+private object AtelierPalette {
+    val lightBg = Color(0xFFFAF8F5)
+    val lightSurface = Color(0xFFFFFFFF)
+    val lightSurface2 = Color(0xFFF2EFEA)
+    val lightSurfaceHigh = Color(0xFFE8E3DA)
+    val lightInk = Color(0xFF181715)
+    val lightMuted = Color(0xFF5C5750)
+    val lightLine = Color(0xFFE5E0D8)
+    val lightLineStrong = Color(0xFFCBC3B7)
+    val lightPrimary = Color(0xFFA02E4F)
+    val lightPrimaryContainer = Color(0xFFF7E4EA)
+    val lightOnPrimaryContainer = Color(0xFF842340)
+    val lightSecondary = Color(0xFF9A2B4B)
 
-@Composable
-fun getColorScheme(
-    theme: AppTheme,
-): ColorScheme {
-    val prefs by FlorisPreferenceStore
-    val accentColor by prefs.other.accentColor.observeAsState()
+    val darkBg = Color(0xFF0E0D0F)
+    val darkSurface = Color(0xFF161518)
+    val darkSurface2 = Color(0xFF1F1D22)
+    val darkSurfaceHigh = Color(0xFF2A2730)
+    val darkInk = Color(0xFFF4F1EC)
+    val darkMuted = Color(0xFFB5AFA7)
+    val darkLine = Color(0xFF2A2730)
+    val darkLineStrong = Color(0xFF3E3A46)
+    val darkPrimary = Color(0xFFC23E61)
+    val darkPrimaryContainer = Color(0xFF692237)
+    val darkOnPrimaryContainer = Color(0xFFF7E4EA)
+    val darkSecondary = Color(0xFFE56B8A)
+}
 
-    val seedColor = systemAccentOrDefault(accentColor)
-
-    return when (theme) {
-        AppTheme.AUTO, AppTheme.AUTO_AMOLED -> {
-            neutralDynamicColorScheme(
-                primary = seedColor,
-                isDark = isSystemInDarkTheme(),
-                isAmoled = theme == AppTheme.AUTO_AMOLED,
-            )
-        }
-
-        AppTheme.DARK, AppTheme.LIGHT -> {
-            neutralDynamicColorScheme(primary = seedColor, isDark = theme == AppTheme.DARK)
-        }
-
-        AppTheme.AMOLED_DARK -> {
-            neutralDynamicColorScheme(primary = seedColor, isDark = true, isAmoled = true)
-        }
+private fun ColorScheme.withAtelierTokens(isDark: Boolean, isAmoled: Boolean, useRoseGarnet: Boolean): ColorScheme {
+    val surfaced = if (isDark) {
+        copy(
+            background = if (isAmoled) Color.Black else AtelierPalette.darkBg,
+            onBackground = AtelierPalette.darkInk,
+            surface = if (isAmoled) AtelierPalette.darkBg else AtelierPalette.darkSurface,
+            onSurface = AtelierPalette.darkInk,
+            surfaceVariant = AtelierPalette.darkSurface2,
+            onSurfaceVariant = AtelierPalette.darkMuted,
+            surfaceContainerLowest = if (isAmoled) Color.Black else AtelierPalette.darkBg,
+            surfaceContainerLow = if (isAmoled) AtelierPalette.darkBg else AtelierPalette.darkSurface,
+            surfaceContainer = if (isAmoled) AtelierPalette.darkSurface else AtelierPalette.darkSurface2,
+            surfaceContainerHigh = if (isAmoled) AtelierPalette.darkSurface2 else AtelierPalette.darkSurfaceHigh,
+            surfaceContainerHighest = AtelierPalette.darkSurfaceHigh,
+            outline = AtelierPalette.darkLineStrong,
+            outlineVariant = AtelierPalette.darkLine,
+        )
+    } else {
+        copy(
+            background = AtelierPalette.lightBg,
+            onBackground = AtelierPalette.lightInk,
+            surface = AtelierPalette.lightSurface,
+            onSurface = AtelierPalette.lightInk,
+            surfaceVariant = AtelierPalette.lightSurface2,
+            onSurfaceVariant = AtelierPalette.lightMuted,
+            surfaceContainerLowest = AtelierPalette.lightSurface,
+            surfaceContainerLow = AtelierPalette.lightSurface2,
+            surfaceContainer = AtelierPalette.lightSurface2,
+            surfaceContainerHigh = AtelierPalette.lightSurfaceHigh,
+            surfaceContainerHighest = AtelierPalette.lightSurfaceHigh,
+            outline = AtelierPalette.lightLineStrong,
+            outlineVariant = AtelierPalette.lightLine,
+        )
+    }
+    if (!useRoseGarnet) return surfaced
+    return if (isDark) {
+        surfaced.copy(
+            primary = AtelierPalette.darkPrimary,
+            onPrimary = Color.White,
+            primaryContainer = AtelierPalette.darkPrimaryContainer,
+            onPrimaryContainer = AtelierPalette.darkOnPrimaryContainer,
+            secondary = AtelierPalette.darkSecondary,
+            onSecondary = AtelierPalette.lightInk,
+        )
+    } else {
+        surfaced.copy(
+            primary = AtelierPalette.lightPrimary,
+            onPrimary = Color.White,
+            primaryContainer = AtelierPalette.lightPrimaryContainer,
+            onPrimaryContainer = AtelierPalette.lightOnPrimaryContainer,
+            secondary = AtelierPalette.lightSecondary,
+            onSecondary = Color.White,
+        )
     }
 }
 
-fun ColorScheme.amoled(): ColorScheme {
-    return this.copy(background = Color.Black, surface = Color.Black)
+@Composable
+fun getColorScheme(theme: AppTheme): ColorScheme {
+    val prefs by FlorisPreferenceStore
+    val accentColor by prefs.other.accentColor.observeAsState()
+    val seedColor = systemAccentOrDefault(accentColor)
+    val useRoseGarnet = accentColor == HUMMING_PINK
+    val isDark = when (theme) {
+        AppTheme.AUTO, AppTheme.AUTO_AMOLED -> isSystemInDarkTheme()
+        AppTheme.DARK, AppTheme.AMOLED_DARK -> true
+        AppTheme.LIGHT -> false
+    }
+    val isAmoled = theme == AppTheme.AUTO_AMOLED || theme == AppTheme.AMOLED_DARK
+    return neutralDynamicColorScheme(
+        primary = seedColor,
+        isDark = isDark,
+        isAmoled = isAmoled,
+    ) { scheme ->
+        scheme.withAtelierTokens(isDark = isDark, isAmoled = isAmoled, useRoseGarnet = useRoseGarnet)
+    }
 }
 
-@Composable
-fun FlorisAppTheme(
-    theme: AppTheme,
-    content: @Composable () -> Unit,
-) {
-    val colors = getColorScheme(theme = theme)
+fun ColorScheme.amoled(): ColorScheme = copy(background = Color.Black, surface = Color.Black)
 
-    val darkTheme =
-        theme == AppTheme.DARK
-            || theme == AppTheme.AMOLED_DARK
-            || (theme == AppTheme.AUTO && isSystemInDarkTheme())
-            || (theme == AppTheme.AUTO_AMOLED && isSystemInDarkTheme())
+@Suppress("FunctionNaming", "ktlint:standard:function-naming")
+@Composable
+fun FlorisAppTheme(theme: AppTheme, content: @Composable () -> Unit) {
+    val colors = getColorScheme(theme = theme)
+    val darkTheme = theme == AppTheme.DARK ||
+        theme == AppTheme.AMOLED_DARK ||
+        (theme == AppTheme.AUTO && isSystemInDarkTheme()) ||
+        (theme == AppTheme.AUTO_AMOLED && isSystemInDarkTheme())
 
     val view = LocalView.current
     if (!view.isInEditMode) {

@@ -127,7 +127,7 @@ private class FlorisScreenScopeImpl : FlorisScreenScope {
     @Composable
     fun Render() {
         val context = LocalContext.current
-        val previewFieldController = LocalPreviewFieldController.current
+        val previewFieldController = LOCAL_PRACTICE_FIELD.current
         val colorScheme = MaterialTheme.colorScheme
 
         SideEffect {

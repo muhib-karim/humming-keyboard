@@ -45,14 +45,13 @@ import androidx.navigation.compose.rememberNavController
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.apptheme.FlorisAppTheme
 import dev.patrickgold.florisboard.app.ext.ExtensionImportScreenType
-import dev.patrickgold.florisboard.app.setup.NotificationPermissionState
 import dev.patrickgold.florisboard.appContext
 import dev.patrickgold.florisboard.cacheManager
 import dev.patrickgold.florisboard.lib.FlorisLocale
-import dev.patrickgold.florisboard.lib.compose.LocalPreviewFieldController
-import dev.patrickgold.florisboard.lib.compose.PreviewKeyboardField
-import dev.patrickgold.florisboard.lib.io.ImportGate
+import dev.patrickgold.florisboard.lib.compose.LOCAL_PRACTICE_FIELD
+import dev.patrickgold.florisboard.lib.compose.previewKeyboardField
 import dev.patrickgold.florisboard.lib.compose.rememberPreviewFieldController
+import dev.patrickgold.florisboard.lib.io.ImportGate
 import dev.patrickgold.florisboard.lib.util.AppVersionUtils
 import dev.patrickgold.jetpref.datastore.model.observeAsState
 import dev.patrickgold.jetpref.datastore.ui.ProvideDefaultDialogPrefStrings
@@ -70,7 +69,7 @@ enum class AppTheme(val id: String) {
     AUTO_AMOLED("auto_amoled"),
     LIGHT("light"),
     DARK("dark"),
-    AMOLED_DARK("amoled_dark");
+    AMOLED_DARK("amoled_dark"),
 }
 
 val LocalNavController = staticCompositionLocalOf<NavController> {
@@ -113,13 +112,6 @@ class FlorisAppActivity : ComponentActivity() {
         val isModelLoaded = AtomicBoolean(false)
         appContext.preferenceStoreLoaded.collectIn(lifecycleScope) { loaded ->
             if (!loaded || isModelLoaded.getAndSet(true)) return@collectIn
-            // Check if android 13+ is running and the NotificationPermission is not set
-            if (AndroidVersion.ATLEAST_API33_T &&
-                prefs.internal.notificationPermissionState.get() == NotificationPermissionState.NOT_SET
-            ) {
-                // update pref value to show the setup screen again
-                prefs.internal.isImeSetUp.set(false)
-            }
             AppVersionUtils.updateVersionOnInstallAndLastUse(this, prefs)
             setContent {
                 ProvideLocalizedResources(
@@ -128,7 +120,7 @@ class FlorisAppActivity : ComponentActivity() {
                 ) {
                     FlorisAppTheme(theme = appTheme) {
                         Surface(color = MaterialTheme.colorScheme.background) {
-                            AppContent()
+                            appContent()
                         }
                     }
                 }
@@ -171,7 +163,7 @@ class FlorisAppActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun AppContent() {
+    private fun appContent() {
         val navController = rememberNavController()
         val previewFieldController = rememberPreviewFieldController()
 
@@ -179,7 +171,7 @@ class FlorisAppActivity : ComponentActivity() {
 
         CompositionLocalProvider(
             LocalNavController provides navController,
-            LocalPreviewFieldController provides previewFieldController,
+            LOCAL_PRACTICE_FIELD provides previewFieldController,
         ) {
             ProvideDefaultDialogPrefStrings(
                 confirmLabel = stringRes(R.string.action__ok),
@@ -188,7 +180,6 @@ class FlorisAppActivity : ComponentActivity() {
             ) {
                 Column(
                     modifier = Modifier
-                        //.statusBarsPadding()
                         .navigationBarsPadding()
                         .conditional(LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) {
                             displayCutoutPadding()
@@ -200,37 +191,37 @@ class FlorisAppActivity : ComponentActivity() {
                         navController = navController,
                         startDestination = if (isImeSetUp) Routes.Settings.Home::class else Routes.Setup.Screen::class,
                     )
-                    PreviewKeyboardField(previewFieldController)
+                    previewKeyboardField(previewFieldController)
                 }
             }
         }
 
         LaunchedEffect(intentToBeHandled) {
-            val intent = intentToBeHandled
-            if (intent != null) {
-                if (intent.action == Intent.ACTION_VIEW && intent.categories?.contains(Intent.CATEGORY_BROWSABLE) == true) {
-                    navController.handleDeepLink(intent)
+            val intent = intentToBeHandled ?: return@LaunchedEffect
+            val isWebDeepLink = intent.action == Intent.ACTION_VIEW &&
+                intent.categories?.contains(Intent.CATEGORY_BROWSABLE) == true
+            if (isWebDeepLink) {
+                navController.handleDeepLink(intent)
+            } else {
+                val data = if (intent.action == Intent.ACTION_VIEW) {
+                    intent.data
                 } else {
-                    val data = if (intent.action == Intent.ACTION_VIEW) {
-                        intent.data
-                    } else {
-                        intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
-                    }
-                    // This activity is exported: only copy content:// URIs from other apps with an
-                    // extension MIME type into the import cache.
-                    val allowed = data != null && ImportGate.isAllowed(
-                        scheme = data.scheme,
-                        authority = data.authority,
-                        mimeType = runCatching { contentResolver.getType(data) }.getOrNull() ?: intent.type,
-                        ownPackageName = packageName,
-                    )
-                    val workspace = if (allowed) {
-                        runCatching { cacheManager.readFromUriIntoCache(data!!) }.getOrNull()
-                    } else {
-                        null
-                    }
-                    navController.navigate(Routes.Ext.Import(ExtensionImportScreenType.EXT_ANY, workspace?.uuid))
+                    intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
                 }
+                // This activity is exported: only copy content:// URIs from other apps with an
+                // extension MIME type into the import cache.
+                val allowed = data != null && ImportGate.isAllowed(
+                    scheme = data.scheme,
+                    authority = data.authority,
+                    mimeType = runCatching { contentResolver.getType(data) }.getOrNull() ?: intent.type,
+                    ownPackageName = packageName,
+                )
+                val workspace = if (allowed) {
+                    runCatching { cacheManager.readFromUriIntoCache(data!!) }.getOrNull()
+                } else {
+                    null
+                }
+                navController.navigate(Routes.Ext.Import(ExtensionImportScreenType.EXT_ANY, workspace?.uuid))
             }
             intentToBeHandled = null
         }

@@ -25,6 +25,14 @@ class HummingThemeTest {
     }
 
     @Test fun lightParses() = check("humming_light")
+
     @Test fun darkParses() = check("humming_dark")
+
+    @Test fun amoledParses() = check("humming_amoled")
+
+    @Test fun atelierLightParses() = check("humming_atelier_light")
+
+    @Test fun obsidianDarkParses() = check("humming_obsidian_dark")
+
     @Test fun upstreamDayParses() = check("floris_day")
 }

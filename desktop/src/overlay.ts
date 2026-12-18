@@ -1,69 +1,96 @@
 import { listen } from "@tauri-apps/api/event";
+import { describeCapture, draftTail, formatElapsed } from "./overlay-model";
+import { makeLevelMeter } from "./level-meter";
+import { CaptureEventGate, recordingClock } from "./capture-events";
+import { initTheme } from "./theme";
+import type { CaptureState, Mode, OverlayStatus } from "./overlay-model";
 
-const bars = document.getElementById("bars")!;
-const modeChip = document.getElementById("mode-chip")!;
+initTheme();
+
+const strip = document.querySelector<HTMLElement>(".bar")!;
+const meter = makeLevelMeter(document.getElementById("meter")!, onInput);
+const status = document.getElementById("status")!;
+const modeLabel = document.getElementById("mode")!;
 const timer = document.getElementById("timer")!;
-const preview = document.getElementById("preview")!;
-const N = 5;
-const MID = (N - 1) / 2;
-for (let i = 0; i < N; i++) bars.appendChild(document.createElement("i"));
-const els = Array.from(bars.children) as HTMLElement[];
-let level = 0;
-let smooth = 0;
-let startedAt = Date.now();
+const detail = document.getElementById("detail")!;
+const detailText = document.getElementById("detail-text")!;
 
-listen<number>("level", (e) => {
-  level = Math.min(1, Math.sqrt(e.payload * 8));
-});
-listen<string>("partial-transcript", (e) => {
-  const clean = (e.payload || "").trim();
-  if (!clean) {
-    preview.hidden = true;
-    preview.textContent = "";
-    document.body.classList.remove("has-preview");
+const capture = new CaptureEventGate();
+let state: CaptureState = "ready";
+let mode: Mode = "dictate";
+const clock = recordingClock(
+  () => performance.now(),
+  (callback, delay) => window.setTimeout(callback, delay),
+  (handle) => window.clearTimeout(handle),
+  (seconds) => { timer.textContent = formatElapsed(seconds); },
+);
+let draft = "";
+let receivingInput = false;
+function setDetail(kind: "draft" | "hint", text: string) {
+  detail.hidden = !text;
+  detail.dataset.kind = kind;
+  detailText.textContent = text;
+}
+
+function renderRecordingDetail() {
+  if (draft) setDetail("draft", draft);
+  else setDetail("hint", receivingInput ? "Speak when you’re ready." : "Waiting for microphone input…");
+}
+
+function onInput(present: boolean) {
+  receivingInput = present;
+  strip.dataset.input = present ? "live" : "waiting";
+  if (state === "recording") renderRecordingDetail();
+}
+
+function onStatus(value: OverlayStatus & { capture_id: number }) {
+  if (!capture.status(value.capture_id, value.state)) return;
+  const next = describeCapture(value, mode);
+  state = next.state;
+  mode = next.mode;
+  document.body.dataset.state = state;
+  document.body.dataset.mode = mode;
+  if (status.textContent !== next.label) status.textContent = next.label;
+  const nextMode = mode === "command" ? "Command" : mode === "whisper" ? "Whisper" : "Dictate";
+  if (modeLabel.textContent !== nextMode) modeLabel.textContent = nextMode;
+  modeLabel.hidden = mode === "dictate" || (state !== "recording" && value.state !== "transcribing");
+
+  if (state === "recording") {
+    timer.hidden = false;
+    draft = "";
+    meter.reset();
+    clock.start();
     return;
   }
-  preview.textContent = clean.length > 56 ? "…" + clean.slice(-55).trimStart() : clean;
-  preview.hidden = false;
-  document.body.classList.add("has-preview");
-});
-listen<{ state: string; message?: string }>("status", (e) => {
-  const st = e.payload.state;
-  const msg = e.payload.message || "";
-  const lower = msg.toLowerCase();
-  const isCmd = lower.includes("command") || lower.includes("rewriting");
-  const isWhisper = lower.includes("whisper");
-  document.body.classList.toggle("busy", st === "transcribing");
-  document.body.classList.toggle("command", isCmd);
-  if (st === "recording") {
-    startedAt = Date.now();
-    modeChip.textContent = isCmd ? "COMMAND" : isWhisper ? "WHISPER" : "DICTATE";
-  } else if (st === "transcribing") {
-    modeChip.textContent = isCmd ? "REWRITE" : "WORKING";
-  } else {
-    modeChip.textContent = "DICTATE";
-    preview.hidden = true;
-    preview.textContent = "";
-    document.body.classList.remove("has-preview");
-  }
-});
 
-let t = 0;
-function frame() {
-  t += 0.16;
-  smooth += (level - smooth) * 0.28;
-  const busy = document.body.classList.contains("busy");
-  const sec = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
-  timer.textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
-  els.forEach((el, i) => {
-    const dist = 1 - Math.abs(i - MID) / (MID + 1.0);
-    const wave = 0.38 + 0.62 * Math.abs(Math.sin(t + i * 0.85));
-    const h = busy
-      ? 0.30 + 0.42 * dist * Math.abs(Math.sin(t * 0.75 + i * 0.65))
-      : Math.max(0.28, 0.28 + smooth * wave * (0.45 + 0.55 * dist));
-    el.style.transform = `scaleY(${Math.min(1, h).toFixed(3)})`;
-  });
-  level *= 0.90;
-  requestAnimationFrame(frame);
+  const seconds = clock.stop();
+  draft = "";
+  meter.reset();
+  // A transcription can take time, but the timer describes capture, not work.
+  const finishing = value.state === "transcribing" && seconds !== undefined;
+  if (finishing) timer.textContent = formatElapsed(seconds);
+  timer.hidden = !finishing;
+  setDetail("hint", value.state === "transcribing" ? "Finishing your words…" : next.hint);
 }
-frame();
+
+void Promise.all([
+  listen<[number, number]>("capture-level", ({ payload: [id, rms] }) => {
+    if (capture.allows(id)) meter.sample(rms);
+  }),
+  listen<[number, string]>("partial-transcript", ({ payload: [id, text] }) => {
+    if (!capture.allows(id)) return;
+    draft = draftTail(text);
+    renderRecordingDetail();
+  }),
+  listen<OverlayStatus & { capture_id: number }>("capture-status", ({ payload }) => onStatus(payload)),
+]).catch((error: unknown) => {
+  clock.stop();
+  state = "error";
+  document.body.dataset.state = state;
+  status.textContent = "Could not finish";
+  timer.hidden = true;
+  modeLabel.hidden = true;
+  meter.reset();
+  setDetail("hint", "Open Humming for details.");
+  console.error("Humming overlay could not subscribe to dictation status", error);
+});

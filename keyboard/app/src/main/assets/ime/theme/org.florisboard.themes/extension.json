@@ -37,6 +37,22 @@
       "isNight": true
     },
     {
+      "id": "humming_atelier_light",
+      "label": "Humming Atelier Light",
+      "authors": [
+        "Humming"
+      ],
+      "isNight": false
+    },
+    {
+      "id": "humming_obsidian_dark",
+      "label": "Humming Obsidian Dark",
+      "authors": [
+        "Humming"
+      ],
+      "isNight": true
+    },
+    {
       "id": "floris_day",
       "label": "Humming Day",
       "authors": [

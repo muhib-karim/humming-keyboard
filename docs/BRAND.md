@@ -1,122 +1,67 @@
-# Humming brand
+# Humming Brand — Atelier Ink & Alabaster (`v3.0`)
 
-One look on every platform: pink, white sound-wave bars, dark or light neutral surfaces.
+One coherent look on every platform: warm Archival Alabaster paper (light), deep Obsidian Velour (dark), crisp white sound-wave bars, and Rose Garnet accents (`#A02E4F` / `#B8385C` light, `#E56B8A` dark).
 
 ## Colours
 
 | Name | Hex | Use |
 |---|---|---|
-| Brand pink | `#E5486B` | The accent everywhere: buttons, links, toggles, focus, badges, notification tint, splash background, the default accent colour on Android |
-| Gradient top | `#EB4C7B` | App icon and hero gradients, top / start |
-| Gradient bottom | `#CA349C` | App icon and hero gradients, bottom / end (magenta) |
-| Pink, dark | `#C93A5B` | Pressed states and text on light surfaces |
-| Pink, light (night) | `#F0607F` | Accent on dark surfaces where `#E5486B` is too dim |
-| Magenta, night | `#D9479F` | Gradient end on dark surfaces |
-| Pink tint | `#FDE3EA` | Selected / focused backgrounds on light surfaces |
-| Ink | `#0F0F13` | Dark backgrounds (site, Play graphics, iOS) |
-| Success | `#1E9E5A` | Status only (installed, done); never as an accent |
-| Recording | `#FF3B5C` / `#FF4D6A` | The live-recording dot only |
-
-The gradient always runs top to bottom (or top-left to bottom-right), pink to magenta.
+| Brand Rose Garnet | `#B8385C` | Primary fill accent, live voice bars, focus rings on light surfaces |
+| Gradient top | `#C83E67` | App icon and hero emblem top / start |
+| Gradient bottom | `#9E295E` | App icon and hero emblem bottom / end |
+| Garnet strong (light CTA) | `#A02E4F` | Filled buttons & Enter key with `#FFFFFF` text (**7.00:1** WCAG AAA contrast) |
+| Garnet pressed | `#842340` | Pressed buttons and active states with `#FFFFFF` text (**9.15:1**) |
+| Garnet ink (light text) | `#9A2B4B` | Inline links and micro-kicker labels on `#FAF8F5` (**7.02:1**) |
+| Rose light (dark accent) | `#E56B8A` | Accent, waveforms, and focus rings on dark surfaces (**6.28:1** on `#0E0D0F`) |
+| Rose strong (dark CTA) | `#C23E61` | Filled buttons with `#FFFFFF` text on dark surfaces (**5.05:1**) |
+| Rose ink (dark text) | `#EE7D99` | Inline links and active indicators on dark surfaces (**7.41:1**) |
+| Alabaster paper | `#FAF8F5` | Primary light canvas (`#FFFFFF` cards, `#F2EFEA` recessed stone, `#E5E0D8` hairlines) |
+| Obsidian Velour | `#0E0D0F` | Primary dark canvas (`#161518` cards, `#1F1D22` slate, `#2A2730` hairlines) |
+| Success | `#15693F` / `#56D496` | Verified offline / SHA-256 / pass status only; never as an accent |
+| Recording | `#C42344` / `#FF5270` | The live-recording dot only |
 
 ## Design tokens
 
-One token set, three layers, five implementations. **Primitives** are raw values; **semantic** tokens name a job
-(accent text, filled button); **component** tokens bind a semantic token to one part. Change a primitive once and
-every platform follows; never put a raw hex in a component when a semantic token exists. Every text/background pair
-listed meets WCAG AA (4.5:1 for text under 18pt, 3:1 for icons and large text), measured with the WCAG relative
-luminance formula (script in the 1.7 pass: `docs/ci/DESIGN_AUDIT.md`).
-
-### Primitives
-
-| Token | Light | Dark | Notes |
-|---|---|---|---|
-| `pink-500` | `#E5486B` | `#F0607F` | Brand pink. Fills only on light (3.84:1 with white text) |
-| `pink-600` | `#C93A5B` | — | Filled buttons with white text (4.95:1); accent text on light (4.6:1 on `#F6F6F8`) |
-| `pink-700` | `#B03050` | — | Pressed state; accent text on pink-tinted light surfaces (4.59:1 on 14 % pink tint) |
-| `magenta-600` | `#CA349C` | `#D9479F` | Gradient end |
-| `ink-950` | `#0F0F13` | | Site and Play background |
-| `neutral-*` | `#F6F6F8` bg, `#FFFFFF` card, `#E4E4EA` line, `#6B6B76` muted, `#16161A` text | `#121216` bg, `#1B1B21` card, `#2B2B33` line, `#9A9AA6` muted, `#ECECF1` text | Desktop; the site and Compose use close neighbours listed below |
-| `green-700` | `#136B3D` / `#13703F` | `#3DD68C` / `#7EE2A8` | Success and "Offline" status only |
+One token set, three layers, five implementations (`DESIGN.md` is the canonical layout/motion contract; `docs/BRAND.md` records cross-platform token bindings). Every text/surface pair meets WCAG AA (>= 4.5:1), verified automatically on Android via `ThemeContrastTest`.
 
 ### Semantic tokens
 
 | Role | Android IME (Snygg) | Android voice panel (Compose) | Desktop (CSS) | iOS (SwiftUI) | Website (CSS) |
 |---|---|---|---|---|---|
-| Accent fill | `--primary` / `--primary-variant` | `accentStart` → `accentEnd` gradient | `--accent` | `Brand.accent` | `--accent` |
-| Filled control (white text) | `--primary-strong` (Enter key) | gradient orb, icon only | `--accent-strong` | `Brand.accentStrong` | `--accent-strong` |
-| Accent text | — | `accentText` (`#B03050` light, `#F0607F` dark) | `--accent-ink` | `Brand.accentText` | `--accent-ink` |
-| Background | `--background` | `background` | `--bg` | system | `--bg` |
-| Surface / card | `--surface` | `surface` | `--card` | system grouped | `--surface` |
-| Text | `--on-surface` | `onBackground` | `--fg` | `.primary` | `--fg` |
-| Secondary text | `--on-surface-variant` | `secondary` (`#545A6A` light) | `--muted` | `.secondary` | `--muted` |
-| Success | — | `ok` (`#136B3D` light) | `--ok` | — | `--ok` |
-| Recording dot | — | `rec` | `.pill.recording` | red dot | — |
+| Accent fill | `--primary` / `--primary-variant` | `accentStart` → `accentEnd` | `--accent` | `Brand.accent` | `--accent` |
+| Filled control (white text) | `--primary-strong` (Enter key) | `VoiceStripColors.ink` / `accentStrong` | `--accent-strong` | `Brand.accentStrong` | `--accent-strong` |
+| Accent text | `--primary-text` | `accentText` | `--accent-ink` | `Brand.accentText` | `--accent-ink` |
+| Background | `--background` | `background` | `--bg` | `Brand.paper` | `--bg` |
+| Surface / card | `--surface` | `surface` | `--card` / `--surface` | `Brand.surface` | `--surface` |
+| Text | `--on-surface` | `onBackground` | `--fg` | `.primary` / `Brand.ink` | `--fg` |
+| Secondary text | `--on-surface-variant` | `secondary` | `--muted` | `.secondary` / `Brand.muted` | `--muted` |
+| Success | — | `ok` | `--ok` | `Brand.ok` | `--ok` |
+| Recording dot | — | `rec` | `--rec` | `Brand.rec` | `--rec` |
 
-Sources of truth: `keyboard/app/src/main/assets/ime/theme/org.florisboard.themes/stylesheets/humming_{light,dark,amoled}.json`
-(guarded by `HummingThemeTest` and `ThemeContrastTest`), `HummingPalette` in
-`keyboard/app/src/main/kotlin/dev/patrickgold/florisboard/ime/voice/HummingVoice.kt`, `:root` in `desktop/src/style.css`,
-`Brand` in `ios/Shared/SharedStore.swift`, `:root` in `play/site/assets/site.css`.
+Sources of truth: `DESIGN.md`, `keyboard/app/src/main/assets/ime/theme/org.florisboard.themes/stylesheets/humming_*.json` (guarded by `HummingThemeTest` and `ThemeContrastTest`), `HummingPalette` in `keyboard/app/src/main/kotlin/dev/patrickgold/florisboard/ime/voice/HummingVoice.kt` & `VoicePanel.kt`, `:root` in `desktop/src/style.css`, `Brand` in `ios/Shared/SharedStore.swift`, `:root` in `play/site/assets/site.css`.
 
 ### Type scale
 
-System faces everywhere (Roboto / Google Sans on Android, SF on Apple, Segoe UI on Windows, the platform UI font on
-Linux and the web): no font downloads, no third-party font hosts.
+System faces everywhere (`Iowan Old Style` / `Palatino` / `Georgia` for editorial display headings; `system-ui` / Roboto / SF Pro / Segoe UI for UI controls; system monospace with `tabular-nums` for telemetry): zero external font hosts.
 
-| Step | Android (sp) | Desktop (px) | Website (rem, fluid) | Use |
-|---|---|---|---|---|
-| Caption | 12 | 11-12 | 0.8125 | Hints, pills, metadata |
-| Label | 13 | 13-14 | 0.875 | Chips, buttons, timers |
-| Body | 16 | 14 | 1-1.0625 | Settings, paragraphs |
-| Transcript | 22 (18 when long) | 15 | — | Live dictation text |
-| Title | 22 | 22 | 1.5-2 | Screen and section titles |
-| Display | — | — | 2.5-4.25 (`clamp`) | Site hero only |
-
-### Shape, elevation, motion, touch
-
-| Token | Value | Where |
-|---|---|---|
-| Radius S / M / pill | 8 / 12 / 999 px (keys 10 dp, popups 14 dp) | Buttons and inputs / cards / chips and pills |
-| Elevation 1 | `0 1px 2px` at 6 % ink (light), 40 % black (dark); keys `1dp` | Cards, active nav item, keys |
-| Elevation 2 | 6-8 dp coloured shadow | The mic button and voice menu only |
-| Motion: press | spring, damping 0.45-0.5, stiffness 600-700 | Mic, round actions (Compose) |
-| Motion: UI | 140 ms (fast), 220 ms (base), `cubic-bezier(.16,1,.3,1)` | Desktop and site transitions |
-| Motion: live level | 120 ms linear; halo breathes over 1.6 s | Voice orb |
-| Reduced motion | `prefers-reduced-motion` turns CSS transitions off; Compose follows the system animator scale | Desktop, site, Android |
-| Touch target | 48 dp Android, 44 pt iOS, 24 px minimum on the web (controls are 40-48 px) | Every control; the voice panel's Clean chip got a 48 dp target in 1.7 |
-| Focus | 2 px `--accent` outline, 2 px offset | Desktop and site, `:focus-visible` |
-
-### Rules
-
-- Accent **text** uses accent-text tokens, never `pink-500` on a light surface.
-- White text sits only on `pink-600` or darker (or on the gradient for icons, which need 3:1).
-- Status colours (success, recording, warning) never act as the accent.
-- Dark and light are both first-class: every semantic token has both values; check both before shipping.
+### Motion, touch & accessibility
+- Easing: `cubic-bezier(0.16, 1, 0.3, 1)`, `140ms` fast / `220ms` base, `prefers-reduced-motion: reduce` disables spatial motion across every platform.
+- Touch targets: >= 48 dp Android, >= 44 pt iOS, >= 44 px Web controls.
+- Focus ring: `2px solid var(--accent)`, `2px` offset (`:focus-visible`).
 
 ## Icon
 
-White rounded bars (5 bars, heights short-medium-tall-medium-short) on the pink gradient.
+White rounded bars (5 bars, heights short-medium-tall-medium-short) on the Rose Garnet icon background (`#C83E67` -> `#9E295E`).
 
 | Platform | Files |
 |---|---|
-| Android | `keyboard/app/src/main/res/drawable/ic_humming_background.xml` (gradient), `ic_humming_foreground.xml` (bars), `ic_app_icon_{stable,beta,debug}_{foreground,monochrome}.xml`, `mipmap-anydpi-v26/ic_humming.xml` and `ic_app_icon_*.xml`, the `mipmap-*dpi/ic_app_icon_*.png` fallbacks, `keyboard/app/src/main/ic_app_icon_*-playstore.png` |
+| Android | `keyboard/app/src/main/res/drawable/ic_humming_background.xml`, `ic_humming_foreground.xml`, `ic_app_icon_{stable,beta,debug}_{foreground,monochrome}.xml`, `mipmap-*/ic_app_icon_*.png`, `keyboard/app/src/main/ic_app_icon_*-playstore.png` |
 | Desktop | `desktop/src-tauri/icons/` (`icon.png`, `.icns`, `.ico`, tray icons) |
 | iOS | `ios/App/Assets.xcassets/AppIcon.appiconset/` |
 | Play / web | `play/graphics/icon-512.png`, `play/graphics/feature-graphic-1024x500.png`, `landing/icon.png` |
 
-The master is `play/graphics/icon-512.png`; the Android vector bars use the same geometry, scaled into the
-adaptive-icon safe zone.
+## Do & Don't
 
-## Do
-
-- Use `#E5486B` for every accent; use the gradient only for the icon and large hero surfaces.
-- Keep the bars white and the icon background the gradient (themed/monochrome icons use the bars alone).
-- Write the name as **Humming** (the app) or **Humming Keyboard** (the project).
-- Credit the keyboard base as: "Android keyboard built on FlorisBoard (Apache 2.0)".
-
-## Don't
-
-- No FlorisBoard green (`#4CAF50`) or orange (`#FF9800`), and no older purple/blue Humming gradient (`#7B61FF` to `#3D8BFF`).
-- Don't use the FlorisBoard name or lotus logo as Humming's branding. FlorisBoard's name, licence and copyright stay
-  exactly as they are in `keyboard/LICENSE`, `keyboard/NOTICE-HUMMING.md`, file headers and the credit line.
-- Don't recolour the bars, add outlines, or put the icon on a pink background without its rounded shape.
+- **Do** use Rose Garnet (`#A02E4F` / `#B8385C` light, `#E56B8A` dark) strictly for primary actions, active waveforms, and links; keep surfaces calm Archival Alabaster (`#FAF8F5`) and Obsidian Velour (`#0E0D0F`).
+- **Do** credit the Android base as: "Android keyboard built on FlorisBoard (Apache 2.0)".
+- **Don't** reintroduce FlorisBoard green (`#4CAF50`), orange (`#FF9800`), legacy purple/indigo gradients (`#7B61FF` / `#6366F1` / `#3D8BFF`), radial aurora blobs, or third-party font CDNs.

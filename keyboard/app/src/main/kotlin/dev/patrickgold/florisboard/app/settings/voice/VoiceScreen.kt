@@ -17,11 +17,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -33,19 +36,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import com.humming.keyboard.HistoryRetention
 import com.humming.keyboard.HistoryStore
-import com.humming.keyboard.LlmCleanup
 import com.humming.keyboard.OnlineSession
-import com.humming.keyboard.SecretStore
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -66,6 +61,7 @@ import com.humming.keyboard.Prefs
 import com.humming.keyboard.VoiceModel
 import com.humming.keyboard.VoiceModels
 import dev.patrickgold.florisboard.lib.compose.FlorisScreen
+import java.util.Locale
 
 private val Ok = Color(0xFF1E9E5A)
 
@@ -89,6 +85,7 @@ fun VoiceScreen() = FlorisScreen {
         val current = remember(picked, tick) { VoiceModels.resolve(picked, ramMb) }
         val ready = remember(current, tick) { ModelStore.ready(app, current) }
         val running = dl.running && dl.modelId == current.id
+        val requested = VoiceModels.byId(picked)
 
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // Status card: the one thing that matters.
@@ -113,10 +110,13 @@ fun VoiceScreen() = FlorisScreen {
                     }
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        if (ready) "Dictation works with no internet at all, even in airplane mode. " +
-                            "Nothing you say ever leaves this phone."
-                        else "A one-time ${VoiceModels.formatBytes(current.downloadBytes)} download. After that, dictation " +
-                            "runs entirely on this phone, with no internet.",
+                        if (ready) {
+                            "${current.label} is downloaded. The Offline speech engine works in airplane mode. " +
+                                "Online speech and optional cloud clean-up are separate settings."
+                        } else {
+                            "Download ${VoiceModels.formatBytes(current.downloadBytes)} once to use the " +
+                                "${current.label} model with the Offline speech engine."
+                        },
                         fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     if (running) {
@@ -148,7 +148,13 @@ fun VoiceScreen() = FlorisScreen {
                 }
             }
 
-            Text("Voice model", fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary)
+            Text(
+                "Offline voice model",
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            offlineLanguageCoverage(requested, current)
             VoiceModels.all.forEach { m ->
                 ModelRow(m, selected = current.id == m.id, fits = VoiceModels.fits(m, ramMb), onDisk = ModelStore.ready(app, m)) {
                     picked = m.id
@@ -161,12 +167,19 @@ fun VoiceScreen() = FlorisScreen {
             HorizontalDivider()
             EngineSection()
             HorizontalDivider()
-            ToggleRow("Live text while speaking", "Your words appear as an underlined draft while you speak and are corrected in place, " +
-                "then typed once when you stop. Off: nothing appears until you stop, then the whole text is typed at once.",
-                Prefs.KEY_LIVE_TYPING, Prefs.liveTyping(app))
-            ToggleRow("Clean up speech", "Removes stutters and repeats, applies corrections like \"3pm, no wait, 4pm\" → \"4pm\", " +
-                "and turns spoken lists into bullets.",
-                Prefs.KEY_CLEAN, Prefs.cleanMode(app))
+            ToggleRow(
+                "Preview while speaking",
+                "Show words in Humming as you speak. The text field changes only after you stop.",
+                Prefs.KEY_LIVE_TYPING,
+                Prefs.liveTyping(app),
+            )
+            ToggleRow(
+                "Clean up speech",
+                "Removes stutters and repeats, applies corrections like \"3pm, no wait, 4pm\" → \"4pm\", " +
+                    "and turns spoken lists into bullets.",
+                Prefs.KEY_CLEAN,
+                Prefs.cleanMode(app),
+            )
             ToggleRow(
                 "Edit by voice",
                 "Say a whole edit such as \"change Tuesday to Wednesday\", \"delete really\" or " +
@@ -175,44 +188,109 @@ fun VoiceScreen() = FlorisScreen {
                 Prefs.KEY_VOICE_EDIT,
                 Prefs.voiceEdit(app),
             )
-            ToggleRow("Remove filler words", "Drops um, uh, er and hmm, and \"you know\" between commas. Off keeps them.",
-                Prefs.KEY_FILLERS, Prefs.removeFillers(app))
-            ToggleRow("Accuracy mode", "Stricter clean-up, still on this phone: also removes \"like\", \"basically\" and \"you know\" " +
-                "when they are set off by commas, and a spoken \"period\" at the end. For the most accurate recognition, pick the Best model above.",
-                Prefs.KEY_ACCURACY, Prefs.accuracyMode(app))
-            ToggleRow("Bluetooth headset mic", "Dictate through a connected headset's microphone.", Prefs.KEY_BT_MIC, Prefs.bluetoothMic(app))
-            ToggleRow("Voice incognito", "Keep no voice history. The keyboard's incognito mode also turns this on, and keeps nothing in the clipboard.",
-                Prefs.KEY_INCOGNITO, Prefs.voiceIncognito(app))
+            ToggleRow(
+                "Remove filler words",
+                "Drops um, uh, er and hmm, and \"you know\" between commas. Off keeps them.",
+                Prefs.KEY_FILLERS,
+                Prefs.removeFillers(app),
+            )
+            ToggleRow(
+                "Accuracy mode",
+                "Stricter English clean-up after recognition. Removes extra filler phrases and a final period. " +
+                    "This setting does not change the speech model or its languages.",
+                Prefs.KEY_ACCURACY,
+                Prefs.accuracyMode(app),
+            )
+            ToggleRow(
+                "Bluetooth headset mic",
+                "Dictate through a connected headset's microphone.",
+                Prefs.KEY_BT_MIC,
+                Prefs.bluetoothMic(app),
+            )
+            ToggleRow(
+                "Voice incognito",
+                "No voice history. Keyboard incognito also turns this on and keeps nothing in the clipboard.",
+                Prefs.KEY_INCOGNITO,
+                Prefs.voiceIncognito(app),
+            )
             HorizontalDivider()
             HistorySection()
             HorizontalDivider()
             CustomWordsSection()
             HorizontalDivider()
-            AiCleanupSection()
+            aiCleanupSection()
             HorizontalDivider()
-            Text("Voice commands", fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary)
+            Text(
+                "Voice commands",
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp,
+                color = MaterialTheme.colorScheme.primary,
+            )
             Text(
                 "Say \"new line\" or \"new paragraph\" anywhere, \"bullet point\" to start a list item, and \"delete that\" or " +
                     "\"scratch that\" to remove the sentence before it. A list said as \"first, ... second, ...\" becomes bullets. " +
-                    "With AI clean-up on, end with \"make it formal\", \"make it casual\", \"make it shorter\", " +
+                    "With Connected dictation and AI clean-up on, try \"make it formal\", \"make it shorter\", " +
                     "\"bullet points\", \"fix the grammar\" or \"translate it to Spanish\".",
-                fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             HorizontalDivider()
-            Text("Offline by design", fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary)
+            Text(
+                "Offline by design",
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp,
+                color = MaterialTheme.colorScheme.primary,
+            )
             Text(
                 "Humming has no servers and no accounts. In the default Offline mode, speech recognition, clean-up and " +
-                    "history run on this phone, and the only time Humming uses the internet is to fetch the voice model you " +
-                    "choose, once, from its public release. Online mode and AI clean-up are off unless you turn them on.",
-                fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    "history run on this phone, and a one-time download installs the voice model you " +
+                    "choose. On-device sessions never send audio or text; Connected mode and AI clean-up are opt-in.",
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
                 "Speech model: NVIDIA Parakeet (CC-BY-4.0), run with sherpa-onnx (Apache-2.0) and ONNX Runtime (MIT). " +
                     "Voice activity detection: Silero VAD (MIT).",
-                fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(24.dp))
         }
+    }
+}
+
+@Composable
+private fun offlineLanguageCoverage(requested: VoiceModel, current: VoiceModel) {
+    val supported = VoiceModels.languages(VoiceModels.MULTI.id)
+    var showLanguages by remember { mutableStateOf(false) }
+    Text(
+        "Bangla (বাংলা) is available for keyboard typing, not offline dictation. Changing the keyboard layout " +
+            "doesn't change the speech language.",
+        fontSize = 14.sp,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    if (requested.id != current.id) {
+        Text(
+            "Offline uses ${current.label} (English). This phone needs more RAM for ${requested.label}.",
+            fontSize = 14.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    TextButton(onClick = { showLanguages = true }) {
+        Text("See the ${supported.size} Multilingual speech languages")
+    }
+    if (showLanguages) {
+        AlertDialog(
+            onDismissRequest = { showLanguages = false },
+            title = { Text("Multilingual speech languages") },
+            text = {
+                val names = remember(supported) {
+                    supported.map { Locale.forLanguageTag(it).getDisplayLanguage(Locale.ENGLISH) }.sorted()
+                }
+                Text(names.joinToString(", "), modifier = Modifier.verticalScroll(rememberScrollState()))
+            },
+            confirmButton = { TextButton(onClick = { showLanguages = false }) { Text("Done") } },
+        )
     }
 }
 
@@ -230,13 +308,19 @@ private fun ModelRow(m: VoiceModel, selected: Boolean, fits: Boolean, onDisk: Bo
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(m.label, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                     Spacer(Modifier.width(8.dp))
-                    Text(if (onDisk) "On phone" else VoiceModels.formatBytes(m.downloadBytes), fontSize = 12.sp,
-                        color = if (onDisk) Ok else MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        if (onDisk) "On phone" else VoiceModels.formatBytes(m.downloadBytes),
+                        fontSize = 12.sp,
+                        color = if (onDisk) Ok else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 Text(m.blurb, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("${m.werPct}% word errors in our test · ~${m.ramMb} MB RAM while dictating" +
-                    if (!fits) " · needs more RAM than this phone has" else "", fontSize = 12.sp,
-                    color = if (fits) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
+                Text(
+                    "English benchmark: ${m.werPct}% word errors · ~${m.ramMb} MB RAM while dictating" +
+                        if (!fits) " · needs more RAM than this phone has" else "",
+                    fontSize = 12.sp,
+                    color = if (fits) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                )
             }
         }
     }
@@ -247,7 +331,10 @@ private fun ToggleRow(title: String, summary: String, key: String, initial: Bool
     val app = LocalContext.current.applicationContext
     var on by remember { mutableStateOf(initial) }
     Row(
-        Modifier.fillMaxWidth().clickable { on = !on; Prefs.set(app, key, on) }.padding(vertical = 6.dp),
+        Modifier.fillMaxWidth().clickable {
+            on = !on
+            Prefs.set(app, key, on)
+        }.padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -255,7 +342,10 @@ private fun ToggleRow(title: String, summary: String, key: String, initial: Bool
             Text(summary, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.width(12.dp))
-        Switch(checked = on, onCheckedChange = { on = it; Prefs.set(app, key, it) })
+        Switch(checked = on, onCheckedChange = {
+            on = it
+            Prefs.set(app, key, it)
+        })
     }
 }
 
@@ -271,9 +361,17 @@ private fun HistorySection() {
         Prefs.set(app, Prefs.KEY_RETENTION, value)
         runCatching { HistoryStore(app).prune() }
     }
-    Text("Keep dictation history", fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary)
-    Text("Text and audio of past dictations, stored only on this phone. Older entries are deleted automatically.",
-        fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(
+        "Keep dictation history",
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 15.sp,
+        color = MaterialTheme.colorScheme.primary,
+    )
+    Text(
+        "Text and audio of past dictations, stored only on this phone. Older entries are deleted automatically.",
+        fontSize = 13.sp,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
     HistoryRetention.ALL.forEach { (value, label) ->
         Row(Modifier.fillMaxWidth().clickable { pick(value) }, verticalAlignment = Alignment.CenterVertically) {
             RadioButton(selected = setting == value, onClick = { pick(value) })
@@ -309,19 +407,36 @@ private fun EngineSection() {
     var engine by remember { mutableStateOf(Prefs.engine(app)) }
     val onlineOk = remember { OnlineSession.available(app) }
     Text("Speech engine", fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary)
-    EngineRow("Offline (recommended)", "Runs on this phone with the model above. Works in airplane mode; your voice never leaves the phone.",
-        engine == Prefs.ENGINE_OFFLINE) { engine = Prefs.ENGINE_OFFLINE; Prefs.set(app, Prefs.KEY_ENGINE, Prefs.ENGINE_OFFLINE) }
-    EngineRow("Online", if (onlineOk) "Uses this phone's online speech service (usually Google). No account or key. " +
-        "Your audio is sent to that service while you dictate, so use it only if you are fine with that." else
-        "This phone has no online speech service.", engine == Prefs.ENGINE_ONLINE, enabled = onlineOk) {
-        engine = Prefs.ENGINE_ONLINE; Prefs.set(app, Prefs.KEY_ENGINE, Prefs.ENGINE_ONLINE)
+    engineRow(
+        "Offline (recommended)",
+        "Runs on this phone with the model above. Works in airplane mode; your voice never leaves the phone.",
+        engine == Prefs.ENGINE_OFFLINE,
+    ) {
+        engine = Prefs.ENGINE_OFFLINE
+        Prefs.set(app, Prefs.KEY_ENGINE, Prefs.ENGINE_OFFLINE)
+    }
+    engineRow(
+        "Online",
+        if (onlineOk) {
+            "Uses this phone's online speech service (usually Google). No account or key. " +
+                "Your audio is sent to that service while you dictate, so use it only if you are fine with that."
+        } else {
+            "This phone has no online speech service."
+        },
+        engine == Prefs.ENGINE_ONLINE,
+        enabled = onlineOk,
+    ) {
+        engine = Prefs.ENGINE_ONLINE
+        Prefs.set(app, Prefs.KEY_ENGINE, Prefs.ENGINE_ONLINE)
     }
 }
 
 @Composable
-private fun EngineRow(title: String, summary: String, selected: Boolean, enabled: Boolean = true, onPick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onPick).padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically) {
+internal fun engineRow(title: String, summary: String, selected: Boolean, enabled: Boolean = true, onPick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onPick).padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         RadioButton(selected = selected, onClick = onPick, enabled = enabled)
         Spacer(Modifier.width(6.dp))
         Column(Modifier.weight(1f)) {
@@ -337,64 +452,22 @@ private fun CustomWordsSection() {
     val app = LocalContext.current.applicationContext
     var words by remember { mutableStateOf(Prefs.dictionaryText(app)) }
     Text("Custom words", fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary)
-    Text("Names, jargon and brands Humming should always spell your way. One per line, e.g. \"Kubernetes\" or \"iPhone\". " +
-        "To replace what you say, write \"spoken -> written\", e.g. \"cube cuddle -> kubectl\" or \"my sig -> Best, Sam\". " +
-        "Add \" @app\" to use a line in one app only, e.g. \"kubectl @termux\".",
-        fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(
+        "Names, jargon and brands Humming should always spell your way. " +
+            "One per line, e.g. \"Kubernetes\" or \"iPhone\". " +
+            "To replace what you say, write \"spoken -> written\", " +
+            "e.g. \"cube cuddle -> kubectl\" or \"my sig -> Best, Sam\". " +
+            "Add \" @app\" to use a line in one app only, e.g. \"kubectl @termux\".",
+        fontSize = 13.sp,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
     OutlinedTextField(
         value = words,
-        onValueChange = { words = it; Prefs.set(app, Prefs.KEY_DICTIONARY, it) },
+        onValueChange = {
+            words = it
+            Prefs.set(app, Prefs.KEY_DICTIONARY, it)
+        },
         modifier = Modifier.fillMaxWidth().height(140.dp),
         placeholder = { Text("One word or phrase per line") },
     )
-}
-
-/** Optional AI clean-up with the user's own key. Off by default; the key is encrypted on the phone. */
-@Composable
-private fun AiCleanupSection() {
-    val app = LocalContext.current.applicationContext
-    val scope = rememberCoroutineScope()
-    var provider by remember { mutableStateOf(LlmCleanup.provider(app)) }
-    var hasKey by remember { mutableStateOf(SecretStore.has(app, LlmCleanup.KEY_SECRET)) }
-    var key by remember { mutableStateOf("") }
-    var model by remember { mutableStateOf(Prefs.get(app).getString(Prefs.KEY_LLM_MODEL, "") ?: "") }
-    var status by remember { mutableStateOf("") }
-    Text("AI clean-up (optional, your own key)", fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary)
-    Text("After you stop, the finished TEXT (never audio) is sent to the provider you pick, with your own API key, to " +
-        "remove fillers, fix punctuation and structure, or follow a closing command like \"make it formal\". " +
-        "Off by default, never used in incognito, and the on-device text is kept if it fails. Your key is encrypted " +
-        "on this phone and is only ever sent to that provider.",
-        fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    LlmCleanup.Provider.values().forEach { p ->
-        EngineRow(p.label, if (p == LlmCleanup.Provider.OFF) "Only on-device clean-up." else "Get a key at ${p.keyUrl}",
-            provider == p) { provider = p; Prefs.set(app, Prefs.KEY_LLM_PROVIDER, p.id); status = "" }
-    }
-    if (provider != LlmCleanup.Provider.OFF) {
-        OutlinedTextField(
-            value = key, onValueChange = { key = it },
-            label = { Text(if (hasKey) "API key (saved; type to replace)" else "API key") },
-            singleLine = true, visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        OutlinedTextField(
-            value = model, onValueChange = { model = it; Prefs.set(app, Prefs.KEY_LLM_MODEL, it.trim()) },
-            label = { Text("Model (blank = ${provider.defaultModel})") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(onClick = {
-                if (key.isNotBlank()) { SecretStore.put(app, LlmCleanup.KEY_SECRET, key); key = ""; hasKey = true }
-                status = "Testing…"
-                scope.launch {
-                    status = withContext(Dispatchers.IO) {
-                        runCatching { "Works: \"" + LlmCleanup.test(app) + "\"" }.getOrElse { "Didn't work: ${it.message}" }
-                    }
-                }
-            }, enabled = key.isNotBlank() || hasKey) { Text(if (key.isNotBlank()) "Save and test" else "Test") }
-            if (hasKey) OutlinedButton(onClick = {
-                SecretStore.put(app, LlmCleanup.KEY_SECRET, null); hasKey = false; status = "Key removed"
-            }) { Text("Remove key") }
-        }
-        if (status.isNotEmpty()) Text(status, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
 }

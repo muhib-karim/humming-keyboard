@@ -1,59 +1,65 @@
 # Humming for Windows, macOS and Linux
 
-Hold a shortcut, speak, let go: Humming transcribes on your own computer and pastes clean text into whatever
-app has focus (mail, chat, docs, the browser, the terminal). It is the desktop sibling of the Humming Android
-keyboard and uses the same engine and rules: NVIDIA Parakeet on sherpa-onnx 1.13.8 (the same two models, pinned by
-SHA-256), plus a small desktop-only Lite model (Moonshine tiny, MIT) that a first run fetches first so dictation works within seconds and a Rust port of the keyboard's `TextCleanup.kt`. No account, no cloud, and no Online or AI mode on desktop: audio never leaves the machine. The only
-network use is the one-time model download from GitHub and the updater, which checks for updates and, with
-Settings > Updates > "Automatically install updates" on (the default), downloads and installs them (signed builds only;
-the Linux .deb only reports a new version).
+Hold `Ctrl+Shift+Space` (`Cmd+Shift+Space` on macOS), speak and release to insert your words in the focused app.
+Speech recognition runs locally on sherpa-onnx. No Humming account or AI provider is required.
+
+New here? Start with [First run](#first-run). If you want to check a build, use the
+[device checklist](../docs/DEVICE_CHECKS.md).
+
+## Privacy and network access
+
+- **Models and updates:** Humming downloads speech models from GitHub and checks their SHA-256. The updater checks
+  for new versions even when automatic installation is off.
+- **Local history:** on by default, including **Try it here**. Entries can include both raw and cleaned text.
+  To stop adding entries, uncheck **Keep a history on this computer** and **Save**. Delete older entries in
+  **History**. Saved meetings are separate.
+- **AI:** leave **Settings > Provider** set to **Off** to use local rules only. Ollama defaults to localhost;
+  check the endpoint if you change it. A remote provider can receive selected text and instructions in Command
+  Mode, meeting titles, notes and transcripts for summaries, or a question and matching excerpts for answers.
+  Regular dictation uses the provider only if you also enable **Also polish regular dictations with AI**.
+  Commands and polish can include the focused app and window title. The AI requests contain text, not audio.
+- **Local HTTP API & MCP Server:** off by default. When enabled, local clients with the bearer token can read
+  saved meetings and dictation history. Keep the token, copied MCP configuration and settings file private.
 
 ## What it does
 
 | Feature | Status |
 |---|---|
 | Push-to-talk on a global shortcut (default `Ctrl+Shift+Space` / `Cmd+Shift+Space`), or press-to-toggle | yes |
-| Paste into the focused app (clipboard + Ctrl/Cmd+V, clipboard restored), or type key by key | yes |
+| Paste into the focused app (clipboard + Ctrl/Cmd+V, attempts to restore previous clipboard text), or type key by key | yes |
 | Offline speech-to-text: Parakeet Fast (110M) / Multilingual (0.6B v3) / Best (0.6B v2) on sherpa-onnx, as on Android, plus Lite and Balanced (Moonshine tiny 30 MB / base 111 MB, desktop only); downloaded on first run with a SHA-256 check, Lite first by default (quick start) | yes |
 | Clean mode (Android rules): fillers, self-corrections ("3, no, 4pm" -> "4pm"), repeats, "4 pm" -> "4pm", capitals, final ? or . | yes |
 | Spoken lists -> bullets ("first, eggs, second, milk") | yes (desktop extra, can be turned off) |
 | Verbatim mode | yes |
 | Voice commands: new line, new paragraph, period, comma, question mark... | yes |
 | Personal dictionary: fixed spellings ("Okonkwo", "GitHub") and phrase replacements | yes |
-| Long dictation (no limit by default; an optional cap in Settings; decoded after you stop, in <= 25 s windows cut at pauses, <= 8 s with Lite) | yes |
+| Long dictation (no limit by default; an optional cap in Settings; decoded after you stop, in <= 25 s windows cut at pauses, <= 8 s with Lite and Balanced) | yes |
 | History on this computer: search, copy, delete, clear | yes |
 | Tray / menu bar app, listening overlay with a live mic level | yes |
-| Settings: shortcut (with a recorder), mode, model, language, microphone, paste method, overlay, start at login | yes |
+| Settings: shortcut (with a recorder), mode, microphone, paste method, overlay, start at login | yes |
 | In-app "Try it" box (transcribe without pasting) and a cleanup tester | yes |
-| Languages other than English | yes, with the optional Multilingual model (Parakeet v3: 25 European languages, detected automatically); clean-up rules stay English |
-| Speak-to-edit ("make that shorter"), LLM rewrite | not yet |
+| Languages other than English | yes, with the optional Multilingual model (Parakeet v3: 25 European languages, detected automatically); English clean-up rules are skipped |
+| Command Mode: select text and hold `Ctrl+Shift+E` (`Cmd+Shift+E` on Mac) | Offline rules for “change X to Y”, “delete X”, “capitalize X”; free-form edits require a configured AI provider |
+| Meeting Notepad | Mic only by default; optional system audio with a compatible loopback or monitor source |
 | Auto-update | yes (1.6): signed Tauri updater, Settings > Updates; checks 45 s after launch and every 4 hours. Exceptions: the Linux .deb only shows that a new version is out, and macOS updates itself from its first 1.6 build on. See the main README |
 | Code signing / notarisation | not yet (needs the owner's certificates) |
 
 ## Models
 
-| Model | Download | Word error rate (73-clip LibriSpeech bake-off, one-off run on a desktop CPU) | RAM |
-|---|---|---|---|
-| Lite: Moonshine tiny English, quantized (first-run quick start) | 30 MB | 4.5 % | ~250 MB |
-| Balanced: Moonshine base English, quantized (new in 1.8) | 111 MB | 3.1 % | ~400 MB |
-| Fast: Parakeet TDT-CTC 110M int8 (default) | 104 MB | 2.7 % | ~500 MB |
-| Multilingual: Parakeet TDT 0.6B v3 int8, 25 European languages (new in 1.8) | 487 MB | 2.2 % (English) | ~1.2 GB |
-| Best: Parakeet TDT 0.6B v2 int8 | 482 MB | 1.8 % | ~1.3 GB |
+| Model | Download (approx.) | Use it for |
+|---|---|---|
+| Lite | 30 MB | Short English notes, smallest download |
+| Fast (default) | 104 MB | Everyday English dictation |
+| Balanced | 111 MB | English dictation with less memory than Fast in the [benchmark](../docs/BENCHMARKS.md) |
+| Best | 482 MB | English dictation with the lowest word error rate in that benchmark |
+| Multilingual | 488 MB | English and 24 other European languages |
 
-1.8 numbers: every model measured in one run on LibriSpeech test-clean (first 200 clips), sherpa-onnx 1.13.8; see
-[docs/BENCHMARKS.md](../docs/BENCHMARKS.md).
+[Benchmark data](../docs/BENCHMARKS.md) compares all five models on 200 English clips. It does not measure
+accuracy in other languages. Current archive sizes and hashes are in [models.rs](src-tauri/src/models.rs).
 
-The bake-off's script and raw outputs are not in the repository (see the main README's
-[bake-off, under Benchmarks](../README.md#benchmarks)). The committed CI benchmark (the first 200 LibriSpeech test-clean
-clips, 4 October 2026) measured 2.78 % for Fast and 1.68 % for Best (treat as +/- 0.5 points): [Benchmarks](../README.md#benchmarks).
-Lite is in neither run, so its word error rate is not measured and the app shows "not measured" for it.
-
-**Quick start (on by default).** On a first run, when no model is on disk and you pick Fast or Best, Humming downloads
-Lite first, dictates with it while the picked model downloads, then switches over (`quick_start` in the settings file,
-`download_model` in `src-tauri/src/lib.rs`). Lite is `sherpa-onnx-moonshine-tiny-en-quantized-2026-02-27` from the same
-sherpa-onnx release, pinned by size and SHA-256 in `src-tauri/src/models.rs`. Moonshine is made by Moonshine AI
-(formerly Useful Sensors); its models are released under the MIT License (upstream LICENSE in
-github.com/moonshine-ai/moonshine, read 14 October 2026). The NVIDIA CC-BY-4.0 attribution covers Parakeet only.
+**Quick start (on by default).** With no model installed, downloading a model other than Lite also fetches
+Lite first. You can use it while the larger model downloads. If your preferred model shows **Use** rather
+than **in use**, select it before dictating.
 
 **Old 5-minute caps (deliberate).** A settings file written by desktop 1.6.0 or earlier has no `schema` field. If it
 holds `max_seconds = 300`, it is read once as "no limit" (`Settings::sanitized` in `src-tauri/src/settings.rs`): before
@@ -68,15 +74,31 @@ sherpa-onnx (Apache-2.0), ONNX Runtime (MIT).
 
 ## Build
 
-Needs Node 20+, Rust stable and the platform toolchain (Xcode command line tools on macOS, Visual Studio Build
-Tools on Windows). The sherpa-onnx build script downloads its prebuilt static libraries for the target once.
+Use Node 20+, Rust stable and your platform's build tools. The first native build downloads the
+sherpa-onnx static libraries. See [desktop CI](../.github/workflows/desktop.yml) for the exact build matrix.
 
-```
+- **macOS:** Xcode command line tools. A universal build needs both Rust targets:
+  `rustup target add aarch64-apple-darwin x86_64-apple-darwin`.
+- **Windows:** Visual Studio Build Tools with C++ support.
+- **Ubuntu 22.04:** the [Linux CI job](../.github/workflows/desktop.yml) installs `libwebkit2gtk-4.1-dev`,
+  `libayatana-appindicator3-dev`, `librsvg2-dev`, `libasound2-dev`, `libxdo-dev`, `libssl-dev`, `cmake` and
+  `clang`; packaging also uses `patchelf` and `file`.
+
+From the repository root in a POSIX shell:
+
+```sh
 cd desktop
 npm ci
-npm run tauri dev                                         # run it
-npm run tauri build                                       # installer for this machine
-npm run tauri build -- --target universal-apple-darwin    # universal macOS .dmg
+npm run build             # type-check and build the interface
+(cd src-tauri && cargo test)
+npm run tauri dev         # launch the native app, not just the Vite web server
+```
+
+For a local installer without the release team's updater key, run the following **from `desktop/`**.
+This overrides updater artifact generation for this invocation only; do not distribute it as an official update.
+
+```sh
+npm run tauri build -- --config '{"bundle":{"createUpdaterArtifacts":false}}'
 ```
 
 CI (`.github/workflows/desktop.yml`) type-checks and unit-tests on Linux, then builds an unsigned universal macOS
@@ -87,8 +109,8 @@ through `release.yml`.
 ## How to open it (the builds are unsigned)
 
 The Windows and macOS builds are **unsigned**: they are not signed with an Apple Developer ID or a Microsoft
-code-signing certificate yet, so the operating system warns on first launch. The app is the same either way; this
-is a one-time step.
+code-signing certificate yet, so the operating system warns on first launch. Check the installer against the release's
+`SHA256SUMS.txt` and proceed only if you trust the source.
 
 **macOS** (universal `.dmg`, Apple silicon and Intel)
 1. Open the `.dmg` and drag Humming to Applications.
@@ -108,9 +130,23 @@ When GitHub Actions runs, `desktop.yml` builds both installers on every push tha
 
 ## First run
 
-- macOS: allow the microphone, and allow Humming under System Settings > Privacy & Security > Accessibility so it
-  can paste.
-- Windows: allow desktop apps to use the microphone.
+1. On **Dictation > Speech engine**, choose **Download** next to Fast and wait for **ready**. Allow microphone
+   access. On macOS, give Humming **Accessibility** permission for automatic insertion as well.
+2. In **Try it here**, click **Start talking**, say a sentence, then **Stop and transcribe**. Compare the result
+   with **What the model heard**. This test does not paste into another app.
+3. In a blank note, use `Ctrl+Shift+Space` (`Cmd+Shift+Space` on Mac). Keep the same field focused until the text appears.
+   Ordinary dictation skips insertion when a capture-start app check is still pending or when the two
+   app observations disagree. It offers the text for explicit copy instead. Matching app names cannot
+   distinguish two fields or windows of the same app, or a switch during delivery. When neither app
+   observation is available (for example, on pure Wayland or when a focus lookup fails), the selected
+   paste/type method remains best effort. A sent keystroke is not proof the editor accepted the text.
+   If holding keys is difficult, switch **Settings > Trigger mode** to **Press to start, press again to stop**, then **Save**.
+4. If a shortcut conflicts with another app, use **Record a shortcut** and **Save**. If the shortcut or
+   automatic insertion is unavailable (for example, under Wayland), copy the result from **Try it here** or
+   **History** if enabled. If Humming reports that it couldn't confirm an ordinary dictation was inserted,
+   check the target first. In Humming, **Copy to clipboard** is available for up to two minutes even when
+   History is off. Recovery doesn't auto-copy or retry insertion. It doesn't hold selection rewrites or
+   edit commands, and another recording clears the offer.
 
 ## Layout
 

@@ -272,13 +272,10 @@ class NlpManager(context: Context) {
         }
     }
 
-    fun getListOfWords(subtype: Subtype): List<String> {
-        return runBlocking { getSuggestionProvider(subtype).getListOfWords(subtype) }
-    }
+    suspend fun getListOfWords(subtype: Subtype) = getSuggestionProvider(subtype).getListOfWords(subtype)
 
-    fun getFrequencyForWord(subtype: Subtype, word: String): Double {
-        return runBlocking { getSuggestionProvider(subtype).getFrequencyForWord(subtype, word) }
-    }
+    suspend fun getFrequencyForWord(subtype: Subtype, word: String) =
+        getSuggestionProvider(subtype).getFrequencyForWord(subtype, word)
 
     private fun assembleCandidates() {
         runBlocking {

@@ -1,55 +1,64 @@
 ---
-version: "2.1"
-name: Humming Keyboard Design System
-aesthetic: Precision offline engineering tool — quiet near-black Ink & paper surfaces, hairline 1px structure, sharp tabular telemetry, and architectural Rose Pink accents restrained to primary actions and live voice meters.
+version: "3.0"
+name: Humming Keyboard — Atelier Ink & Alabaster Design System
+aesthetic: Quiet editorial hardware craft (Anthropic archival warmth × Apple restraint × Teenage Engineering telemetry) — warm Alabaster paper & Obsidian Velour canvases, 1px architectural hairlines, native serif display headings paired with crisp system sans and tabular monospace telemetry, and restrained Rose Garnet accents.
 ---
 
-# Humming Keyboard — Design System (`DESIGN.md`)
+# Humming Keyboard — Design System (`DESIGN.md` v3.0)
 
-Grounded in `docs/BRAND.md`, adapted with precision engineering layout discipline (Raycast × Linear × Teenage Engineering). Replaces SaaS gradient marketing ornamentation, generic "bento" badge tags, and radial blur blobs with hairline structure, real product proof, and measurable latency/WER telemetry across **Web (`play/site/`)**, **Desktop (`desktop/`)**, and **Floating Voice Overlay**.
+Grounded in `docs/BRAND.md`. Applies a single unified Atelier Ink & Alabaster design language across **GitHub Pages (`play/site/`)**, **Desktop (`desktop/`)**, **Floating Voice Overlay (`desktop/overlay.html`)**, **Android IME & Voice Strip (`keyboard/`)**, and **iOS App & Keyboard (`ios/`)**.
 
 ## 1. Visual Theme & Color Roles
 
-Strict token discipline across light and dark modes (zero hex literals inside components; all contrast ratios verified >= 4.5:1 AA for text, >= 3:1 for UI/bars).
+Strict token discipline across light and dark modes. Zero raw hex overrides in components; all text/surface pairs verified >= 4.5:1 WCAG AA (most >= 6.0:1).
 
-| Token | Light | Dark | Role |
+| Token | Light ("Archival Alabaster") | Dark ("Obsidian Velour") | Role |
 |---|---|---|---|
-| `--bg` | `#F6F6F8` | `#0F0F13` | Primary app & page canvas (Ink `#0F0F13` on dark) |
-| `--surface` / `--card` | `#FFFFFF` | `#16161B` | Elevated card, table row, and desktop inspector surface |
-| `--surface-2` | `#EFEFF3` | `#1D1D24` | Recessed tab bar, code block, and table header surface |
-| `--line` | `#E2E2E9` | `#25252E` | 1px structural hairline divider (no murky box shadows) |
-| `--line-strong` | `#C9C9D4` | `#353542` | Active focusable control & keyboard cap border |
-| `--fg` | `#16161A` | `#F2F2F6` | Primary headings and dictated transcript copy |
-| `--muted` | `#5B5B66` | `#9A9AA6` | Labels, metadata, table subtitles (>= 4.5:1 contrast) |
-| `--accent` | `#E5486B` | `#F0607F` | Live 5-bar waveform, active indicator, focus ring |
-| `--accent-strong` | `#C93A5B` | `#C93A5B` | Primary filled CTA button (`#FFFFFF` text, 4.95:1 contrast) |
-| `--accent-pressed` | `#B03050` | `#B03050` | Button active state & tinted-surface accent text |
-| `--accent-ink` | `#B03050` | `#F0607F` | Inline text links and micro-kicker labels |
-| `--ok` | `#136B3D` | `#6CE0A2` | Verified offline / SHA-256 / pass status only (never accent) |
-| `--rec` | `#FF3B5C` | `#FF4D6A` | Live recording state dot & stop pulse only |
+| `--bg` | `#FAF8F5` | `#0E0D0F` | Primary page & app canvas |
+| `--surface` / `--card` | `#FFFFFF` | `#161518` | Elevated card, table row, inspector surface |
+| `--surface-2` | `#F2EFEA` | `#1F1D22` | Recessed tabs, code blocks, table headers, desktop secondary surfaces |
+| `--line` | `#E5E0D8` | `#2A2730` | 1px structural hairline divider (no muddy box shadows) |
+| `--line-strong` | `#CBC3B7` | `#3E3A46` | Active control border & keyboard keycap outline |
+| `--fg` | `#181715` | `#F4F1EC` | Primary headings, dictated transcript copy |
+| `--muted` | `#5C5750` | `#A39D95` | Labels, metadata, captions (>= 6.2:1 contrast) |
+| `--accent` | `#B8385C` | `#E56B8A` | Live 5-bar voice meter, active state indicator, focus ring |
+| `--accent-strong` | `#A02E4F` | `#C23E61` | Primary filled CTA button (`#FFFFFF` text: 7.00:1 light / 5.05:1 dark) |
+| `--accent-pressed` | `#842340` | `#A83252` | Pressed button & active tinted control (`#FFFFFF` text: 9.15:1 / 6.48:1) |
+| `--accent-ink` | `#9A2B4B` | `#EE7D99` | Inline links, micro-kicker labels, active tab accents (>= 6.39:1) |
+| `--ok` | `#15693F` | `#56D496` | Verified offline / SHA-256 / pass status only (never accent) |
+| `--rec` | `#C42344` | `#FF5270` | Live recording state dot & stop pulse only |
 
 ### Explicit Anti-Slop Prohibitions
 - **Zero purple/indigo bleed** (`#6366F1`, `#7B61FF`, `#3D8BFF` banned).
-- **Zero radial aurora blobs or `blur()` background glows** behind heroes or overlays.
-- **Zero AI-hype pills or badge walls** (`"Granola Killer"`, shields.io download pills, emoji bullet lists).
+- **Zero radial aurora blobs or `blur()` neon glows** behind heroes, cards, or overlays.
+- **Zero AI-hype pills, badge walls, or emoji bullet lists** (`"Granola Killer"`, shields.io clutter, decorative emoji headers).
 - **Zero third-party font CDNs or inline HTML styles/scripts** (`scripts/check_site.py` enforces `default-src 'self'; style-src 'self'; script-src 'self'`).
+- **Zero unmeasured decorative animations**: voice level meters respond to measured audio amplitude and obey `prefers-reduced-motion: reduce`.
 
 ## 2. Typography & Scale
 
-Pure system UI sans + system monospace stack (zero external network fetches, zero layout shift):
+100% native OS font stacks (zero external font network requests, zero FOIT/CLS):
+- `--font-display`: `"Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif`
 - `--font-sans`: `system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`
 - `--font-mono`: `ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace`
 
-| Role | Size | Tracking | Weight | Use |
-|---|---|---|---|---|
-| Hero Display (`h1`) | `clamp(2.25rem, 4.2vw, 3.6rem)` | `-0.03em` | `700` | Tight 2-line architectural headline (`line-height: 1.04`) |
-| Section Index | `0.75rem` mono | `+0.12em` | `600` | Numbered technical markers (`01`, `02`, `03`...) |
-| Section Heading (`h2`) | `clamp(1.4rem, 2.4vw, 1.95rem)` | `-0.025em` | `600` | Left-aligned section statements |
-| Body | `0.95rem`–`1rem` | `0` | `400` | Calm technical copy, max `62ch` measure |
-| Telemetry / Tables | `0.8125rem` (`tabular-nums`) | `0` | `500` | WER%, RTF, ms latency, SHA-256 checksums, shortcuts |
+| Role | Face | Size | Tracking | Weight | Use |
+|---|---|---|---|---|---|
+| Hero Display (`h1`) | `--font-display` | `clamp(2.6rem, 5.2vw, 4.75rem)` | `-0.035em` | `500` | Tight editorial headline (`line-height: 1.02`) |
+| Section Index | `--font-mono` | `0.75rem` | `+0.10em` | `600` | Numbered technical markers (`01`, `02`, `03`…) |
+| Section Heading (`h2`) | `--font-display` | `clamp(1.65rem, 2.8vw, 2.5rem)` | `-0.025em` | `500` | Editorial section titles |
+| Desktop Page Title (`h1`) | `--font-display` | `24px` | `-0.025em` | `600` | Desktop workspace screen headings |
+| Body | `--font-sans` | `0.95rem`–`1.05rem` | `0` | `400` | Calm technical copy, max `62ch` measure |
+| Telemetry / Tables / `kbd` | `--font-mono` | `0.8125rem` (`tabular-nums`) | `0` | `500` | WER%, RTF, ms latency, SHA-256 checksums, shortcuts |
 
-## 3. Architecture & Signature Surfaces
+## 3. Motion Craft
+- Primary UI easing: `cubic-bezier(0.16, 1, 0.3, 1)`; micro hover/press `140ms`, view transitions `220ms`, calm staggered reveals `40–60ms` (never linear walls of motion).
+- Respect `@media (prefers-reduced-motion: reduce)` across Web, Desktop, Overlay, Android (`ValueAnimator.areAnimatorsEnabled()`), and iOS.
 
-1. **Web (`play/site/`):** Asymmetric editorial container (`max-width: 1160px`, generous breathing room) with crisp `1px solid var(--line)` structural grid — **Hero Split** (statement + primary downloads + non-overlapping Desktop & Android previews), **01 / PIPELINE** (9-tab interactive normalization & workflow switcher), **02 / ARCHITECTURE** (6-column hairline capability matrix), **03 / INTERFACES** (Android / Desktop / iOS captures), **04 / BENCHMARKS** (tabular WER% / RTF / ms metrics from `docs/bench/v2-colab-multicondition-wer.json`), **05 / COMPARISON**, **06 / INSTALL**, **07 / PRIVACY & CODE**, **08 / FUND SIGNING**, **09 / FAQ**.
-2. **Desktop Shell (`desktop/`):** Fixed `196px` icon+label navigation rail (`border-right: 1px solid var(--line)`), clean single-column inspector workspace (`max-width: 680px`) with hairline-grouped settings rows, monospace shortcut caps (`kbd`), compact engine badge, and zero noisy nested card shadows.
-3. **Floating Voice Overlay (`desktop/overlay.html`):** Matte Ink pill (`#111116`, `1px solid #2A2A34`, radius `999px`) with live recording dot (`#FF4D6A`), concise mode chip (`DICTATE` / `WHISPER` / `COMMAND`), and 5 crisp vertical level bars (`#F0607F`) — no outer pink box-shadow aura.
+## 4. Platform Surface Contracts
+
+1. **GitHub Pages Site (`play/site/`):** Editorial container (`max-width: 1160px`), sticky translucent header with `System / Light / Dark` theme switcher (`localStorage` + `prefers-color-scheme`), asymmetric Hero Split (editorial display headline + live interactive pipeline playground + try-it-live client preview), Platform Showcase Gallery (real unedited Android/Desktop/iOS captures), tabular Benchmarks from `docs/bench/`, honest Competitor Comparison, multi-platform Downloads hydrated independently from `/updates/{latest,android}.json`, Privacy & Security proof, FAQ.
+2. **Desktop Shell (`desktop/`):** Fixed `196px` navigation rail with `System / Light / Dark` toggle in the footer, `1px solid var(--line)` hairline structure, `680px` single-column inspector views (`1020px` wide Meetings split workspace), editorial serif page headers, monospace `kbd` shortcut caps, speaker-filterable Meeting Notepad with one-click Catch-up digest, and offline Avro Bangla phonetic utility.
+3. **Floating Voice Overlay (`desktop/overlay.html`):** Matte pill (`var(--surface)`, `1px solid var(--line)`, radius `999px` / `14px`), live recording dot (`var(--rec)`), mode tag (`Dictate` / `Whisper` / `Command`), 5 measured amplitude bars (`var(--accent)`), tabular elapsed timer, optional 2-line rolling draft (`bdi dir="auto"`). Zero outer glow aura.
+4. **Android IME & Voice Strip (`keyboard/`):** 5 curated themes (`Humming Light`, `Humming Dark`, `Humming AMOLED`, `Humming Atelier Light`, `Humming Obsidian Dark`) + matching Atelier Voice Strip (`HummingVoice.kt` / `VoicePanel.kt`), all verified by `HummingThemeTest` and `ThemeContrastTest` (>= 4.5:1 WCAG AA).
+5. **iOS App & Keyboard Extension (`ios/`):** `Brand` tokens in `SharedStore.swift` matching Archival Alabaster / Obsidian Velour / Rose Garnet across `DictateView`, `SettingsView`, `KeyboardTab`, and `KeyboardView`.

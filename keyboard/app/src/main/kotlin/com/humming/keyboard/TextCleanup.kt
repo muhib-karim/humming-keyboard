@@ -101,7 +101,7 @@ object TextCleanup {
         fillers: Boolean = true,
         replacements: List<Pair<String, String>> = emptyList(),
     ): String {
-        var t = NON_SPEECH.replace(DevVocab.clean(raw, replacements), "")
+        var t = NON_SPEECH.replace(expandSnippets(DevVocab.clean(raw, replacements)), "")
         if (isHallucination(t)) return ""
         val strictOn = strict && fillers
         if (fillers) {
@@ -227,7 +227,7 @@ object TextCleanup {
         var t = input
         for ((spoken, written) in pairs) {
             val from = spoken.trim()
-            val to = written.trim()
+            val to = expandSnippets(written.trim())
             if (from.isEmpty() || to.isEmpty()) continue
             val body = from.split(Regex("\\s+")).joinToString("\\s+") { Regex.escape(it) }
             t = Regex("(?<!$W)$body(?!$W)", RegexOption.IGNORE_CASE).replace(t) { to }
@@ -263,5 +263,25 @@ object TextCleanup {
             t += if (first in QUESTION_START) "?" else "."
         }
         return t
+    }
+
+    private val SNIPPET_TOKEN = Regex("\\{([A-Za-z]+)\\}")
+
+    /** Expands `{date}` (`yyyy-MM-dd`), `{time}` (`HH:mm`), and optional `{clipboard}` snippet variables. */
+    fun expandSnippets(
+        text: String,
+        date: String = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date()),
+        time: String = java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date()),
+        clipboard: String? = null,
+    ): String {
+        if (!text.contains('{')) return text
+        return SNIPPET_TOKEN.replace(text) { m ->
+            when (m.groupValues[1].lowercase(java.util.Locale.US)) {
+                "date" -> date
+                "time" -> time
+                "clipboard" -> clipboard ?: m.value
+                else -> m.value
+            }
+        }
     }
 }

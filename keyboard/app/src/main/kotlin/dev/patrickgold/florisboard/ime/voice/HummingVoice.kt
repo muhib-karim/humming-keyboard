@@ -1,11 +1,8 @@
 /*
  * Humming (added file, Apache-2.0 like the rest of this fork).
  *
- * The voice hero of the keyboard: a big gradient mic in the Smartbar opens a full-height voice panel with a live
- * transcript, a level-reactive mic orb (tap to start, tap again to stop: the one control), Clean mode and Cancel.
- * While the user talks the words show in the field as an underlined draft that is corrected in place, and the final
- * text is committed once on stop (DictationOutput; "Live text while speaking" off = nothing until stop). There is no
- * length limit, and a foreground service keeps the mic and the on-device engine running with the screen off (DictationService).
+ * The voice surface previews words in the IME only. The app editor is untouched until a safe, single final write.
+ * A foreground service lets an on-device session finish while the keyboard is hidden without inserting elsewhere.
  */
 package dev.patrickgold.florisboard.ime.voice
 
@@ -17,23 +14,13 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,42 +28,26 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.CloudOff
-import androidx.compose.material.icons.rounded.Headset
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -84,57 +55,37 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.humming.keyboard.AudioClip
 import com.humming.keyboard.CoreLoader
+import com.humming.keyboard.DictationCaret
+import com.humming.keyboard.DictationCursorGuard
 import com.humming.keyboard.DictationOutput
+import com.humming.keyboard.DictationRecovery
+import com.humming.keyboard.DictationRoute
+import com.humming.keyboard.LlmCleanup
 import com.humming.keyboard.DictationPipeline
 import com.humming.keyboard.DictationService
 import com.humming.keyboard.HistoryStore
 import com.humming.keyboard.ModelDownloader
 import com.humming.keyboard.ModelStore
+import com.humming.keyboard.OnlineSession
 import com.humming.keyboard.PermissionActivity
 import com.humming.keyboard.Prefs
 import com.humming.keyboard.StreamingSession
 import com.humming.keyboard.TranscriberUnavailable
 import com.humming.keyboard.VoiceModels
 import com.humming.keyboard.WavRecorder
+import com.humming.keyboard.readDictationCaret
 import dev.patrickgold.florisboard.BuildConfig
 import dev.patrickgold.florisboard.editorInstance
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
-import kotlin.math.sqrt
-
-/** What the voice panel shows. Immutable snapshot, published through [HummingVoice.state]. */
-data class VoiceState(
-    val open: Boolean = false,
-    val phase: Phase = Phase.IDLE,
-    val transcript: String = "",
-    val message: String = "",
-    val level: Float = 0f,
-    val levels: List<Float> = emptyList(),
-    val startedAt: Long = 0L,
-    val clean: Boolean = true,
-    val downloadPct: Int = -1,
-    /** The speech model is on the phone: dictation needs no network at all (the panel shows an Offline badge). */
-    val offline: Boolean = false,
-    /** Bluetooth headset in use for this dictation, or null. */
-    val headset: String? = null,
-    /** Nothing from this dictation is kept (keyboard incognito or voice incognito). */
-    val incognito: Boolean = false,
-) {
-    enum class Phase { IDLE, PREPARING, LISTENING, FINISHING, ERROR }
-}
 
 object HummingVoice {
     private const val TAG = "HUMMING"
@@ -146,11 +97,28 @@ object HummingVoice {
 
     private var recorder: WavRecorder? = null
     /** Online mode (opt-in): the phone's speech service instead of the on-device engine. */
-    private var online: com.humming.keyboard.OnlineSession? = null
+    private var online: OnlineSession? = null
     private fun recording() = recorder != null || online != null
+
+    private fun usesOfflineModel(app: Context): Boolean =
+        Prefs.engine(app) == Prefs.ENGINE_OFFLINE && Prefs.mode(app) == Prefs.MODE_DEVICE
     private var session: StreamingSession? = null
     private var output: DictationOutput? = null
-    private var glue = ""
+    private var route: DictationRoute? = null
+    private var providerAtStart = LlmCleanup.Provider.OFF
+    private var captureTicket = 0L
+    private var startedTarget: DictationOutput.Target? = null
+    private var captureCursor: DictationCursorGuard? = null
+    private var finishingOnline: OnlineSession? = null
+    private var viewVisible = false
+    private var proposedRecovery = true
+
+    @Volatile private var discardWhileFinishing = false
+    private val recovery = DictationRecovery(SystemClock::elapsedRealtime)
+    private val expireRecovery = Runnable {
+        clearRecovery()
+        refreshRecovery()
+    }
 
     /** Raw words of the recording being committed, before clean-up: what edit by voice reads (1.8). */
     private var spokenRaw = ""
@@ -160,7 +128,8 @@ object HummingVoice {
     private var lastCommit: String? = null
     private var lastCommitTarget: com.humming.keyboard.DictationOutput.Target? = null
     private var busy = false
-    @Volatile private var warmed = false
+
+    private val prewarmer = VoiceModelPrewarmer(main) { appContext }
     private var appContext: Context? = null
 
     val isOpen: Boolean get() = _state.value.open
@@ -168,7 +137,9 @@ object HummingVoice {
     /** The long-press voice menu (Humming offline / Gboard voice). */
     private val _menu = MutableStateFlow(false)
     val menu: StateFlow<Boolean> = _menu.asStateFlow()
-    fun showMenu(on: Boolean) { _menu.value = on }
+    fun showMenu(on: Boolean) {
+        _menu.value = on
+    }
 
     /**
      * The field that has input focus now (package, field id, input type, name, hint and input generation), or null
@@ -181,16 +152,23 @@ object HummingVoice {
     fun onStartInputView(ctx: Context) {
         val app = ctx.applicationContext
         appContext = app
+        viewVisible = true
+        updatePrivateInput()
         // Keyboard shown again while still dictating: keep listening and re-attach. The draft is replayed only in the
-        // same input session of the field where the dictation started. Back from screen-off or another app, Android
-        // starts a fresh input session (the input generation bumps), so nothing is replayed here and the final text
-        // goes to History instead (fails closed).
-        if (recording()) output?.attach()
-        _state.update { it.copy(clean = Prefs.cleanMode(app), offline = ModelStore.ready(app)) }
+        // same input session of the field where the dictation started. A fresh input generation is not the same
+        // destination; an eligible final result can only be offered for explicit recovery.
+        val active = recording() || busy
+        if (active) output?.attach()
+        val offlineModel = usesOfflineModel(app)
+        _state.update {
+            val offline = if (active) it.offline else offlineModel && ModelStore.ready(app)
+            it.copy(clean = Prefs.cleanMode(app), offline = offline)
+        }
         ModelDownloader.removeListener(modelListener)
         ModelDownloader.addListener(modelListener)
-        if (Prefs.mode(app) == Prefs.MODE_DEVICE && CoreLoader.whyUnavailable(app) == null) {
-            if (ModelDownloader.ensure(app)) scheduleWarm(app)
+        refreshRecovery()
+        if (!active && offlineModel && CoreLoader.whyUnavailable(app) == null) {
+            if (ModelDownloader.ensure(app)) prewarmer.schedule()
         }
     }
 
@@ -199,73 +177,25 @@ object HummingVoice {
      * dictation (the panel's mic, or Stop in the notification). Nothing is typed while hidden; the words wait.
      */
     fun onFinishInputView() {
+        viewVisible = false
         _menu.value = false
-        main.removeCallbacks(warmRunnable)
-        if (recording()) output?.detach()
-        else if (!busy) close()
+        prewarmer.cancel()
+        // A final transcript can still arrive while the microphone is already off.
+        if (recording() || busy) output?.detach() else close()
     }
 
     private val modelListener: (ModelDownloader.State) -> Unit = listener@{ st ->
         main.post {
-            val s = _state.value
-            val m = appContext?.let { ModelStore.current(it) } ?: VoiceModels.FAST
-            if (st.running) {
-                _state.update {
-                    it.copy(
-                        downloadPct = st.pct, offline = false,
-                        message = if (st.error != null) "Connection dropped, retrying… ${st.pct}%"
-                        else "Getting the voice model (one time) · ${st.pct}% of ${VoiceModels.formatBytes(m.downloadBytes)}",
-                    )
-                }
-            } else if (st.waiting != null && !st.ready) {
-                _state.update {
-                    it.copy(downloadPct = -1, offline = false, message = if (st.waiting == "wifi")
-                        "Voice runs fully offline after a one-time ${VoiceModels.formatBytes(m.downloadBytes)} download. " +
-                            "It starts on Wi-Fi, or now from Settings › Voice."
-                    else "Voice runs fully offline after a one-time ${VoiceModels.formatBytes(m.downloadBytes)} download. " +
-                        "Connect to the internet once to get it.")
-                }
-            } else if (st.ready) {
-                _state.update { it.copy(offline = true) }
-                if (s.downloadPct >= 0) {
-                    _state.update { it.copy(downloadPct = -1, message = "") }
-                    appContext?.let { scheduleWarm(it) }
-                    if (s.open && s.phase == VoiceState.Phase.PREPARING) appContext?.let { start(it) }
-                }
-            } else if (st.error != null) {
-                _state.update { it.copy(downloadPct = -1, phase = if (it.open) VoiceState.Phase.ERROR else it.phase,
-                    message = "Voice model download failed (${st.error}). Tap the mic to retry.") }
+            val app = appContext ?: return@post
+            val m = ModelStore.current(app)
+            if (!VoiceModels.canDisplayModelEvent(usesOfflineModel(app), recording() || busy, m.id, st.modelId)) {
+                return@post
             }
+            val previous = _state.value
+            if (previous.phase == VoiceState.Phase.RECOVERABLE) return@post
+            _state.update { modelDownloadFeedback(it, st, m.downloadBytes) }
+            if (!st.running && st.ready && previous.downloadPct >= 0) prewarmer.schedule()
         }
-    }
-
-    private val warmRunnable = Runnable { appContext?.let { if (shouldPrewarm()) warmEngine(it) } }
-
-    /**
-     * Pre-warming runs the whole speech model once. On a phone with fast big cores that takes about a second and makes
-     * the first dictation instant; on a slow CPU (baseline library, or 1-2 cores) it would starve typing for tens of
-     * seconds, so there the engine loads on the first mic tap instead. Never during the first moments of typing.
-     */
-    private fun shouldPrewarm(): Boolean =
-        !warmed && Runtime.getRuntime().availableProcessors() >= 4
-
-    private fun scheduleWarm(app: Context) {
-        main.removeCallbacks(warmRunnable)
-        main.postDelayed(warmRunnable, 3000)
-    }
-
-    private fun warmEngine(app: Context) {
-        Thread({
-            runCatching {
-                if (!ModelStore.ready(app)) return@runCatching
-                val e = CoreLoader.engine(app)
-                if (!warmed) {
-                    warmed = true
-                    val w = synchronized(CoreLoader.lock) { e.warmup() }
-                    if (BuildConfig.DEBUG) Log.i(TAG, "HUMMING_WARM variant=${CoreLoader.variant} warmup=$w")
-                }
-            }
-        }, "humming-warm").apply { priority = Thread.MIN_PRIORITY }.start()
     }
 
     fun toggleClean(ctx: Context) {
@@ -289,84 +219,115 @@ object HummingVoice {
         val app = ctx.applicationContext
         appContext = app
         if (recording() || busy) return
-        _state.update { VoiceState(open = true, phase = VoiceState.Phase.PREPARING, clean = Prefs.cleanMode(app),
-            downloadPct = it.downloadPct, message = it.message) }
+        clearRecovery()
+        val selected = DictationRoute.select(
+            connected = Prefs.engine(app) == Prefs.ENGINE_ONLINE,
+            mock = Prefs.mode(app) == Prefs.MODE_MOCK,
+        )
+        _state.update {
+            VoiceState(
+                open = true,
+                phase = VoiceState.Phase.PREPARING,
+                clean = Prefs.cleanMode(app),
+                downloadPct = it.downloadPct,
+                message = it.message,
+                routeLabel = selected.label,
+            )
+        }
+        if (!selected.canStart(fieldForcesIncognito, incognito(app))) {
+            if (fieldForcesIncognito) {
+                fail("Dictation isn't available in this sensitive field.")
+            } else {
+                fail("Connected dictation is off in incognito. Choose On-device in Voice settings.")
+            }
+            return
+        }
+        val tappedTarget = focusedTarget() ?: return fail("Choose a text field, then tap the mic again.")
         if (app.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             app.startActivity(Intent(app, PermissionActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             fail("Allow the microphone, then tap the mic again.")
             return
         }
-        val onlineMode = Prefs.engine(app) == Prefs.ENGINE_ONLINE
-        val streaming = !onlineMode && Prefs.mode(app) == Prefs.MODE_DEVICE
-        if (streaming) {
-            CoreLoader.whyUnavailable(app)?.let { fail("Voice isn't available on this device: $it"); return }
+        val onlineMode = selected == DictationRoute.CONNECTED
+        val streaming = selected == DictationRoute.ON_DEVICE
+        val voiceModel = if (streaming) ModelStore.current(app) else null
+        if (voiceModel != null) {
+            CoreLoader.whyUnavailable(app)?.let {
+                fail("Voice isn't available on this device: $it")
+                return
+            }
             ModelDownloader.removeListener(modelListener)
             ModelDownloader.addListener(modelListener)
-            if (!ModelDownloader.ensure(app)) {
-                val st = ModelDownloader.state
-                if (st.running) {
-                    val m = ModelStore.current(app)
-                    _state.update { it.copy(downloadPct = st.pct.coerceAtLeast(0),
-                        message = "Getting the voice model (one time) · ${st.pct}% of ${VoiceModels.formatBytes(m.downloadBytes)}") }
-                } else {
-                    _state.update { it.copy(phase = VoiceState.Phase.ERROR) }
-                }
-                return // modelListener starts listening when the model lands
+            if (!ModelDownloader.ensure(app, voiceModel)) {
+                showModelPreparation(voiceModel)
+                return // The ready model never starts a microphone without a fresh tap.
             }
         }
-        val editor by app.editorInstance()
-        val before = editor.activeContent.textBeforeSelection
-        val after = editor.activeContent.textAfterSelection
-        // The dictation fits the sentence it lands in: no space after "(", lowercase when continuing a sentence, no
-        // final period when the text after the cursor carries on (DictationJoin).
-        glue = com.humming.keyboard.DictationJoin.glue(before)
-        // Snapshot the privacy state at capture start: leaving a private field mid-dictation must not make it keepable.
+        if (focusedTarget() != tappedTarget) return fail("The text field changed. Tap the mic again.")
+        val startedIn = tappedTarget
+        val ime = dev.patrickgold.florisboard.FlorisImeService
+        val connection = ime.currentInputConnection() ?: return fail("Choose a text field, then tap the mic again.")
+        fun sameEditor() =
+            focusedTarget() == startedIn && ime.currentInputConnection() === connection && !fieldForcesIncognito
+        fun readCaret() = DictationCaret.readStable(::sameEditor, connection::readDictationCaret)
+        val initial = when (val caret = readCaret()) {
+            is DictationCaret.Collapsed -> caret
+            DictationCaret.Rejected.SELECTED -> return fail("Place the cursor without selecting text, then retry.")
+            DictationCaret.Rejected.UNKNOWN ->
+                return fail("This editor does not expose a safe insertion point. Move the cursor and retry.")
+            DictationCaret.Rejected.EDITOR_CHANGED -> return fail("The text field changed. Tap the mic again.")
+        }
+        val before = initial.before
+        val after = initial.after
+        val cursor = DictationCursorGuard(before, after, initial.position)
+        captureCursor = cursor
+        val glue = com.humming.keyboard.DictationJoin.glue(before)
         sessionIncognito = incognito(app)
+        route = selected
+        val chosenProvider = selected == DictationRoute.CONNECTED && LlmCleanup.enabled(app, sessionIncognito, "ready")
+        providerAtStart = if (chosenProvider) {
+            LlmCleanup.provider(app)
+        } else {
+            LlmCleanup.Provider.OFF
+        }
+        startedTarget = startedIn
+        proposedRecovery = true
+        discardWhileFinishing = false
+        val ticket = ++captureTicket
         val dictionary = Prefs.dictionary(app)
-        val s = if (streaming) StreamingSession(app) { partial -> main.post { onPartial(partial) } } else null
-        val startedIn = focusedTarget()
+        val s = if (voiceModel != null) {
+            StreamingSession(app, voiceModel) { partial ->
+                main.post { if (captureTicket == ticket) onPartial(partial) }
+            }
+        } else {
+            null
+        }
         output = DictationOutput(
             object : DictationOutput.Field {
-                // Live words are the field's composing text (the underlined draft), replaced in place on every partial;
-                // the final text is committed once. While the draft is up the editor must not re-mark the composing
-                // region around the current word (externalComposing), or the next update would land beside the old one.
-                private fun ic() = dev.patrickgold.florisboard.FlorisImeService.currentInputConnection()
-                override fun setComposing(text: String): Boolean {
-                    val ic = ic() ?: return false
-                    val ed by app.editorInstance()
-                    ic.beginBatchEdit()
-                    if (!ed.externalComposing) {
-                        ed.externalComposing = true
-                        // The keyboard may have marked the word before the cursor as composing (suggestions): fix it in
-                        // place first so the draft goes after it instead of replacing it.
-                        ic.finishComposingText()
-                    }
-                    val ok = ic.setComposingText(text, 1)
-                    ic.endBatchEdit()
-                    return ok
-                }
+                private fun verifiedConnection(): android.view.inputmethod.InputConnection? =
+                    connection.takeIf { cursor.check(readCaret()) }
+
+                // Android may finalize composing text itself when the user moves focus or the caret.
+                // Never place a live dictation preview in an application editor.
+                override fun setComposing(text: String) = false
+
+                override fun clearComposing() = Unit
 
                 private fun remember(text: String?) {
-                    lastCommit = text
-                    lastCommitTarget = if (text == null) null else startedIn
+                    lastCommit = text.takeUnless { dictationIncognito(app) }
+                    lastCommitTarget = if (lastCommit == null) null else startedIn
                 }
 
                 @Suppress("ReturnCount")
                 override fun commitFinal(text: String, replacesDraft: Boolean): Boolean {
-                    val ed by app.editorInstance()
-                    val ic = ic()
-                    if (ic == null) { ed.externalComposing = false; return false }
-                    // D5 voice editing: a whole utterance such as "change Tuesday to Wednesday" edits the text
-                    // before the cursor instead of being typed. Only when the target is really there;
-                    // otherwise it is dictation as usual.
+                    val ic = verifiedConnection()
+                    if (ic == null || !ic.finishComposingText() || verifiedConnection() !== ic) return false
+                    // Voice editing replaces text only when the spoken target is present; otherwise dictate normally.
                     val voiceEditOn = com.humming.keyboard.Prefs.voiceEdit(app)
                     // Commands are read from this recording's raw words, not the cleaned text (1.8).
                     val spoken = spokenRaw.ifBlank { text }
                     if (voiceEditOn && com.humming.keyboard.VoiceEdit.parse(spoken) != null) {
-                        ic.beginBatchEdit()
-                        if (replacesDraft) ic.setComposingText("", 1)
-                        ic.finishComposingText()
-                        ic.endBatchEdit()
+                        proposedRecovery = false
                         val ctxChars = com.humming.keyboard.VoiceEdit.CONTEXT_CHARS
                         val before = ic.getTextBeforeCursor(ctxChars, 0)?.toString() ?: ""
                         val truncated = before.length >= ctxChars
@@ -378,9 +339,8 @@ object HummingVoice {
                             done = ic.commitText(text, 1)
                             if (done) remember(text)
                         } else if (o == null) {
-                            // "undo that": remove only the keyboard's own last dictated text (from this or an
-                            // earlier recording), only in the same field and if it still sits before the cursor
-                            val mine = lastCommit.takeIf { startedIn != null && lastCommitTarget == startedIn }
+                            // Undo only our own last dictation, still before the cursor in this same field.
+                            val mine = lastCommit.takeIf { lastCommitTarget == startedIn }
                             val n = com.humming.keyboard.VoiceEdit.undoCount(before, mine)
                             if (n > 0) ic.deleteSurroundingText(n, 0)
                             remember(null)
@@ -392,61 +352,61 @@ object HummingVoice {
                             remember(null)
                         }
                         ic.endBatchEdit()
-                        ed.externalComposing = false
                         return done
                     }
                     ic.beginBatchEdit()
-                    // commitText replaces the composing text: the draft when there is one, else nothing (the keyboard's
-                    // own composing word is fixed first).
-                    if (!replacesDraft) ic.finishComposingText()
                     val ok = ic.commitText(text, 1)
                     if (ok) remember(text)
                     ic.endBatchEdit()
-                    ed.externalComposing = false
-                    return ok
-                }
-                override fun clearComposing() {
-                    val ed by app.editorInstance()
-                    ic()?.let { ic ->
-                        ic.beginBatchEdit()
-                        ic.setComposingText("", 1)
-                        ic.finishComposingText()
-                        ic.endBatchEdit()
+                    if (!ok) {
+                        // A false result is ambiguous unless the original editor context is still intact.
+                        proposedRecovery = verifiedConnection() != null
                     }
-                    ed.externalComposing = false
+                    return ok
                 }
             },
             { p -> _state.update { it.copy(transcript = p) } },
             glue = glue,
             live = Prefs.liveTyping(app),
             adapt = { t -> com.humming.keyboard.DictationJoin.adapt(before, t, after, dictionary) },
-            // Bound to the field it started in: never replayed into another app or box (inOriginalField).
             target = startedIn,
+            editorDrafts = false,
             currentTarget = { focusedTarget() },
         )
         if (onlineMode) {
-            val o = com.humming.keyboard.OnlineSession(app, onPartial = { p -> onOnlinePartial(app, p) },
-                onLevel = { lv -> pushLevelValue(lv) })
+            val o = com.humming.keyboard.OnlineSession(
+                app,
+                onPartial = { p -> if (captureTicket == ticket) onOnlinePartial(app, p) },
+                onLevel = { lv -> if (captureTicket == ticket && online != null) pushLevelValue(lv) },
+            )
             if (!o.start()) {
-                fail("Online mode isn't available: ${o.error ?: "no speech service"}. Switch to Offline in Settings › Voice.")
-                output = null
+                fail(
+                    "Online speech unavailable: ${o.error ?: "no service"}. Use Offline in Voice settings.",
+                )
+                clearSession()
                 return
             }
             online = o
             DictationService.onStopRequested = { main.post { stopFromNotification() } }
             DictationService.begin(app)
-            _state.update { it.copy(phase = VoiceState.Phase.LISTENING, startedAt = SystemClock.elapsedRealtime(),
-                transcript = "", message = "", levels = emptyList(), level = 0f, downloadPct = -1,
-                offline = false, headset = null, incognito = dictationIncognito(app)) }
+            _state.update {
+                it.copy(
+                    phase = VoiceState.Phase.LISTENING, startedAt = SystemClock.elapsedRealtime(),
+                    transcript = "", message = "", levels = emptyList(), level = 0f, downloadPct = -1,
+                    offline = false, headset = null, incognito = dictationIncognito(app),
+                )
+            }
             return
         }
-        // No length limit: the recorder streams until the user stops it.
+        levelMeter.reset()
+        // No length limit: the recorder streams until the user stops it; the generation guards queued callbacks.
         val r = WavRecorder(ctx = app, onChunk = { buf: ShortArray, n: Int ->
             s?.feed(buf, n)
-            pushLevel(buf, n)
+            pushLevel(buf, n, ticket)
         })
         if (!r.start()) {
             s?.cancel()
+            clearSession()
             fail("Couldn't open the microphone.")
             return
         }
@@ -455,31 +415,45 @@ object HummingVoice {
         // Screen off or keyboard hidden must not end the dictation: foreground service + wake lock while the mic is on.
         DictationService.onStopRequested = { main.post { stopFromNotification() } }
         DictationService.begin(app)
-        _state.update { it.copy(phase = VoiceState.Phase.LISTENING, startedAt = SystemClock.elapsedRealtime(),
-            transcript = "", message = "", levels = emptyList(), level = 0f, downloadPct = -1,
-            offline = streaming && ModelStore.ready(app), headset = r.bluetoothName, incognito = dictationIncognito(app)) }
+        _state.update {
+            it.copy(
+                phase = VoiceState.Phase.LISTENING, startedAt = SystemClock.elapsedRealtime(),
+                transcript = "", message = "", levels = emptyList(), level = 0f, downloadPct = -1,
+                offline = voiceModel != null && ModelStore.ready(app, voiceModel),
+                headset = r.bluetoothName, incognito = dictationIncognito(app),
+            )
+        }
         if (BuildConfig.DEBUG) Log.i(TAG, "HUMMING_REC start streaming=$streaming")
     }
 
+    private fun showModelPreparation(model: com.humming.keyboard.VoiceModel) {
+        val status = ModelDownloader.state
+        when {
+            !status.running -> _state.update { it.copy(phase = VoiceState.Phase.ERROR) }
+            status.modelId != model.id -> {
+                _state.update { it.copy(downloadPct = -1) }
+                fail("Another voice model is downloading. Wait for it to finish, then retry.")
+            }
+            else -> {
+                val size = VoiceModels.formatBytes(model.downloadBytes)
+                _state.update {
+                    it.copy(
+                        downloadPct = status.pct.coerceAtLeast(0),
+                        message = "Getting the voice model (one time) · ${status.pct}% of $size",
+                    )
+                }
+            }
+        }
+    }
+
     private fun onPartial(text: String) {
-        if (session == null) return
+        if (session == null || focusedTarget() != startedTarget || !viewVisible) return
         output?.onPartial(text)
     }
 
     /** Online mode: the same on-device clean-up, personal dictionary and spoken commands as offline. */
-    private fun cleanOnline(app: Context, raw: String): com.humming.keyboard.VoiceCommands.Result {
-        val dict = Prefs.dictionary(app)
-        val pairs = Prefs.replacements(app)
-        val t = if (Prefs.cleanMode(app)) {
-            com.humming.keyboard.TextCleanup.apply(raw, dict, Prefs.accuracyMode(app), Prefs.removeFillers(app), pairs)
-        } else {
-            com.humming.keyboard.TextCleanup.applyDictionary(com.humming.keyboard.TextCleanup.replacePhrases(raw, pairs), dict)
-        }
-        return com.humming.keyboard.VoiceCommands.apply(t)
-    }
-
     private fun onOnlinePartial(app: Context, raw: String) {
-        if (online == null) return
+        if (online == null || focusedTarget() != startedTarget || !viewVisible) return
         output?.onPartial(cleanOnline(app, raw).text)
     }
 
@@ -487,20 +461,12 @@ object HummingVoice {
         _state.update { st -> st.copy(level = lv, levels = (st.levels + lv).takeLast(LEVEL_HISTORY)) }
     }
 
-    private var levelAcc = 0.0
-    private var levelN = 0
+    private val levelMeter = VoiceLevelMeter()
 
-    private fun pushLevel(buf: ShortArray, n: Int) {
-        var sum = 0.0
-        for (i in 0 until n) { val v = buf[i] / 32768.0; sum += v * v }
-        levelAcc += sum
-        levelN += n
-        if (levelN < 1600) return // ~10 updates per second at 16 kHz
-        val rms = sqrt(levelAcc / levelN)
-        levelAcc = 0.0; levelN = 0
-        // Speech RMS sits around 0.02–0.2; map to 0..1 on a soft log-ish curve.
-        val lv = (sqrt(rms * 12.0)).coerceIn(0.0, 1.0).toFloat()
+    private fun pushLevel(buf: ShortArray, n: Int, ticket: Long) {
+        val lv = levelMeter.accept(buf, n) ?: return
         main.post {
+            if (captureTicket != ticket || !recording()) return@post
             _state.update { st ->
                 val hist = (st.levels + lv).takeLast(LEVEL_HISTORY)
                 st.copy(level = lv, levels = hist)
@@ -514,135 +480,392 @@ object HummingVoice {
 
     /** Stop (the mic orb, tapped again): the rest of the words go into the field. */
     fun done() {
-        if (recording()) stop(toField = output?.attached ?: true) else if (!busy) close()
+        if (recording()) {
+            stop(toField = output?.attached ?: true)
+        } else if (!busy) {
+            close()
+        }
     }
 
-    /** Cancel: stop and take this dictation's words back out of the field (they are still kept in History). */
+    /** Cancel starts no final decode or new upload; it cannot recall audio already sent in Connected mode. */
     fun cancel() {
-        if (recording()) stop(toField = false, discard = true) else if (!busy) close()
+        clearRecovery()
+        if (recording()) {
+            stop(toField = false, discard = true)
+        } else if (busy) {
+            discardWhileFinishing = true
+            output?.discard()
+            finishingOnline?.cancel()
+            close()
+        } else {
+            close()
+        }
     }
 
     fun close() {
-        // Never leave the microphone running behind a closed panel; what was said is kept.
-        if (recording()) { stop(toField = output?.attached ?: false); return }
-        _state.update { VoiceState(clean = it.clean, downloadPct = it.downloadPct, offline = it.offline,
-            message = if (it.downloadPct >= 0) it.message else "") }
+        if (recording()) {
+            stop(toField = output?.attached ?: false)
+            return
+        }
+        _state.update {
+            VoiceState(
+                clean = it.clean,
+                downloadPct = it.downloadPct,
+                offline = it.offline,
+                message = if (it.downloadPct >= 0) it.message else "",
+                routeLabel = it.routeLabel,
+            )
+        }
     }
 
     /** Set by the keyboard when its incognito mode is on (private fields, or the incognito toggle). */
     @Volatile var keyboardIncognito: Boolean = false
+        set(value) {
+            field = value
+            if (value) updatePrivateInput()
+        }
 
-    /** Set by the keyboard: the focused field is a password field or asked for no personalised learning. */
+    /** Set on onStartInput, even when the keyboard view is not visible. */
     @Volatile var fieldForcesIncognito: Boolean = false
+        set(value) {
+            field = value
+            if (value) updatePrivateInput()
+        }
 
-    /** Incognito right now: no voice history, no AI clean-up. */
     fun incognito(ctx: Context): Boolean = keyboardIncognito || fieldForcesIncognito || Prefs.voiceIncognito(ctx)
 
-    /** Privacy state captured when this dictation started (see [start]); it only ever makes a dictation stricter. */
     @Volatile private var sessionIncognito = false
 
-    /** Incognito for the running dictation: private when it started or private now. */
     private fun dictationIncognito(ctx: Context): Boolean = sessionIncognito || incognito(ctx)
 
-    private fun stop(toField: Boolean, discard: Boolean = false) {
-        val r = recorder
-        val o = online
-        if (r == null && o == null) return
+    fun onEditorChanged() {
+        updatePrivateInput()
+        if (startedTarget != null && focusedTarget() != startedTarget) {
+            _state.update { it.copy(transcript = "") }
+        }
+        refreshRecovery()
+    }
+
+    fun onEditorSelectionChanged(start: Int, end: Int) {
+        if (startedTarget != null && focusedTarget() == startedTarget) captureCursor?.observeCursor(start, end)
+        if (_state.value.phase == VoiceState.Phase.RECOVERABLE) {
+            refreshRecovery(reportedCursor = start >= 0 && start == end)
+        }
+    }
+
+    fun onImeDestroyed() {
+        viewVisible = false
+        cancel()
+    }
+
+    private fun updatePrivateInput() {
         val app = appContext ?: return
-        // Snapshot this dictation's privacy now: a new dictation may start (and overwrite sessionIncognito) while this
-        // one is still being transcribed on the worker thread below.
-        val keepPrivate = dictationIncognito(app)
+        if (!incognito(app)) return
+        if (route != null) sessionIncognito = true
+        clearRecovery()
+        lastCommit = null
+        lastCommitTarget = null
+        if (_state.value.phase == VoiceState.Phase.RECOVERABLE) close()
+        // Don't leave a connected microphone running when Android moves into a private field.
+        if (online != null || (fieldForcesIncognito && recording())) cancel()
+    }
+
+    private fun clearRecovery() {
+        recovery.clear()
+        main.removeCallbacks(expireRecovery)
+    }
+
+    private fun refreshRecovery(
+        message: String = "Dictation not inserted. Place the cursor, then tap Insert.",
+        reportedCursor: Boolean? = null,
+    ) {
+        val app = appContext ?: return
+        val target = focusedTarget()
+        if (!viewVisible || !recovery.visible(target?.packageName, incognito(app))) {
+            if (_state.value.phase == VoiceState.Phase.RECOVERABLE) close()
+            return
+        }
+        val editor by app.editorInstance()
+        _state.update {
+            it.copy(
+                open = true,
+                phase = VoiceState.Phase.RECOVERABLE,
+                transcript = "",
+                recoveryCanInsert = reportedCursor ?: editor.activeContent.selection.isCursorMode,
+                message = message,
+            )
+        }
+    }
+
+    fun discardRecoveredDraft() {
+        clearRecovery()
+        close()
+    }
+
+    fun insertRecoveredDraft() {
+        val app = appContext ?: return
+        if (recording() || busy || !viewVisible) return
+        val ime = dev.patrickgold.florisboard.FlorisImeService
+        val target = focusedTarget()
+        val editor by app.editorInstance()
+        val hasCursor = editor.activeContent.selection.isCursorMode
+        val inserted = recovery.insert(target?.packageName, incognito(app), hasCursor) { text ->
+            val ic = ime.currentInputConnection()
+            if (ic == null || focusedTarget() != target || !ic.getSelectedText(0).isNullOrEmpty()) {
+                DictationRecovery.Insertion.NOT_ATTEMPTED
+            } else {
+                val before = ic.getTextBeforeCursor(DictationCursorGuard.CONTEXT_CHARS, 0)?.toString()
+                if (before == null || !ic.finishComposingText()) {
+                    DictationRecovery.Insertion.NOT_ATTEMPTED
+                } else {
+                    val put = com.humming.keyboard.DictationJoin.glue(before) + text
+                    if (ic.commitText(put, 1)) {
+                        DictationRecovery.Insertion.INSERTED
+                    } else {
+                        DictationRecovery.Insertion.UNCERTAIN
+                    }
+                }
+            }
+        }
+        when (inserted) {
+            DictationRecovery.Insertion.INSERTED -> discardRecoveredDraft()
+            DictationRecovery.Insertion.NOT_ATTEMPTED -> {
+                refreshRecovery("Place a cursor without selecting text, then tap Insert.")
+            }
+            DictationRecovery.Insertion.UNCERTAIN -> {
+                clearRecovery()
+                fail("Could not confirm insertion. Check the field before dictating again.")
+            }
+        }
+    }
+
+    private fun clearSession() {
+        session = null
+        output = null
+        route = null
+        startedTarget = null
+        spokenRaw = ""
+        captureCursor = null
+        finishingOnline = null
+        providerAtStart = LlmCleanup.Provider.OFF
+        sessionIncognito = false
+        busy = false
+    }
+
+    @Suppress("ReturnCount") // Invalid or cancelled state never runs the final decode.
+    private fun stop(toField: Boolean, discard: Boolean = false) {
+        if (!recording()) return
+        val app = appContext ?: return
+        val selected = route ?: return
+        val capture = Capture(recorder, online, session)
+        val finish = Finish(
+            selected,
+            providerAtStart,
+            startedTarget?.packageName,
+            dictationIncognito(app),
+            toField,
+            SystemClock.elapsedRealtime(),
+        )
         output?.onStop()
-        if (discard) output?.discard()
         recorder = null
         online = null
+        ++captureTicket
         DictationService.end(app)
         DictationService.onStopRequested = null
         busy = true
-        val stopAt = SystemClock.elapsedRealtime()
-        val clip = r?.stop() ?: com.humming.keyboard.AudioClip(ByteArray(0), WavRecorder.SAMPLE_RATE)
-        val s = session
-        _state.update { it.copy(phase = VoiceState.Phase.FINISHING, level = 0f,
-            open = !discard && it.open) }
+        finishingOnline = capture.online
+
+        _state.update {
+            it.copy(phase = VoiceState.Phase.FINISHING, level = 0f, levels = emptyList(), open = !discard && it.open)
+        }
+        if (discard) {
+            dropCapture(capture)
+        } else {
+            Thread({
+                val startNs = System.nanoTime()
+                val decoded = runCatching { decode(app, capture, finish) }
+                val ms = (System.nanoTime() - startNs) / 1_000_000
+                main.post { finishOnMain(app, finish, decoded, ms) }
+            }, "humming-finish").start()
+        }
+    }
+
+    private fun dropCapture(capture: Capture) {
+        output?.discard()
+        capture.online?.cancel()
+        close()
+        // AudioRecord.stop joins its capture thread; don't block the editor while the cancelled recorder unwinds.
         Thread({
-            val started = System.nanoTime()
-            var spoken = ""
-            val result: Result<Pair<String, String>> = runCatching {
-                var instruction: String? = null
-                var (text, engine) = if (o != null) {
-                    val raw = o.finish()
-                    spoken = raw
-                    if (raw.isBlank() && o.error != null) throw TranscriberUnavailable(o.error ?: "")
-                    val c = cleanOnline(app, raw)
-                    instruction = c.instruction
-                    Pair(c.text, "online · speech service")
-                } else if (s != null) {
-                    val res = s.finish()
-                    spoken = res.raw
-                    if (res.text.isBlank() && res.error != null) throw TranscriberUnavailable(res.error)
-                    instruction = res.instruction
-                    Pair(res.text, "on-device · ${CoreLoader.variant}")
-                } else {
-                    val res = DictationPipeline.run(app, clip)
-                    spoken = res.raw
-                    Pair(res.text, res.engine)
-                }
-                // Optional AI clean-up with the user's own key (never in incognito; failure keeps the text above).
-                if (!discard && com.humming.keyboard.LlmCleanup.enabled(app, keepPrivate || incognito(app), text)) {
-                    main.post { _state.update { it.copy(message = "AI clean-up…") } }
-                    runCatching { com.humming.keyboard.LlmCleanup.polish(app, text, instruction) }
-                        .onSuccess { text = it; engine += " + AI clean-up" }
-                        .onFailure { e -> main.post { _state.update { it.copy(message = "AI clean-up failed (${e.message}); kept the on-device text") } } }
-                }
-                Pair(text, engine)
-            }
-            val ms = (System.nanoTime() - started) / 1_000_000
-            result.getOrNull()?.let { (text, engine) ->
-                if (text.isNotBlank() && !(keepPrivate || incognito(app))) runCatching { HistoryStore(app).add(text, engine, ms, clip) }
-            }
-            main.post {
-                result.onSuccess { (text, engine) ->
-                    spokenRaw = spoken
-                    val out = output
-                    // A whole-utterance "undo that" is consumed by the voice commands (blank text); with edit
-                    // by voice on it still removes the keyboard's own last dictated text in this field (1.8).
-                    val undoOnly = !discard && toField && out != null && text.isBlank() &&
-                        com.humming.keyboard.Prefs.voiceEdit(app) &&
-                        com.humming.keyboard.VoiceEdit.parse(spoken) == com.humming.keyboard.VoiceEdit.Command.Undo
-                    if (discard) {
-                        // Cancelled: the words already typed were taken back out in stop().
-                    } else if (undoOnly) {
-                        out?.onFinal(spoken)
-                    } else if (text.isBlank()) {
-                        out?.onFinal("")
-                    } else if (!toField || out == null) {
-                        out?.onFinal(text, toField = false)
-                    } else {
-                        out.onFinal(text)
-                    }
-                    if (BuildConfig.DEBUG) Log.i(TAG, "HUMMING_FINAL engine=$engine chars=${text.length} " +
-                        "stop_to_insert_ms=${SystemClock.elapsedRealtime() - stopAt} to_field=$toField")
-                    session = null; output = null; busy = false
-                    if (text.isBlank() && toField && !undoOnly) {
-                        _state.update { it.copy(phase = VoiceState.Phase.ERROR, transcript = "",
-                            message = "Didn't catch that. Tap the mic and try again.") }
-                    } else {
-                        close()
-                    }
-                }.onFailure { e ->
-                    output?.onFinal("")
-                    session = null; output = null; busy = false
-                    fail("Couldn't transcribe: ${e.message ?: e.javaClass.simpleName}")
+            try {
+                capture.recorder?.stop(keepAudio = false)
+            } finally {
+                capture.stream?.cancel()
+                main.post {
+                    clearSession()
+                    close()
                 }
             }
-        }, "humming-finish").start()
+        }, "humming-cancel").start()
+    }
+
+    private fun decode(app: Context, capture: Capture, finish: Finish): Decoded =
+        decodeCapture(app, capture, finish) { decoded, instruction ->
+            polishConnected(app, finish, decoded, instruction)
+        }
+
+    private fun polishConnected(app: Context, finish: Finish, decoded: Decoded, instruction: String?): Decoded {
+        val privateNow = finish.keepPrivate || dictationIncognito(app)
+        val routeAllowsText = finish.selected.canSendText(finish.provider != LlmCleanup.Provider.OFF, privateNow)
+        val providerStillChosen = routeAllowsText && LlmCleanup.provider(app) == finish.provider
+        val eligible =
+            !discardWhileFinishing && providerStillChosen && LlmCleanup.enabled(app, privateNow, decoded.text)
+        if (!eligible) return decoded
+
+        main.post { if (!discardWhileFinishing) _state.update { it.copy(message = "AI clean-up…") } }
+        val polished = if (discardWhileFinishing || dictationIncognito(app)) {
+            null
+        } else {
+            runCatching {
+                LlmCleanup.polish(app, decoded.text, instruction, expectedProvider = finish.provider)
+            }.getOrNull()
+        }
+        return if (polished ==
+            null
+        ) {
+            decoded
+        } else {
+            decoded.copy(text = polished, engine = decoded.engine + " + AI clean-up")
+        }
+    }
+
+    private fun finishOnMain(app: Context, finish: Finish, result: Result<Decoded>, ms: Long) {
+        if (discardWhileFinishing) {
+            clearSession()
+            close()
+            return
+        }
+        result.onSuccess { applyFinal(app, finish, it, ms) }.onFailure { e ->
+            output?.onFinal("")
+            clearSession()
+            fail("Couldn't transcribe: ${e.message ?: e.javaClass.simpleName}")
+        }
+    }
+
+    private fun applyFinal(app: Context, finish: Finish, decoded: Decoded, ms: Long) {
+        spokenRaw = decoded.raw
+        val text = decoded.text
+        val isPrivate = finish.keepPrivate || dictationIncognito(app)
+        val undoOnly = finish.toField && text.isBlank() && Prefs.voiceEdit(app) &&
+            com.humming.keyboard.VoiceEdit.parse(decoded.raw) == com.humming.keyboard.VoiceEdit.Command.Undo
+        val inserted = output?.onFinal(if (undoOnly) decoded.raw else text, toField = finish.toField) == true
+        val offer = !inserted && proposedRecovery && recovery.offer(text, finish.originalApp, isPrivate)
+        if (offer) {
+            main.removeCallbacks(expireRecovery)
+            main.postDelayed(expireRecovery, DictationRecovery.TTL_MS)
+        }
+        if (BuildConfig.DEBUG) {
+            Log.i(
+                TAG,
+                "HUMMING_FINAL engine=${decoded.engine} chars=${text.length} " +
+                    "stop_to_insert_ms=${SystemClock.elapsedRealtime() - finish.stopAt} to_field=$inserted",
+            )
+        }
+        clearSession()
+        showDelivery(app, Delivery(inserted, isPrivate, undoOnly, offer), decoded, ms)
+    }
+
+    private fun showDelivery(app: Context, delivery: Delivery, decoded: Decoded, ms: Long) {
+        val text = decoded.text
+        when {
+            delivery.inserted -> {
+                close()
+                if (!delivery.isPrivate && text.isNotBlank()) {
+                    Thread({
+                        runCatching { HistoryStore(app).add(text, decoded.engine, ms, decoded.clip) }
+                    }, "humming-history").start()
+                }
+            }
+            delivery.offer -> {
+                close()
+                refreshRecovery()
+            }
+            text.isBlank() && !delivery.undoOnly && viewVisible -> _state.update {
+                it.copy(
+                    phase = VoiceState.Phase.NO_SPEECH,
+                    transcript = "",
+                    message = "No speech heard. Tap the mic to try again.",
+                )
+            }
+            !delivery.isPrivate && viewVisible && text.isNotBlank() -> {
+                fail("Could not confirm insertion. Check the field before dictating again.")
+            }
+            else -> close()
+        }
     }
 
     /** Screenshot/preview hook: a mid-dictation state with fake levels. */
     fun previewListening(text: String, clean: Boolean = true) {
-        val lv = List(LEVEL_HISTORY) { i -> (0.25f + 0.6f * kotlin.math.abs(sin(i * 0.55f)) * (0.5f + 0.5f * ((i * 37) % 11) / 10f)).coerceIn(0f, 1f) }
-        _state.value = VoiceState(open = true, phase = VoiceState.Phase.LISTENING, transcript = text, level = 0.62f,
-            levels = lv, startedAt = SystemClock.elapsedRealtime() - 14_000, clean = clean)
+        _state.value = VoiceMeterPreview.state(text, clean, LEVEL_HISTORY)
+    }
+}
+
+private fun cleanOnline(app: Context, raw: String): com.humming.keyboard.VoiceCommands.Result {
+    val dict = Prefs.dictionary(app)
+    val pairs = Prefs.replacements(app)
+    val t = if (Prefs.cleanMode(app)) {
+        com.humming.keyboard.TextCleanup.apply(raw, dict, Prefs.accuracyMode(app), Prefs.removeFillers(app), pairs)
+    } else {
+        com.humming.keyboard.TextCleanup.applyDictionary(
+            com.humming.keyboard.TextCleanup.replacePhrases(raw, pairs),
+            dict,
+        )
+    }
+    return com.humming.keyboard.VoiceCommands.apply(t)
+}
+
+private data class Capture(val recorder: WavRecorder?, val online: OnlineSession?, val stream: StreamingSession?)
+
+private data class Finish(
+    val selected: DictationRoute,
+    val provider: LlmCleanup.Provider,
+    val originalApp: String?,
+    val keepPrivate: Boolean,
+    val toField: Boolean,
+    val stopAt: Long,
+)
+
+private data class Decoded(val text: String, val engine: String, val raw: String, val clip: AudioClip)
+
+private data class Delivery(val inserted: Boolean, val isPrivate: Boolean, val undoOnly: Boolean, val offer: Boolean)
+
+private fun decodeCapture(
+    app: Context,
+    capture: Capture,
+    finish: Finish,
+    polish: (Decoded, String?) -> Decoded,
+): Decoded {
+    val retain = !finish.keepPrivate || finish.selected == DictationRoute.TEST
+    val clip = capture.recorder?.stop(keepAudio = retain) ?: AudioClip(ByteArray(0), WavRecorder.SAMPLE_RATE)
+    return when (finish.selected) {
+        DictationRoute.CONNECTED -> {
+            val recognizer = checkNotNull(capture.online)
+            val raw = recognizer.finish()
+            if (raw.isBlank() && recognizer.error != null) {
+                throw TranscriberUnavailable(recognizer.error.orEmpty())
+            }
+            val result = cleanOnline(app, raw)
+            val decoded = Decoded(result.text, "online · speech service", raw, clip)
+            polish(decoded, result.instruction)
+        }
+        DictationRoute.ON_DEVICE -> {
+            val result = checkNotNull(capture.stream).finish()
+            if (result.text.isBlank() && result.error != null) throw TranscriberUnavailable(result.error)
+            Decoded(result.text, "on-device · ${CoreLoader.variant}", result.raw, clip)
+        }
+        DictationRoute.TEST -> {
+            val result = DictationPipeline.runTest(clip)
+            Decoded(result.text, result.engine, result.raw, clip)
+        }
     }
 }
 
@@ -650,7 +873,8 @@ object HummingVoice {
  * UI
  * -------------------------------------------------------------------------------------------------------------- */
 
-/** Humming palette. The accent gradient is the brand; surfaces follow the keyboard theme's day/night. */
+/** Atelier Ink & Alabaster palette; surfaces follow the keyboard theme's day/night. */
+@Suppress("MagicNumber")
 data class HummingPalette(
     val background: Color,
     val surface: Color,
@@ -660,7 +884,7 @@ data class HummingPalette(
     val accentEnd: Color,
     val onAccent: Color,
     val rec: Color,
-    val ok: Color = Color(0xFF1E9E5A),
+    val ok: Color = Color(0xFF15693F),
     /** Accent for small text and icons on accent-tinted surfaces: meets 4.5:1 there (docs/BRAND.md tokens). */
     val accentText: Color = accentStart,
 ) {
@@ -668,15 +892,14 @@ data class HummingPalette(
 
     companion object {
         val Light = HummingPalette(
-            background = Color(0xFFEEF0F5), surface = Color(0xFFFFFFFF), onBackground = Color(0xFF11131A),
-            // 1.7 contrast pass: secondary and ok darkened so 12-13sp pill text meets 4.5:1 on its tinted pill.
-            secondary = Color(0xFF545A6A), accentStart = Color(0xFFE5486B), accentEnd = Color(0xFFCA349C),
-            onAccent = Color.White, rec = Color(0xFFFF3B5C), ok = Color(0xFF136B3D), accentText = Color(0xFFB03050),
+            background = Color(0xFFF2EFEA), surface = Color(0xFFFFFFFF), onBackground = Color(0xFF181715),
+            secondary = Color(0xFF5C5750), accentStart = Color(0xFFC83E67), accentEnd = Color(0xFF9E295E),
+            onAccent = Color.White, rec = Color(0xFFC42344), ok = Color(0xFF15693F), accentText = Color(0xFF9A2B4B),
         )
         val Dark = HummingPalette(
-            background = Color(0xFF121418), surface = Color(0xFF24272E), onBackground = Color(0xFFF3F4F8),
-            secondary = Color(0xFF9BA1AF), accentStart = Color(0xFFF0607F), accentEnd = Color(0xFFD9479F),
-            onAccent = Color.White, rec = Color(0xFFFF4D6A), ok = Color(0xFF3DD68C),
+            background = Color(0xFF0E0D0F), surface = Color(0xFF161518), onBackground = Color(0xFFF4F1EC),
+            secondary = Color(0xFFB5AFA7), accentStart = Color(0xFFE56B8A), accentEnd = Color(0xFFC23E61),
+            onAccent = Color.White, rec = Color(0xFFFF5270), ok = Color(0xFF56D496), accentText = Color(0xFFEE7D99),
         )
     }
 }
@@ -689,7 +912,11 @@ fun HummingMicButton(isNight: Boolean, modifier: Modifier = Modifier, size: Dp =
     val p = if (isNight) HummingPalette.Dark else HummingPalette.Light
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.88f else 1f, spring(dampingRatio = 0.45f, stiffness = 600f), label = "micPress")
+    val scale by animateFloatAsState(
+        if (pressed) 0.88f else 1f,
+        spring(dampingRatio = 0.45f, stiffness = 600f),
+        label = "micPress",
+    )
     // 1.7: the touch target fills the Smartbar's height and is at least 48dp wide; the visible circle keeps the size
     // the user picked (Settings > Smartbar). Same 50dp footprint as before (6 + 38 + 6).
     Box(
@@ -698,7 +925,10 @@ fun HummingMicButton(isNight: Boolean, modifier: Modifier = Modifier, size: Dp =
             .fillMaxHeight()
             .widthIn(min = 48.dp)
             .combinedClickable(
-                interactionSource = interaction, indication = null, role = Role.Button, onLongClickLabel = "More voice options",
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onLongClickLabel = "More voice options",
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     HummingVoice.toggle(context)
@@ -706,8 +936,11 @@ fun HummingMicButton(isNight: Boolean, modifier: Modifier = Modifier, size: Dp =
                 // Long-press: choose the voice engine (Humming offline, or Gboard's voice typing when installed).
                 onLongClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    if (com.humming.keyboard.GboardHandoff.available(context)) HummingVoice.showMenu(true)
-                    else HummingVoice.toggle(context)
+                    if (com.humming.keyboard.GboardHandoff.available(context)) {
+                        HummingVoice.showMenu(true)
+                    } else {
+                        HummingVoice.toggle(context)
+                    }
                 },
             )
             .semantics { contentDescription = "Dictate with Humming. Long-press for more voice options" },
@@ -716,245 +949,35 @@ fun HummingMicButton(isNight: Boolean, modifier: Modifier = Modifier, size: Dp =
         Box(
             modifier = Modifier
                 .size(size)
-                .graphicsLayer { scaleX = scale; scaleY = scale } // press spring in the draw phase, no recomposition
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                } // press spring in the draw phase, no recomposition
                 .shadow(elevation = 6.dp, shape = CircleShape, ambientColor = p.accentStart, spotColor = p.accentStart)
                 .clip(CircleShape)
                 .background(p.accentBrush),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.Mic, contentDescription = null, tint = p.onAccent, modifier = Modifier.size(size * 0.56f))
-        }
-    }
-}
-
-/** Full-height voice panel shown in place of the keyboard while dictating. */
-@Composable
-fun VoiceInputLayout(isNight: Boolean, height: Dp, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val haptic = LocalHapticFeedback.current
-    val st by HummingVoice.state.collectAsState()
-    val p = if (isNight) HummingPalette.Dark else HummingPalette.Light
-    val listening = st.phase == VoiceState.Phase.LISTENING
-    val finishing = st.phase == VoiceState.Phase.FINISHING
-
-    var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
-    LaunchedEffect(listening) {
-        if (listening) while (true) { now = SystemClock.elapsedRealtime(); delay(250) } // ends when the key changes
-    }
-    val secs = if (st.startedAt > 0) ((now - st.startedAt) / 1000).coerceAtLeast(0) else 0
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(height)
-            .background(p.background)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-    ) {
-        // Top row: Clean mode chip, status + timer.
-        // 1.7: 48dp tall so the Clean chip's touch target meets the 48dp minimum; the visible pill stays compact.
-        Row(modifier = Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-            val chipShape = RoundedCornerShape(50)
-            Box(
-                modifier = Modifier
-                    .height(48.dp)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() }, indication = null,
-                        role = Role.Switch, onClickLabel = if (st.clean) "Switch to verbatim" else "Switch to clean",
-                    ) {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        HummingVoice.toggleClean(context)
-                    }
-                    .semantics { stateDescription = if (st.clean) "Clean mode on" else "Clean mode off, verbatim" },
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                Row(
-                    modifier = Modifier
-                        .clip(chipShape)
-                        .then(if (st.clean) Modifier.background(p.accentStart.copy(alpha = 0.14f)) else Modifier.border(1.dp, p.secondary.copy(alpha = 0.5f), chipShape))
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Icons.Rounded.AutoAwesome, null, tint = if (st.clean) p.accentText else p.secondary, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(if (st.clean) "Clean" else "Verbatim", color = if (st.clean) p.accentText else p.secondary,
-                        fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                }
-            }
-            // Humming M5: where the words go. "Offline" = the model is on the phone, no network is used.
-            if (st.offline) {
-                Spacer(Modifier.width(8.dp))
-                StatusPill(p, if (st.headset != null) Icons.Rounded.Headset else Icons.Rounded.CloudOff,
-                    if (st.headset != null) "Offline · headset" else "Offline", p.ok)
-            }
-            if (st.incognito) {
-                Spacer(Modifier.width(6.dp))
-                // Online mode still sends audio to the phone's speech service in incognito; there incognito only skips history.
-                StatusPill(p, Icons.Rounded.VisibilityOff, if (st.offline) "Private" else "No history", p.secondary)
-            }
-            Spacer(Modifier.weight(1f))
-            if (listening) {
-                val blink = rememberInfiniteTransition(label = "rec")
-                val a by blink.animateFloat(1f, 0.25f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "recDot")
-                // Alpha is read in the layer (draw phase), so the blink does not recompose the panel every frame.
-                Box(Modifier.size(8.dp).graphicsLayer { alpha = a }.clip(CircleShape).background(p.rec))
-                Spacer(Modifier.width(8.dp))
-            }
-            Text(
-                when {
-                    listening -> String.format(java.util.Locale.US, "%d:%02d", secs / 60, secs % 60)
-                    finishing -> "Finishing…"
-                    st.downloadPct >= 0 -> "${st.downloadPct}%"
-                    else -> ""
-                },
-                color = p.secondary, fontSize = 13.sp, fontWeight = FontWeight.Medium,
+            Icon(
+                Icons.Rounded.Mic,
+                contentDescription = null,
+                tint = p.onAccent,
+                modifier = Modifier.size(size * 0.56f),
             )
         }
-
-        // Live transcript.
-        val scroll = rememberScrollState()
-        LaunchedEffect(st.transcript) { scroll.animateScrollTo(scroll.maxValue) }
-        Box(modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp)) {
-            val placeholder = when {
-                st.message.isNotEmpty() -> st.message
-                listening -> "Start talking…"
-                finishing -> "Polishing your words…"
-                else -> ""
-            }
-            val needsModel = !st.offline && st.transcript.isEmpty() && st.message.isNotEmpty() && !listening && !finishing
-            Text(
-                text = st.transcript.ifEmpty { placeholder },
-                color = if (st.transcript.isEmpty()) p.secondary else p.onBackground,
-                fontSize = if (st.transcript.length > 140) 18.sp else 22.sp,
-                lineHeight = if (st.transcript.length > 140) 25.sp else 30.sp,
-                fontWeight = if (st.transcript.isEmpty()) FontWeight.Normal else FontWeight.Medium,
-                textAlign = if (st.transcript.isEmpty()) TextAlign.Center else TextAlign.Start,
-                modifier = Modifier.fillMaxWidth().verticalScroll(scroll).padding(horizontal = 6.dp)
-                    .then(if (st.transcript.isEmpty()) Modifier.padding(top = 18.dp) else Modifier)
-                    .then(if (needsModel) Modifier.clickable { openVoiceSettings(context) } else Modifier),
-            )
-        }
-
-        // Bottom row: Cancel · orb. One control: tap the orb to start, tap it again to stop (words are typed live).
-        Row(modifier = Modifier.fillMaxWidth().height(124.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween) {
-            RoundAction(p, onClick = {
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                HummingVoice.cancel()
-            }) { Icon(Icons.Rounded.Close, if (listening) "Cancel and remove these words" else "Close", tint = p.onBackground,
-                modifier = Modifier.size(24.dp)) }
-
-            MicOrb(p, st, onClick = {
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                if (listening) HummingVoice.done() else if (!finishing) HummingVoice.start(context)
-            })
-
-            // Balances the Cancel button so the orb stays centred.
-            Spacer(Modifier.size(52.dp))
-        }
-        Text(
-            when {
-                listening -> "Tap the circle to stop · no time limit"
-                finishing -> ""
-                else -> "Tap the circle to talk"
-            },
-            color = p.secondary, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
-
-@Composable
-private fun StatusPill(p: HummingPalette, icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tint: Color) {
-    Row(
-        modifier = Modifier.clip(RoundedCornerShape(50)).background(tint.copy(alpha = 0.13f)).padding(horizontal = 9.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, null, tint = tint, modifier = Modifier.size(13.dp))
-        Spacer(Modifier.width(4.dp))
-        Text(label, color = tint, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
 /** Settings > Voice (model download and management). */
 fun openVoiceSettings(ctx: Context) {
     runCatching {
-        ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("ui://florisboard/settings/voice"))
-            .addCategory(Intent.CATEGORY_BROWSABLE) // without it the app treats the VIEW intent as an extension import
-            .setPackage(ctx.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        ctx.startActivity(
+            Intent(Intent.ACTION_VIEW, android.net.Uri.parse("ui://florisboard/settings/voice"))
+                .addCategory(Intent.CATEGORY_BROWSABLE)
+                .setPackage(ctx.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
     }
 }
-
-@Composable
-private fun RoundAction(p: HummingPalette, onClick: () -> Unit, content: @Composable () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val sc by animateFloatAsState(if (pressed) 0.9f else 1f, spring(dampingRatio = 0.5f, stiffness = 700f), label = "round")
-    Box(
-        modifier = Modifier
-            .scale(sc)
-            .size(52.dp)
-            .shadow(1.dp, CircleShape)
-            .clip(CircleShape)
-            .background(p.surface)
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { content() }
-}
-
-/** The orb: gradient mic with a radial live-level ring and a breathing halo; a spinner arc while finishing. */
-@Composable
-private fun MicOrb(p: HummingPalette, st: VoiceState, onClick: () -> Unit) {
-    val listening = st.phase == VoiceState.Phase.LISTENING
-    val finishing = st.phase == VoiceState.Phase.FINISHING
-    val level by animateFloatAsState(st.level, tween(120, easing = LinearEasing), label = "level")
-    val inf = rememberInfiniteTransition(label = "orb")
-    val breath by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breath")
-    val spin by inf.animateFloat(0f, 360f, infiniteRepeatable(tween(1000, easing = LinearEasing)), label = "spin")
-    val levels = st.levels
-    Box(modifier = Modifier.size(124.dp).clickable(indication = null, interactionSource = remember { MutableInteractionSource() },
-            role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val c = Offset(size.width / 2f, size.height / 2f)
-            val orbR = 38.dp.toPx()
-            if (listening) {
-                // Halo that swells with the voice.
-                val haloR = orbR * (1.18f + 0.35f * level + 0.06f * breath)
-                drawCircle(p.accentStart.copy(alpha = 0.16f + 0.10f * level), radius = haloR, center = c)
-                // Radial level bars (the last ~4 s of speech, newest at the top).
-                val n = 40
-                for (i in 0 until n) {
-                    val v = levels.getOrNull(levels.size - 1 - i) ?: 0f
-                    val ang = (-PI / 2 + 2 * PI * i / n).toFloat()
-                    val r0 = orbR + 4.dp.toPx()
-                    val r1 = r0 + 2.dp.toPx() + v * 14.dp.toPx()
-                    drawLine(
-                        color = p.accentEnd.copy(alpha = 0.35f + 0.6f * v),
-                        start = Offset(c.x + r0 * cos(ang), c.y + r0 * sin(ang)),
-                        end = Offset(c.x + r1 * cos(ang), c.y + r1 * sin(ang)),
-                        strokeWidth = 2.5.dp.toPx(), cap = StrokeCap.Round,
-                    )
-                }
-            } else if (st.downloadPct >= 0) {
-                drawCircle(p.secondary.copy(alpha = 0.2f), radius = orbR + 6.dp.toPx(), center = c, style = Stroke(3.dp.toPx()))
-                drawArc(p.accentStart, -90f, 3.6f * st.downloadPct, false,
-                    topLeft = Offset(c.x - orbR - 6.dp.toPx(), c.y - orbR - 6.dp.toPx()),
-                    size = androidx.compose.ui.geometry.Size((orbR + 6.dp.toPx()) * 2, (orbR + 6.dp.toPx()) * 2),
-                    style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
-            }
-            if (finishing) {
-                val rr = orbR + 6.dp.toPx()
-                drawArc(p.accentEnd, spin, 90f, false, topLeft = Offset(c.x - rr, c.y - rr),
-                    size = androidx.compose.ui.geometry.Size(rr * 2, rr * 2), style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
-            }
-            drawCircle(brush = Brush.linearGradient(listOf(p.accentStart, p.accentEnd), start = Offset(c.x - orbR, c.y - orbR),
-                end = Offset(c.x + orbR, c.y + orbR)), radius = orbR * (if (listening) 1f + 0.05f * level else 1f), center = c)
-        }
-        Icon(if (listening) Icons.Rounded.Stop else Icons.Rounded.Mic,
-            contentDescription = if (listening) "Stop dictating" else "Start dictating",
-            tint = p.onAccent, modifier = Modifier.size(if (listening) 30.dp else 36.dp))
-    }
-}
-
 
 /** Long-press on the mic: pick the voice engine. Shown over the keys; tap outside to dismiss. */
 @Composable
@@ -964,7 +987,12 @@ fun VoiceEngineMenu(isNight: Boolean, modifier: Modifier = Modifier) {
     val st by HummingVoice.state.collectAsState()
     Box(
         modifier = modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.28f))
-            .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { HummingVoice.showMenu(false) },
+            .clickable(
+                indication = null,
+                interactionSource = remember {
+                    MutableInteractionSource()
+                },
+            ) { HummingVoice.showMenu(false) },
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(
@@ -972,16 +1000,29 @@ fun VoiceEngineMenu(isNight: Boolean, modifier: Modifier = Modifier) {
                 .shadow(8.dp, RoundedCornerShape(20.dp)).clip(RoundedCornerShape(20.dp)).background(p.surface)
                 .padding(vertical = 8.dp),
         ) {
-            Text("Dictate with", color = p.secondary, fontSize = 13.sp, fontWeight = FontWeight.Medium,
-                modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp))
+            Text(
+                "Dictate with",
+                color = p.secondary,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
+            )
             val onlineEngine = com.humming.keyboard.Prefs.engine(context) == com.humming.keyboard.Prefs.ENGINE_ONLINE
-            EngineRow(p, "Humming", if (onlineEngine) "Online · uses the phone's speech service" else "Offline · on this phone · private",
-                brush = p.accentBrush) {
+            EngineRow(
+                p,
+                "Humming",
+                if (onlineEngine) "Online · uses the phone's speech service" else "Offline · on this phone · private",
+                brush = p.accentBrush,
+            ) {
                 HummingVoice.showMenu(false)
                 HummingVoice.start(context)
             }
-            EngineRow(p, "Gboard voice typing", "Google's voice typing (Rambler on Pixel). Gboard's keyboard button brings you back.",
-                brush = Brush.linearGradient(listOf(Color(0xFF4285F4), Color(0xFF34A853)))) {
+            EngineRow(
+                p,
+                "Gboard voice typing",
+                "Google's voice typing (Rambler on Pixel). Gboard's keyboard button brings you back.",
+                brush = Brush.linearGradient(listOf(Color(0xFF4285F4), Color(0xFF34A853))),
+            ) {
                 HummingVoice.showMenu(false)
                 dev.patrickgold.florisboard.FlorisImeService.switchToGboardVoice()
             }

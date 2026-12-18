@@ -2,25 +2,46 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'none'">
 <meta name="robots" content="noindex">
 <title>Page not found · Humming</title>
 <link rel="icon" href="/humming-keyboard/favicon.ico" sizes="48x48">
 <link rel="icon" href="/humming-keyboard/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/humming-keyboard/assets/site.css">
+<script src="/humming-keyboard/assets/site.js" defer></script>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="/humming-keyboard/"><img src="/humming-keyboard/icon-192.png" alt="" width="32" height="32">Humming</a>
+    <a class="brand" href="/humming-keyboard/">
+      <img src="/humming-keyboard/icon-192.png" alt="Humming app icon" width="28" height="28">
+      <span>Humming</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <div class="nav-controls">
+        <div class="theme-switch" role="group" aria-label="Color theme">
+          <button type="button" data-theme-choice="auto" aria-pressed="true">Auto</button>
+          <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+          <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+        </div>
+        <a class="btn btn-primary btn-nav" href="/humming-keyboard/#download">Download</a>
+      </div>
+    </nav>
   </div>
 </header>
-<main class="prose">
-  <h1>This page isn't here</h1>
+<main id="main" class="prose">
+  <p class="section-index">404</p>
+  <h1>This page isn’t here</h1>
   <p>The link may be old, or the page moved. Everything about Humming starts from the home page.</p>
-  <p class="mt-5"><a class="btn btn-primary" href="/humming-keyboard/">Go to the home page</a></p>
-  <p class="mt-5"><a href="/humming-keyboard/#download">Download Humming</a> · <a href="/humming-keyboard/privacy.html">Privacy policy</a> · <a href="https://github.com/muhib-karim/humming-keyboard">Source on GitHub</a></p>
+  <div class="prose-actions">
+    <a class="btn btn-primary" href="/humming-keyboard/">Go to the home page</a>
+    <a href="/humming-keyboard/#download">Download Humming</a>
+    <a href="/humming-keyboard/privacy.html">Privacy policy</a>
+    <a href="https://github.com/muhib-karim/humming-keyboard">Source on GitHub</a>
+  </div>
 </main>
 </body>
 </html>

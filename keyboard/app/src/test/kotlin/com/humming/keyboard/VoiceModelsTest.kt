@@ -48,6 +48,33 @@ class VoiceModelsTest {
         assertEquals(VoiceModels.all.size, VoiceModels.all.map { it.dirName }.toSet().size)
     }
 
+    @Test
+    fun offlineLanguageSupportIsIndependentOfTheKeyboardLayout() {
+        assertEquals(listOf("en"), VoiceModels.languages(VoiceModels.FAST.id))
+        assertEquals(listOf("en"), VoiceModels.languages(VoiceModels.BEST.id))
+        val multilingual = VoiceModels.languages(VoiceModels.MULTI.id)
+        assertEquals(25, multilingual.toSet().size)
+        assertTrue(multilingual.containsAll(listOf("en", "fr", "de", "ru", "uk")))
+        assertTrue(VoiceModels.all.none { "bn" in VoiceModels.languages(it.id) })
+        assertTrue(VoiceModels.languages("unknown").isEmpty())
+    }
+
+    @Test
+    fun aRamFallbackReportsTheEffectiveEnglishModel() {
+        val requested = VoiceModels.MULTI
+        val effective = VoiceModels.resolve(requested.id, 3_800)
+        assertEquals(listOf("en"), VoiceModels.languages(effective.id))
+        assertTrue("es" in VoiceModels.languages(requested.id))
+    }
+
+    @Test
+    fun offlineModelEventsCannotRelabelAnActiveOrOnlineSession() {
+        assertTrue(VoiceModels.canDisplayModelEvent(true, false, "fast", "fast"))
+        assertFalse(VoiceModels.canDisplayModelEvent(false, false, "fast", "fast"))
+        assertFalse(VoiceModels.canDisplayModelEvent(true, true, "fast", "fast"))
+        assertFalse(VoiceModels.canDisplayModelEvent(true, false, "multi", "fast"))
+    }
+
     @Test fun englishCleanupIsOffOnlyForMultilingual() {
         assertTrue(!VoiceModels.englishCleanup(VoiceModels.MULTI.id))
         val others = VoiceModels.all.filter { it.id != VoiceModels.MULTI.id }

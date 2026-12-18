@@ -1,5 +1,18 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { describeCapture } from "./overlay-model";
+import { makeLevelMeter } from "./level-meter";
+import { banglaTransliterateJs } from "./humming-core-bridge";
+import { initTheme } from "./theme";
+import {
+  catchupDigestFallback,
+  filterSegmentsBySpeaker,
+  isGenericMeetingTitle,
+  suggestMeetingTitle,
+  type SpeakerFilter,
+} from "./meeting-helpers";
+
+initTheme();
 
 type Dict = { spoken: string; written: string; apps?: string[] };
 type ToneRule = { apps: string[]; tone: string; instructions: string };
@@ -18,6 +31,7 @@ type Settings = {
   llm_provider: string; llm_endpoint: string; llm_model: string; llm_api_key: string; llm_polish_dictation: boolean;
   local_api_enabled: boolean; local_api_port: number; local_api_token: string;
   dev_vocab_pack: boolean; vocab_fuzzy_threshold: number; noise_suppression: boolean; model_unload_mins: number; audio_feedback: boolean;
+  auto_app_profiles?: boolean;
   schema: number; // settings file format; kept as received so one-time migrations do not run again
 };
 type UpdateStatus = { state: string; current: string; latest: string | null; notes: string | null; message: string; done: number; total: number; last_checked: number; can_install: boolean };
@@ -33,8 +47,14 @@ let history: Entry[] = [];
 let meetings: Meeting[] = [];
 let selectedMeetingId: number | null = null;
 let recordingMeetingId: number | null = null;
+let speakerFilter: SpeakerFilter = "all";
+let liveCatchup: { meetingId: number; text: string } | null = null;
 let downloading: string | null = null;
+let downloadError = "";
+let lastPackError = "";
 let testing = false;
+let tryPending = false;
+let captureStatus: Status = { state: "loading", message: "Starting Humming…" };
 
 function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -70,48 +90,165 @@ async function loadStats() {
 
 // ---------------- navigation ----------------
 function show(tab: string) {
-  document.querySelectorAll<HTMLButtonElement>("nav.side button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+  document.querySelectorAll<HTMLButtonElement>("nav.side button[data-tab]").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
   document.querySelectorAll<HTMLElement>(".tab").forEach((s) => s.classList.toggle("active", s.id === `tab-${tab}`));
   if (tab === "history") loadHistory();
   if (tab === "meetings") loadMeetings();
 }
-document.querySelectorAll<HTMLButtonElement>("nav.side button").forEach((b) => b.addEventListener("click", () => show(b.dataset.tab!)));
+document.querySelectorAll<HTMLButtonElement>("nav.side button[data-tab]").forEach((b) => b.addEventListener("click", () => show(b.dataset.tab!)));
 
 // ---------------- status ----------------
-const LABELS: Record<string, string> = {
-  no_model: "needs a model", loading: "loading", ready: "ready", recording: "listening", transcribing: "transcribing", error: "problem",
-};
-function renderStatus(s: Status) {
-  const pill = $("#status-pill");
-  pill.textContent = LABELS[s.state] ?? s.state;
-  pill.className = `pill ${s.state}`;
-  $("#status-msg").textContent = s.message || (s.state === "ready" ? `Hold ${prettyHotkey(settings?.hotkey ?? "")} anywhere to dictate.` : "");
+const tryMeter = makeLevelMeter($("#try-meter"));
+
+function renderTryActions() {
+  const { state } = captureStatus;
   const btn = $<HTMLButtonElement>("#try-btn");
-  btn.disabled = !(s.state === "ready" || s.state === "recording" || s.state === "error");
-  if (s.state !== "recording" && testing && s.state !== "transcribing") testing = false;
-  btn.textContent = testing ? "Stop and transcribe" : "Start talking";
+  const ownRecording = state === "recording" && testing;
+  btn.disabled = tryPending || !(state === "ready" || state === "error" || ownRecording);
+  btn.textContent = ownRecording || (tryPending && testing) ? "Stop and transcribe" : "Start talking";
+  $("#try-workspace").dataset.capture = ownRecording ? "recording" : state === "recording" ? "external" : state;
+  if (!ownRecording) tryMeter.reset();
 }
 
+function renderStatus(s: Status) {
+  captureStatus = s;
+  const label = s.state === "no_model" ? "Setup needed" : describeCapture(s, "dictate").label;
+  const pill = $("#status-pill");
+  if (pill.textContent !== label) pill.textContent = label;
+  pill.className = `pill ${s.state}`;
+  const fallback = s.state === "recording" ? (testing ? "Speak now. Stop to see your transcript." : "Dictating into another app.")
+    : s.state === "no_model" ? "A one-time language download is needed before you can dictate offline."
+    : s.state === "transcribing" ? "Turning your speech into text."
+    : s.state === "ready" ? "Microphone is off until you start." : "";
+  $("#status-msg").textContent = s.state === "recording" || s.state === "no_model" ? fallback : s.message || fallback;
+  finishPackFailure();
+  $("#speech-setup-link").hidden = s.state !== "no_model" && !downloadError;
+  if (testing && ["ready", "error", "no_model"].includes(s.state)) testing = false;
+  renderTryActions();
+}
+
+// ---------------- unconfirmed insert recovery ----------------
+const recoveryPanel = $("#dictation-recovery");
+const recoveryCopy = $<HTMLButtonElement>("#dictation-recovery-copy");
+const recoveryFeedback = $("#dictation-recovery-feedback");
+let recoveryId: number | null = null;
+let recoveryTimer: number | undefined;
+let recoveryFetch = 0;
+
+function hideCopyOffer() {
+  clearTimeout(recoveryTimer);
+  recoveryId = null;
+  recoveryPanel.hidden = true;
+  recoveryFeedback.textContent = "";
+}
+
+async function refreshCopyOffer() {
+  const fetch = ++recoveryFetch;
+  const offer = await invoke<[id: number, remainingMs: number] | null>("dictation_copy_offer").catch(() => null);
+  if (fetch !== recoveryFetch) return;
+  hideCopyOffer();
+  if (!offer || offer[1] <= 0) return;
+  const [id, remainingMs] = offer;
+  recoveryId = id;
+  recoveryCopy.disabled = false;
+  recoveryPanel.hidden = false;
+  recoveryTimer = window.setTimeout(() => {
+    if (recoveryId === id) hideCopyOffer();
+    void invoke("dismiss_dictation_copy_offer", { id }).catch(() => {});
+  }, remainingMs);
+}
+
+recoveryCopy.addEventListener("click", async () => {
+  const id = recoveryId;
+  if (id === null || recoveryCopy.disabled) return;
+  recoveryCopy.disabled = true;
+  recoveryFeedback.textContent = "";
+  try {
+    await invoke("copy_unconfirmed_dictation", { id });
+    if (recoveryId !== id) return;
+    recoveryFeedback.textContent = "Copied to your system clipboard.";
+    clearTimeout(recoveryTimer);
+    recoveryTimer = window.setTimeout(() => {
+      if (recoveryId === id) hideCopyOffer();
+    }, 2200);
+  } catch {
+    if (recoveryId !== id) return;
+    recoveryCopy.disabled = false;
+    recoveryFeedback.textContent = "Couldn't copy. If the offer is still active, you can try again.";
+  }
+});
+
+$("#dictation-recovery-dismiss").addEventListener("click", () => {
+  const id = recoveryId;
+  if (id === null) return;
+  recoveryFetch += 1;
+  hideCopyOffer();
+  void invoke("dismiss_dictation_copy_offer", { id }).catch(() => {});
+});
+
 // ---------------- models ----------------
+const packDownload = $<HTMLButtonElement>("#speech-pack-download");
+const packProgress = $<HTMLProgressElement>("#speech-pack-progress");
+
+function packLanguage(model: Model): string {
+  return model.id === "multi" ? "English + 24 European languages" : "English";
+}
+
+function renderSpeechPack(models: Model[]) {
+  const installed = models.find((m) => m.active && m.downloaded)
+    ?? [...models].reverse().find((m) => m.downloaded);
+  const recommended = models.find((m) => m.id === "fast");
+  $("#speech-language").textContent = installed ? packLanguage(installed) : "English · Recommended";
+  $("#speech-pack-status").textContent = downloadError || (downloading
+    ? (installed ? "Downloading another pack. Your installed pack is still available." : "Downloading the language pack…")
+    : installed ? "Installed on this computer." : recommended ? `One-time ${mb(recommended.download_bytes)} download.` : "No language packs available.");
+  packDownload.hidden = !recommended || !!installed;
+  packDownload.disabled = !!downloading;
+  packDownload.textContent = downloading ? "Downloading…" : "Download English";
+  packProgress.hidden = !downloading;
+}
+
+function finishPackFailure() {
+  // A Quick Start (Lite) warning emits model-error alone. Only a failed
+  // requested download also puts native capture into the matching error state.
+  if (!downloading || !lastPackError || captureStatus.state !== "error" || captureStatus.message !== lastPackError) return;
+  downloading = null;
+  downloadError = "Couldn't download the language pack. Check your connection and try again.";
+  $("#speech-setup-link").hidden = false;
+  void loadModels();
+}
+
+async function startPackDownload(id: string) {
+  if (downloading) return;
+  downloading = id;
+  downloadError = lastPackError = "";
+  packProgress.removeAttribute("value");
+  try {
+    await loadModels();
+    await invoke("download_model", { id });
+  } catch {
+    downloading = null;
+    downloadError = "Couldn't start the download. Please try again.";
+    await loadModels();
+  }
+}
+
+packDownload.addEventListener("click", () => void startPackDownload("fast"));
+
 async function loadModels() {
   const models = await invoke<Model[]>("list_models");
+  renderSpeechPack(models);
   $("#model-list").innerHTML = models.map((m) => `
     <div class="model ${m.active ? "active" : ""}">
-      <div><b>${esc(m.label)}</b> <span class="muted">${mb(m.download_bytes)} download &middot; ${m.wer_pct == null ? "word error rate not measured" : `${m.wer_pct}% word error rate`} &middot; ~${m.ram_mb} MB RAM</span><br/><span class="muted small">${esc(m.blurb)}</span>
-        <div class="progress" id="prog-${m.id}" hidden><div></div></div></div>
+      <div><b>${esc(m.label)}</b> <span class="muted">${packLanguage(m)} &middot; ${mb(m.download_bytes)} download &middot; ${m.wer_pct == null ? "word error rate not measured" : `${m.wer_pct}% word error rate`} &middot; ~${m.ram_mb} MB RAM</span><br/><span class="muted small">${esc(m.blurb)}</span>
+      </div>
       <div class="row">
         ${m.downloaded
-          ? (m.active ? `<span class="pill ready">in use</span>` : `<button data-use="${m.id}">Use</button>`) + ` <button class="link" data-del="${m.id}">Delete</button>`
-          : `<button class="primary" data-get="${m.id}" ${downloading ? "disabled" : ""}>Download</button>`}
+          ? (m.active ? `<span class="pill ready">selected</span>` : `<button data-use="${m.id}" aria-label="Use ${esc(m.label)}">Use</button>`) + ` <button class="link" data-del="${m.id}" aria-label="Delete ${esc(m.label)}">Delete</button>`
+          : `<button data-get="${m.id}" aria-label="Download ${esc(m.label)}" ${downloading ? "disabled" : ""}>${m.id === downloading ? "Downloading…" : "Download"}</button>`}
       </div>
     </div>`).join("");
-  document.querySelectorAll<HTMLButtonElement>("[data-get]").forEach((b) => b.addEventListener("click", async () => {
-    downloading = b.dataset.get!;
-    b.disabled = true;
-    b.textContent = "Downloading...";
-    $(`#prog-${downloading}`).hidden = false;
-    try { await invoke("download_model", { id: downloading }); } catch (e) { alert(String(e)); downloading = null; loadModels(); }
-  }));
+  document.querySelectorAll<HTMLButtonElement>("[data-get]").forEach((b) => b.addEventListener("click", () => void startPackDownload(b.dataset.get!)));
   document.querySelectorAll<HTMLButtonElement>("[data-use]").forEach((b) => b.addEventListener("click", async () => {
     settings = await invoke<Settings>("save_settings", { settings: { ...settings, model: b.dataset.use! } });
     fillSettings();
@@ -125,12 +262,34 @@ async function loadModels() {
 }
 
 // ---------------- try it ----------------
+function showTryResult(text: string, raw = "") {
+  $("#try-empty").hidden = Boolean(text);
+  $("#try-out").textContent = text;
+  $("#try-raw").textContent = raw;
+  const source = $<HTMLDetailsElement>("#try-source");
+  source.hidden = !raw;
+  if (!raw) source.open = false;
+}
+
 $("#try-btn").addEventListener("click", async () => {
+  if (tryPending) return;
+  tryPending = true;
+  const stopping = testing;
+  if (!stopping) {
+    testing = true;
+    showTryResult("");
+  }
+  renderTryActions();
   try {
-    if (!testing) { testing = true; $("#try-out").textContent = ""; $("#try-raw").textContent = ""; await invoke("test_start"); }
-    else { testing = false; await invoke("test_stop"); }
-  } catch (e) { testing = false; $("#try-out").textContent = String(e); }
-  renderStatus(await invoke<Status>("get_status"));
+    await invoke(stopping ? "test_stop" : "test_start");
+    renderStatus(await invoke<Status>("get_status"));
+  } catch (e) {
+    testing = false;
+    showTryResult(String(e));
+  } finally {
+    tryPending = false;
+    renderTryActions();
+  }
 });
 
 // ---------------- history ----------------
@@ -206,6 +365,44 @@ $("#dict-form").addEventListener("submit", async (ev) => {
 });
 $("#clean-btn").addEventListener("click", async () => {
   $("#clean-out").textContent = await invoke<string>("preview_cleanup", { text: $<HTMLTextAreaElement>("#clean-in").value });
+});
+
+// ---------------- offline Avro Bangla phonetic utility ----------------
+let banglaReqSeq = 0;
+const banglaIn = $<HTMLInputElement>("#bangla-in");
+const banglaOut = $<HTMLOutputElement>("#bangla-out");
+const banglaBadge = $("#bangla-engine-badge");
+const banglaCopyBtn = $<HTMLButtonElement>("#bangla-copy");
+
+async function updateBanglaPreview() {
+  const raw = banglaIn.value;
+  const seq = ++banglaReqSeq;
+  if (!raw) {
+    banglaOut.textContent = "";
+    banglaBadge.textContent = "offline";
+    return;
+  }
+  const instant = banglaTransliterateJs(raw);
+  banglaOut.textContent = instant;
+  banglaBadge.textContent = "offline · bridge";
+  try {
+    const nativeOut = await invoke<string>("transliterate_bangla", { text: raw });
+    if (seq !== banglaReqSeq) return;
+    if (typeof nativeOut === "string" && nativeOut.length > 0) {
+      banglaOut.textContent = nativeOut;
+      banglaBadge.textContent = "offline · native";
+    }
+  } catch {
+    // Bridge fallback already rendered synchronously.
+  }
+}
+banglaIn.addEventListener("input", () => void updateBanglaPreview());
+banglaCopyBtn.addEventListener("click", async () => {
+  const text = banglaOut.textContent?.trim() || "";
+  if (!text) return;
+  await invoke("copy_text", { text }).catch(() => navigator.clipboard?.writeText(text));
+  banglaCopyBtn.textContent = "Copied";
+  window.setTimeout(() => (banglaCopyBtn.textContent = "Copy Bangla"), 1400);
 });
 
 // ---------------- CSV dictionary import/export & per-app tone rules ----------------
@@ -312,25 +509,56 @@ function renderMeetings() {
   const notesEl = $<HTMLTextAreaElement>("#mtg-notes");
   const txEl = $("#mtg-transcript");
   const sumEl = $("#mtg-summary");
+  const autoTitleBtn = $<HTMLButtonElement>("#mtg-autotitle");
+  const catchupPanel = $("#mtg-catchup-panel");
+  const catchupOut = $("#mtg-catchup-out");
   if (!cur) {
     notesEl.value = "";
     notesEl.disabled = true;
+    autoTitleBtn.hidden = true;
+    catchupPanel.hidden = true;
+    catchupOut.textContent = "";
     txEl.innerHTML = `<div class="muted small">Start a meeting to record and transcribe locally. Choose your mic and optional system audio loopback (WASAPI on Windows; monitor/BlackHole on Linux/Mac) above.</div>`;
     $("#mtg-seg-count").textContent = "0 segments";
     sumEl.textContent = "";
     return;
   }
   notesEl.disabled = false;
+  autoTitleBtn.hidden = !isGenericMeetingTitle(cur.title);
   if (document.activeElement !== notesEl) notesEl.value = cur.notes;
   $<HTMLSelectElement>("#mtg-template").value = cur.template || "summary";
-  $("#mtg-seg-count").textContent = `${cur.segments.length} segment${cur.segments.length === 1 ? "" : "s"}`;
-  txEl.innerHTML = cur.segments.map((s) => {
+  const visibleSegs = filterSegmentsBySpeaker(cur.segments, speakerFilter);
+  $("#mtg-seg-count").textContent = speakerFilter === "all"
+    ? `${cur.segments.length} segment${cur.segments.length === 1 ? "" : "s"}`
+    : `${visibleSegs.length} of ${cur.segments.length} segment${cur.segments.length === 1 ? "" : "s"}`;
+  const emptyTxMsg = cur.segments.length === 0
+    ? "Listening… transcript chunks land here automatically every 12 seconds."
+    : `No ${speakerFilter === "you" ? "[You]" : "[Remote]"} segments in this meeting yet.`;
+  txEl.innerHTML = visibleSegs.map((s) => {
     const spk = s.speaker?.trim();
     const badge = spk ? `<span class="spk ${spk.toLowerCase() === "you" ? "you" : "remote"}">${esc(spk)}</span>` : "";
     return `<div class="mtg-seg"><span class="ts">[${fmtElapsed(s.elapsed_s)}]</span>${badge}${esc(s.text)}</div>`;
-  }).join("") || `<div class="muted small">Listening… transcript chunks land here automatically every 12 seconds.</div>`;
+  }).join("") || `<div class="muted small">${emptyTxMsg}</div>`;
+  if (liveCatchup && liveCatchup.meetingId === cur.id) {
+    catchupPanel.hidden = false;
+    catchupOut.textContent = liveCatchup.text;
+  } else {
+    catchupPanel.hidden = true;
+    catchupOut.textContent = "";
+  }
   sumEl.textContent = cur.summary || "Click Synthesize to merge your notes and transcript into structured Markdown (uses local Ollama / BYOK AI if configured, or deterministic offline digest).";
 }
+document.querySelectorAll<HTMLButtonElement>("[data-speaker-filter]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    speakerFilter = (btn.dataset.speakerFilter as SpeakerFilter) || "all";
+    document.querySelectorAll<HTMLButtonElement>("[data-speaker-filter]").forEach((b) => {
+      const active = b === btn;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+    renderMeetings();
+  });
+});
 let notesTimer: number | null = null;
 $<HTMLTextAreaElement>("#mtg-notes").addEventListener("input", () => {
   if (selectedMeetingId == null) return;
@@ -377,6 +605,56 @@ $("#mtg-synth").addEventListener("click", async () => {
   } catch (e) { alert(String(e)); }
   finally { btn.disabled = false; btn.textContent = "Synthesize"; }
 });
+$("#mtg-catchup").addEventListener("click", async () => {
+  if (selectedMeetingId == null) return;
+  const cur = meetings.find((m) => m.id === selectedMeetingId);
+  if (!cur) return;
+  const btn = $<HTMLButtonElement>("#mtg-catchup");
+  btn.disabled = true; btn.textContent = "Catching up…";
+  try {
+    const digest = await invoke<string>("catchup_meeting", { id: cur.id, windowMinutes: 10 }).catch(() => "");
+    const text = digest && digest.trim() ? digest : catchupDigestFallback(cur, 10);
+    liveCatchup = { meetingId: cur.id, text };
+    renderMeetings();
+  } finally {
+    btn.disabled = false; btn.textContent = "Catch Me Up (last 10m)";
+  }
+});
+$("#mtg-catchup-copy").addEventListener("click", async () => {
+  const text = $("#mtg-catchup-out").textContent?.trim() || "";
+  if (!text) return;
+  await invoke("copy_text", { text }).catch(() => navigator.clipboard?.writeText(text));
+  const btn = $<HTMLButtonElement>("#mtg-catchup-copy");
+  btn.textContent = "Copied";
+  window.setTimeout(() => (btn.textContent = "Copy"), 1400);
+});
+$("#mtg-catchup-close").addEventListener("click", () => {
+  liveCatchup = null;
+  renderMeetings();
+});
+$("#mtg-autotitle").addEventListener("click", async () => {
+  if (selectedMeetingId == null) return;
+  const cur = meetings.find((m) => m.id === selectedMeetingId);
+  if (!cur) return;
+  const btn = $<HTMLButtonElement>("#mtg-autotitle");
+  btn.disabled = true;
+  try {
+    const remoteTitle = await invoke<string>("suggest_meeting_title", { id: cur.id }).catch(() => "");
+    const candidate = remoteTitle && remoteTitle.trim() ? remoteTitle.trim() : suggestMeetingTitle(cur);
+    if (!candidate || isGenericMeetingTitle(candidate)) {
+      $("#mtg-save-state").textContent = "Add notes or transcript first";
+      return;
+    }
+    const updated = await invoke<Meeting | null>("update_meeting_notes", { id: cur.id, title: candidate, notes: cur.notes });
+    if (updated) {
+      meetings = meetings.map((m) => (m.id === updated.id ? updated : m));
+      $("#mtg-save-state").textContent = "Title updated";
+      renderMeetings();
+    }
+  } finally {
+    btn.disabled = false;
+  }
+});
 $("#mtg-export").addEventListener("click", async () => {
   if (selectedMeetingId == null) return;
   const md = await invoke<string>("export_meeting_markdown", { id: selectedMeetingId });
@@ -391,6 +669,15 @@ $("#mtg-download").addEventListener("click", async () => {
   const md = await invoke<string>("export_meeting_markdown", { id: selectedMeetingId });
   const slug = (cur?.title || "meeting").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "meeting";
   downloadText(`${slug}.md`, md, "text/markdown;charset=utf-8");
+});
+$("#mtg-download-json").addEventListener("click", async () => {
+  if (selectedMeetingId == null) return;
+  const cur = meetings.find((m) => m.id === selectedMeetingId);
+  if (!cur) return;
+  const remoteJson = await invoke<string>("export_meeting_json", { id: selectedMeetingId }).catch(() => "");
+  const json = remoteJson && remoteJson.trim() ? remoteJson : JSON.stringify(cur, null, 2);
+  const slug = (cur.title || "meeting").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "meeting";
+  downloadText(`${slug}.json`, json, "application/json;charset=utf-8");
 });
 $("#mtg-del").addEventListener("click", async () => {
   if (selectedMeetingId == null || !confirm("Delete this meeting?")) return;
@@ -423,6 +710,8 @@ function fillSettings() {
     else el.value = String(v);
   }
   $("#hk-hint").textContent = prettyHotkey(settings.hotkey);
+  $("#cmd-hk-hint").textContent = prettyHotkey(settings.command_hotkey);
+  $("#command-shortcut").hidden = !settings.command_hotkey;
   const kbdHk = document.querySelector("#kbd-hotkey");
   if (kbdHk) kbdHk.textContent = prettyHotkey(settings.hotkey) || "off";
   const kbdCmd = document.querySelector("#kbd-cmd-hotkey");
@@ -574,13 +863,19 @@ async function boot() {
   $("#version").textContent = `v${info.version} · ${info.os} ${info.arch}`;
   $("#paths").textContent = `Models: ${info.models_dir} · History: ${info.history_file}`;
   const pbadge = document.querySelector("#provider-badge");
-  if (pbadge && info.provider) pbadge.textContent = info.provider.toUpperCase();
+  if (pbadge && info.provider) {
+    pbadge.textContent = info.provider.toUpperCase();
+    $<HTMLElement>("#provider-badge").hidden = false;
+  }
   renderStatus(await invoke<Status>("get_status"));
   loadStats();
   await loadModels();
   loadDevices();
 
   await listen<Status>("status", (e) => renderStatus(e.payload));
+  await listen<number>("level", (e) => {
+    if (testing && captureStatus.state === "recording") tryMeter.sample(e.payload);
+  });
   await listen<UpdateStatus>("update-status", (e) => renderUpdate(e.payload));
   renderUpdate(await invoke<UpdateStatus>("update_status"));
   await listen<string>("navigate", (e) => show(e.payload));
@@ -589,21 +884,31 @@ async function boot() {
     if (fill) fill.style.width = `${Math.min(100, Math.round(Math.sqrt(e.payload * 8) * 100))}%`;
   });
   await listen<{ id: string; done: number; total: number }>("model-progress", (e) => {
-    const bar = document.querySelector<HTMLElement>(`#prog-${e.payload.id}`);
-    if (bar) { bar.hidden = false; (bar.firstElementChild as HTMLElement).style.width = `${(100 * e.payload.done) / e.payload.total}%`; }
+    const { id, done, total } = e.payload;
+    if (id !== downloading || total <= 0) return;
+    packProgress.max = total;
+    packProgress.value = Math.min(done, total);
   });
-  await listen<string>("model-downloaded", () => { downloading = null; loadModels(); });
-  await listen<string>("model-error", (e) => { downloading = null; alert(e.payload); loadModels(); });
+  await listen<string>("model-downloaded", (e) => {
+    // Quick Start can install Lite before the requested pack finishes.
+    if (e.payload === downloading) { downloading = null; downloadError = lastPackError = ""; }
+    void loadModels();
+  });
+  await listen<string>("model-error", (e) => {
+    lastPackError = e.payload;
+    finishPackFailure();
+  });
   await listen<Meeting>("meeting-updated", (e) => {
     const m = e.payload;
     meetings = [m, ...meetings.filter((x) => x.id !== m.id)];
     if (selectedMeetingId == null) selectedMeetingId = m.id;
     if (document.querySelector("#tab-meetings.active")) renderMeetings();
   });
+  await listen("dictation-copy-offer", () => void refreshCopyOffer());
+  void refreshCopyOffer();
   await listen<DictationEvent>("dictation", (e) => {
     if (!e.payload.to_focused_app) {
-      $("#try-out").textContent = e.payload.entry.text || "(heard nothing)";
-      $("#try-raw").textContent = e.payload.entry.raw;
+      showTryResult(e.payload.error || e.payload.entry.text || "No speech detected. Try speaking a little closer to the microphone.", e.payload.entry.raw);
     }
     loadStats();
     if (document.querySelector("#tab-history.active")) loadHistory();

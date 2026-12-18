@@ -33,8 +33,8 @@ import org.florisboard.lib.android.AndroidVersion
 
 val DEFAULT_GREEN = Color(0xFF4CAF50)
 
-/** Humming brand pink (#E5486B), the default accent. */
-val HUMMING_PINK = Color(0xFFE5486B)
+/** Humming brand Rose Garnet (#B8385C), the default accent. */
+val HUMMING_PINK = Color(0xFFB8385C)
 
 object ColorMappings {
 

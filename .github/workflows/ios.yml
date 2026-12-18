@@ -73,6 +73,20 @@ jobs:
         run: |
           xcodebuild -project ios/Humming.xcodeproj -scheme Humming -configuration Debug -sdk iphonesimulator \
             -destination "id=${{ steps.sim.outputs.udid }}" -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO build | tail -40
+      - name: Dictation and keyboard preview UI smoke tests
+        env:
+          UDID: ${{ steps.sim.outputs.udid }}
+        run: |
+          set -euo pipefail
+          xcodebuild -project ios/Humming.xcodeproj -scheme Humming -configuration Debug -sdk iphonesimulator \
+            -destination "id=$UDID" -derivedDataPath build/sim -parallel-testing-enabled NO \
+            -resultBundlePath build/ios-ui-smoke.xcresult CODE_SIGNING_ALLOWED=NO test | tail -100
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: humming-ios-ui-smoke
+          path: build/ios-ui-smoke.xcresult/
+          if-no-files-found: ignore
       - name: Screenshots and walkthrough recording
         env:
           UDID: ${{ steps.sim.outputs.udid }}
@@ -88,8 +102,11 @@ jobs:
             sleep 6
             xcrun simctl io "$UDID" screenshot "shots/$2.png"
           }
+          shot ready ios_ready_empty
           shot dictate ios_dictate
           shot listening ios_listening
+          shot finishing ios_finishing
+          shot recovery ios_recovery
           shot keyboard ios_keyboard
           shot settings ios_settings
           xcrun simctl terminate "$UDID" com.humming.ios || true
@@ -111,6 +128,13 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -40
           APP=build/dev/Build/Products/Release-iphoneos/Humming.app
           test -d "$APP/PlugIns/HummingKeyboard.appex"
+          test -s "$APP/Humming"
+          LC_ALL=C strings -a "$APP/Humming" > "$RUNNER_TEMP/humming-ios-release-strings.txt"
+          if grep -Eq 'demo(DelayedFinal|FinishingScreen|RecoveryScreen|Walkthrough)|quarterly report to the whole team|and bring the slides|Meet at 4pm on Friday' \
+            "$RUNNER_TEMP/humming-ios-release-strings.txt"; then
+            echo "::error::The iPhone release executable contains simulator dictation fixtures."
+            exit 1
+          fi
           V=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Info.plist")
           mkdir -p ipa/Payload && cp -R "$APP" ipa/Payload/
           (cd ipa && zip -qry "../Humming_${V}_unsigned.ipa" Payload)

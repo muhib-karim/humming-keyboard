@@ -2,19 +2,28 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
     <title>Humming</title>
     <link rel="stylesheet" href="/src/overlay.css" />
   </head>
-  <body>
-    <div class="bar" id="bar">
+  <body data-state="ready" data-mode="dictate">
+    <main class="bar" aria-label="Humming dictation" data-input="waiting">
       <div class="bar-row">
-        <span class="rec-dot" aria-hidden="true"></span>
-        <span id="mode-chip" class="mode-chip">DICTATE</span>
-        <div class="bars" id="bars" aria-hidden="true"></div>
-        <span id="timer" class="timer">0:00</span>
+        <div class="capture">
+          <span class="signal" aria-hidden="true"></span>
+          <span id="status" class="status" role="status">Ready</span>
+          <span id="mode" class="mode" hidden>Dictate</span>
+        </div>
+        <div id="meter" class="meter" aria-hidden="true">
+          <i></i><i></i><i></i><i></i><i></i>
+        </div>
+        <span id="timer" class="timer" aria-hidden="true" hidden>0:00</span>
       </div>
-      <div id="preview" class="preview" hidden></div>
-    </div>
+      <div id="detail" class="detail" hidden>
+        <span class="detail-text"><bdi id="detail-text" dir="auto"></bdi></span>
+      </div>
+    </main>
     <script type="module" src="/src/overlay.ts"></script>
   </body>
 </html>

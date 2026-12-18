@@ -8,11 +8,18 @@ import dev.patrickgold.florisboard.ime.nlp.WordSuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.latin.LatinLanguageProvider
 import dev.patrickgold.florisboard.lib.FlorisLocale
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class BanglaPhoneticTest {
     private fun t(latin: String) = BanglaPhonetic.transliterate(latin)
@@ -26,8 +33,13 @@ class BanglaPhoneticTest {
         val word = EditorRange(3, text.length)
         provider.suggest(
             subtype = Subtype.DEFAULT.copy(primaryLocale = FlorisLocale.from("bn")),
-            content = EditorContent(text, 0, EditorRange.cursor(text.length),
-                if (composing) word else EditorRange.Unspecified, word),
+            content = EditorContent(
+                text,
+                0,
+                EditorRange.cursor(text.length),
+                if (composing) word else EditorRange.Unspecified,
+                word,
+            ),
             maxCandidateCount = 3,
             allowPossiblyOffensive = false,
             isPrivateSession = true,
@@ -132,6 +144,39 @@ class BanglaPhoneticTest {
         for (composing in listOf(true, false)) {
             for (typed in listOf("amiবাংলা", "আমি", "a1", "123", "১২৩", "don't", "ami!", "")) {
                 assertTrue("typed=$typed composing=$composing", suggest(typed, composing).isEmpty())
+            }
+        }
+    }
+
+    private fun findVectorsFile(): File {
+        var dir: File? = File(System.getProperty("user.dir")).absoluteFile
+        while (dir != null) {
+            val f = File(dir, "core/testdata/bangla_vectors.json")
+            if (f.isFile) return f
+            dir = dir.parentFile
+        }
+        error("core/testdata/bangla_vectors.json not found above " + System.getProperty("user.dir"))
+    }
+
+    @Test fun sharedVectors() {
+        val file = findVectorsFile()
+        val raw = file.readText().trim()
+        val parsed = Json.parseToJsonElement(raw)
+        val array: JsonArray = when (parsed) {
+            is JsonArray -> parsed
+            else -> {
+                val obj = parsed.jsonObject
+                (obj["vectors"] ?: obj["cases"])?.jsonArray ?: error("Unexpected bangla_vectors.json shape")
+            }
+        }
+        assertTrue("need real bangla vectors", array.isNotEmpty())
+        for ((i, el) in array.withIndex()) {
+            val v = el.jsonObject
+            val input = (v["input"] ?: v["latin"] ?: v["text"])!!.jsonPrimitive.content
+            val expect = (v["expect"] ?: v["expected"] ?: v["bangla"])!!.jsonPrimitive.content
+            assertEquals("bangla vector #$i ($input)", expect, BanglaPhonetic.transliterate(input))
+            v["phonetic"]?.jsonPrimitive?.booleanOrNull?.let { expectedPhonetic ->
+                assertEquals("phonetic #$i ($input)", expectedPhonetic, BanglaPhonetic.isPhoneticInput(input))
             }
         }
     }

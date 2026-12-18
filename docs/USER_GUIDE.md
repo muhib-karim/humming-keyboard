@@ -1,8 +1,7 @@
 # Humming user guide
 
 How to install Humming, turn on the keyboard, dictate, adjust the settings, keep it up to date, and fix common
-problems. Everything here applies to the current release; version-specific notes say which version they refer to.
-Notes about 1.6.3 describe the Android release candidate on `main`: they apply once its GitHub Release is published.
+problems. For a hands-on check after installation, use the [device checklist](DEVICE_CHECKS.md).
 
 - [1. Install](#1-install)
 - [2. Turn on the keyboard (Android)](#2-turn-on-the-keyboard-android)
@@ -28,7 +27,8 @@ platform, and which version each platform is on, is listed in the README under
 2. Open it. Android asks you to allow "install unknown apps" for your browser or file manager; allow it and install.
 3. Open Humming and follow the setup (next section).
 
-The voice engine runs on 64-bit ARM phones (`arm64-v8a`) and on x86_64 emulators and Chromebooks.
+The [release APK](../.github/workflows/android-release.yml) targets 64-bit ARM phones (`arm64-v8a`).
+For an x86_64 emulator, use a [debug build](../README.md#build-from-source), which includes both architectures.
 
 ### iPhone and iPad (iOS 16 or later)
 
@@ -43,7 +43,7 @@ Xcode. Full steps, the 7-day re-signing limit and how to turn on the keyboard ar
 |---|---|---|
 | Windows 10/11 x64 | Run the setup `.exe` (or `.msi`) | SmartScreen: **More info** > **Run anyway**. Allow desktop apps to use the microphone. |
 | macOS 11+ | Open the `.dmg`, drag Humming to Applications | Open once, then **System Settings > Privacy & Security > Open Anyway**. Allow the microphone, and allow Humming under **Privacy & Security > Accessibility** so it can paste. |
-| Linux x86-64 | `chmod +x Humming_*_amd64.AppImage` and run it, or `sudo apt install ./Humming_*_amd64.deb` | No warning. |
+| Linux x86-64 | `chmod +x Humming_*_amd64.AppImage` and run it, or `sudo apt install ./Humming_*_amd64.deb` | Choose a microphone in Settings. Under Wayland, test **Try it here** before relying on global shortcuts or automatic paste. |
 
 The Windows and macOS builds are not signed with a paid certificate, which is why the system warns once. See
 [Install](../README.md#install) table in the README for details.
@@ -60,8 +60,9 @@ Open the Humming app. The setup walks you through:
 Then tap **Start Customizing** to open Settings. You can switch keyboards at any time with the keyboard-switch key
 or Android's keyboard picker.
 
-The first time you tap the mic, Humming asks for the microphone permission (a keyboard cannot show permission
-dialogs itself, so a small screen opens for it) and then downloads the Fast speech model, 104 MB, once.
+Tap the mic, allow microphone access if asked, then **tap the mic again** to start. The Fast model
+downloads once (104 MB). To prepare before going offline, open **Settings > Voice**, download the model
+and wait for **Offline voice is ready**.
 
 ## 3. Voice typing
 
@@ -70,7 +71,8 @@ dialogs itself, so a small screen opens for it) and then downloads the Fast spee
 1. Tap the mic in the keyboard's toolbar. The voice panel opens.
 2. Talk. With **Live text while speaking** on (the default), your words appear in the text field as an underlined
    draft that is corrected in place as Humming hears more.
-3. Tap the mic again to stop. The final, cleaned-up text is typed once. **Cancel** leaves the field exactly as it was.
+3. Tap the mic again to stop. The final, cleaned-up text is typed once. **Cancel** removes the draft from the
+   field but can still leave a local history entry. Enable **Voice incognito** before dictating to skip history.
 
 There is no length limit. While you dictate, a "Humming is listening" notification keeps the microphone running
 even if you turn the screen off or switch apps; you can tap **Stop** there too.
@@ -101,18 +103,24 @@ switches to Gboard. Gboard's keyboard-switch key brings you back. A plain tap on
 
 ### iPhone and iPad
 
-iOS does not let keyboards use the microphone, so you dictate in the Humming app: tap the mic, talk, tap again to
-stop. The text appears in the red strip at the top of the Humming keyboard, and one tap inserts it wherever you are
-typing. If a sideloaded build cannot share text between the app and the keyboard, use **Copy & use in keyboard** and
-the keyboard's paste button (needs **Allow Full Access**).
+Dictate in the **Humming app**, not the keyboard. Allow **Speech Recognition** and **Microphone** when
+asked. Tap **Start dictation**, speak, then tap **Stop dictation**. Use **Clear** before starting a fresh note;
+otherwise the app can keep adding to the existing text.
+
+If the app and extension share data, choose Humming in your destination app and tap **Insert your latest
+dictation** above the keys. If a sideloaded build cannot share text, choose **Copy & use in keyboard** in
+Humming, then use your destination app's normal Paste command. Only the keyboard's own **Paste** button
+requires **Allow Full Access**.
 
 ### Windows, macOS and Linux
 
-Hold the shortcut (**Ctrl+Shift+Space**, or **Cmd+Shift+Space** on macOS) in any app, talk, and let go: the text is
-pasted where your cursor is. In Settings you can switch to **Press to start, press again to stop**, record a
-different shortcut, or choose **Type it out key by key** instead of pasting. The **Try it here** box on the home
-screen transcribes without pasting anywhere, and **History** keeps every dictation on your computer, with search,
-copy and delete.
+1. Under **Dictation > Speech engine**, choose **Download** next to Fast. Wait for **ready**. If you downloaded
+   another model, select **Use** next to it.
+2. In **Try it here**, choose **Start talking**, speak, then **Stop and transcribe**. The result appears
+   in Humming without pasting elsewhere. The default history setting still saves the text.
+3. Focus a blank note. Hold **Ctrl+Shift+Space** (**Cmd+Shift+Space** on macOS), speak and release. Keep
+   the note focused until the text appears. For hands-free recording after the first press, switch
+   **Settings > Trigger mode** to **Press to start, press again to stop** and select **Save**.
 
 ## 4. Settings
 
@@ -120,14 +128,15 @@ copy and delete.
 
 | Setting | What it does |
 |---|---|
-| Voice model | **Fast** (Parakeet TDT-CTC 110M, 104 MB, default) or **Best** (Parakeet TDT 0.6B v2, 482 MB, offered on phones with 6 GB+ RAM). Shows the size; download or delete a model. |
+| Voice model | **Fast** (104 MB, default) for English. Phones with enough RAM (about 6 GB) also offer **Best** (482 MB) for English and **Multilingual** (488 MB) for English and 24 other European languages. Multilingual skips English clean-up rules. |
 | Download on Wi-Fi only | The model download waits for Wi-Fi. |
 | Live text while speaking | On (default): an underlined draft while you talk. Off: nothing appears until you stop. |
 | Clean up speech | Clean mode, described above. On by default. |
 | Remove filler words | Drops um, uh, er, hmm and "you know" between commas (1.7). On by default. |
 | Accuracy mode | Stricter clean-up on top of Clean mode. Off by default. |
 | Bluetooth headset mic | Records from a connected Bluetooth headset. |
-| Voice incognito | Keeps no voice history. The keyboard's incognito mode turns this on too. |
+| Voice incognito | Keeps no voice history for new dictations. The keyboard's incognito mode turns this on too. It does not disable Online speech recognition. |
+| Keep dictation history | Controls how long local text and audio stay on the phone (default: one month). Changing this can delete older entries immediately; **Never save** prunes existing history too. |
 | Speech engine | **Offline (recommended)**: runs on the phone and works in airplane mode. **Online**: uses the phone's own speech service (usually Google), which sends audio off the phone, also in incognito. |
 | Custom words | Names, jargon and brands Humming should always spell your way, one per line. A line written `spoken -> written` replaces what you say (1.7): `cube cuddle -> kubectl`, `my sig -> Best, Sam`. Add ` @app` to use a line in one app only. |
 | AI clean-up (optional, your own key) | After you stop, the finished text (never audio) is sent to Gemini, OpenAI or Groq with your own API key. Off by default, never in incognito; the key is stored encrypted on the phone. |
@@ -138,7 +147,7 @@ Every option is searchable (**Settings > Search**) and can be exported to a file
 **Restore** to import). The main groups are Languages & layouts, Theme, Keyboard, Smartbar, Typing (including
 **Prediction**), Gestures, Clipboard, Emoji and Stickers & GIFs, Privacy, Updates, Other and About:
 
-- **Voice**: model (Fast / Best), download on Wi-Fi only, delete, Clean mode, Accuracy mode, Bluetooth mic, voice incognito,
+- **Voice**: model (Fast / Best / Multilingual), download on Wi-Fi only, delete, Clean mode, Accuracy mode, Bluetooth mic, voice incognito,
   history retention, personal dictionary.
 - **Languages & layouts**: add languages and layouts (QWERTY, QWERTZ, AZERTY and more).
 - **Theme**: light / dark / AMOLED, day and night themes, accent colour, background photo and dim, theme editor
@@ -166,10 +175,13 @@ and consonants in a row are joined. The fixed Bengali layout is still available.
 
 ### Desktop settings
 
-Shortcut (with a recorder), hold-to-talk or press-to-toggle, speech model (Lite, Fast or Best; a first run fetches the 30 MB Lite model first so you can dictate within seconds,
-then switches to the one you picked), clean-up mode, language,
-microphone, paste method, listening overlay, start at login, and **Updates**. The **Dictionary** tab holds fixed
-spellings and phrase replacements, and has a clean-up tester.
+Choose **Lite**, **Fast**, **Balanced**, **Best** or **Multilingual** under **Dictation > Speech engine**.
+On a fresh install the 30 MB Lite model may download first. In **Settings** you can change shortcuts,
+microphone, insertion method, overlay, recording limit and history. Select **Save** to apply changes.
+
+For local processing without AI, leave **Provider** set to **Off**. A remote AI provider can receive selected
+text, commands and meeting content even when regular dictation polish is off.
+See [desktop privacy and network access](../desktop/README.md#privacy-and-network-access).
 
 ## 5. Updates
 
@@ -187,7 +199,7 @@ Moving from 1.5.0 to 1.6.0 needs one manual install, because 1.5.0 has no update
 
 | Problem | What to do |
 |---|---|
-| "Voice isn't available on this device" (Android) | The on-device engine is built for 64-bit ARM (`arm64-v8a`) and x86_64 only; this phone's CPU is not one of them. From 1.6.3 (release candidate, not yet published) Humming says so instead of typing placeholder text; earlier versions could type a "[mock]" placeholder on such phones. |
+| "Voice isn't available on this device" (Android) | The release APK targets ARM64. On an x86_64 emulator, use the debug build. |
 | The speech model does not download | With **Download on Wi-Fi only** on, the download waits for Wi-Fi. Check the connection, or turn the option off in Settings > Voice. |
 | The mic does nothing / no permission prompt | Allow the microphone for Humming in Android's app settings, then tap the mic again. |
 | The Gboard option is missing on long-press | It only appears when Gboard is installed and enabled as a keyboard. |
@@ -196,7 +208,9 @@ Moving from 1.5.0 to 1.6.0 needs one manual install, because 1.5.0 has no update
 | macOS says Humming "cannot be opened" or is from an unidentified developer | **System Settings > Privacy & Security > Open Anyway** (one time). |
 | macOS: the text is not pasted | Allow Humming under **System Settings > Privacy & Security > Accessibility**. |
 | Windows: "Windows protected your PC" | **More info** > **Run anyway** (one time). |
-| Linux: text does not paste on Wayland | Auto-paste works on X11 and in XWayland apps. On a pure Wayland session, copy the dictation from History. |
+| Desktop: the shortcut does nothing | Test **Try it here**. If that works, choose **Settings > Record a shortcut**, pick an unused combination, then **Save**. If it fails too, check microphone permissions, the selected microphone and model. |
+| Linux: text does not paste on Wayland | Use **Try it here** and copy the output manually, or copy from **History** if enabled. |
+| iPhone: no text above the keyboard | In Humming choose **Copy & use in keyboard**, then paste in the destination app. Some sideloaded builds cannot share the transcript with the keyboard extension. |
 | iPhone: Humming stopped opening | Apps signed with a free Apple ID expire after 7 days. Re-sign it with Sideloadly, AltStore or Xcode; your settings are kept. |
 | iPhone: dictation refuses to start | Install the on-device English model: **Settings > General > Keyboard > Dictation Languages > English**. Humming does not fall back to Apple's servers. |
 

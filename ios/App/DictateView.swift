@@ -1,117 +1,301 @@
+import Combine
+import HummingCore
 import SwiftUI
 import UIKit
 
 struct DictateView: View {
     @EnvironmentObject var dictation: Dictation
     @EnvironmentObject var settings: AppSettings
-    @State private var copied = false
+    @Environment(\.colorSchemeContrast) private var contrast
+    @State private var copiedText: String?
+
+    private var palette: DictatePalette {
+        DictatePalette(highContrast: contrast == .increased)
+    }
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 18) {
-                HStack(spacing: 8) {
-                    Chip(text: "Offline", systemImage: "airplane")
-                    if settings.accuracyMode { Chip(text: "Accuracy mode", systemImage: "scope") }
-                    Spacer()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    recordingStatus
+                    transcriptSurface
                 }
-                ScrollView {
-                    transcript
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(16)
-                }
-                .background(RoundedRectangle(cornerRadius: 18).fill(Color(.secondarySystemBackground)))
-
-                status
-                MicButton(listening: dictation.isListening) { dictation.toggle() }
-                    .accessibilityIdentifier("mic")
-
-                HStack(spacing: 12) {
-                    Button {
-                        UIPasteboard.general.string = dictation.committed
-                        SharedStore.latestDictation = dictation.committed
-                        copied = true
-                    } label: {
-                        Label(copied ? "Ready in keyboard" : "Copy & use in keyboard", systemImage: copied ? "checkmark" : "doc.on.doc")
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(dictation.committed.isEmpty)
-                    Button(role: .destructive) { dictation.clear(); copied = false } label: {
-                        Label("Clear", systemImage: "trash")
-                    }
-                    .buttonStyle(.bordered)
-                    .disabled(dictation.committed.isEmpty && dictation.partial.isEmpty)
-                }
+                .frame(maxWidth: 600)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 18)
+                .frame(maxWidth: .infinity)
             }
-            .padding()
+            .background(palette.canvas)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                primaryAction
+                    .frame(maxWidth: 600)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .frame(maxWidth: .infinity)
+                    .background(palette.canvas)
+                    .overlay(alignment: .top) {
+                        Rectangle().fill(palette.line).frame(height: 1)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+            }
             .navigationTitle("Humming")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(palette.canvas, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
         }
     }
 
-    private var transcript: some View {
-        Group {
-            if dictation.committed.isEmpty && dictation.partial.isEmpty {
-                Text("Tap the mic and talk. Your words appear here as you speak, cleaned up, and nothing leaves this iPhone.")
-                    .foregroundColor(.secondary)
-            } else {
-                (Text(dictation.committed)
-                    + Text(dictation.committed.isEmpty || dictation.partial.isEmpty ? "" : " ")
-                    + Text(dictation.partial).foregroundColor(.secondary))
-            }
-        }
-        .font(.title3)
-    }
-
-    @ViewBuilder private var status: some View {
-        switch dictation.phase {
-        case .listening:
-            Label("Listening, on this iPhone. Tap to stop.", systemImage: "waveform")
-                .font(.subheadline).foregroundColor(Brand.accentText)
-        case .unavailable(let why):
-            Text(why).font(.footnote).foregroundColor(.orange).multilineTextAlignment(.center)
-        case .idle:
-            Text("One control: tap to start, tap again to stop. No time limit.")
-                .font(.subheadline).foregroundColor(.secondary)
-        }
-    }
-}
-
-struct Chip: View {
-    var text: String
-    var systemImage: String
-    var body: some View {
-        Label(text, systemImage: systemImage)
-            .font(.caption.weight(.semibold))
-            .padding(.horizontal, 10).padding(.vertical, 5)
-            .background(Capsule().fill(Brand.accent.opacity(0.15)))
-            .foregroundColor(Brand.accentText)
-    }
-}
-
-struct MicButton: View {
-    var listening: Bool
-    var action: () -> Void
-    @State private var pulse = false
-
-    var body: some View {
-        Button(action: action) {
-            ZStack {
-                if listening {
-                    Circle().stroke(Brand.accent.opacity(0.35), lineWidth: 10)
-                        .frame(width: 112, height: 112)
-                        .scaleEffect(pulse ? 1.15 : 0.95)
-                        .animation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true), value: pulse)
-                        .onAppear { pulse = true }
-                        .onDisappear { pulse = false }
+    private var recordingStatus: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            modeLabels
+            HStack(spacing: 8) {
+                if dictation.phase == .listening {
+                    Circle()
+                        .fill(Brand.rec)
+                        .frame(width: 8, height: 8)
+                        .accessibilityHidden(true)
                 }
-                Circle().fill(Brand.accent).frame(width: 88, height: 88)
-                    .shadow(color: Brand.accent.opacity(0.4), radius: 10, y: 4)
-                Image(systemName: listening ? "stop.fill" : "mic.fill")
-                    .font(.system(size: 34, weight: .semibold))
-                    .foregroundColor(.white)
+                Text(stateTitle)
+                    .font(.system(.title2, design: .serif).weight(.semibold))
+                    .foregroundColor(dictation.phase == .listening ? Brand.accentText : palette.ink)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("dictation-status")
             }
-            .frame(width: 120, height: 120)
+            Text(stateDetail)
+                .font(.subheadline)
+                .foregroundColor(palette.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            if dictation.phase == .listening {
+                MeasuredInputLevel(tint: Brand.accent, track: palette.line,
+                                   takeLevel: dictation.takeMicrophoneLevel)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private var modeLabels: some View {
+        if settings.accuracyMode {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 16) {
+                    offlineLabel
+                    accuracyLabel
+                }
+                .fixedSize(horizontal: true, vertical: false)
+                VStack(alignment: .leading, spacing: 6) {
+                    offlineLabel
+                    accuracyLabel
+                }
+            }
+        } else {
+            offlineLabel
+        }
+    }
+
+    private var offlineLabel: some View {
+        HStack(spacing: 5) {
+            Image(systemName: "lock")
+                .foregroundColor(Brand.ok)
+            Text("\(Dictation.languageName) · On-device")
+                .foregroundColor(palette.muted)
+        }
+        .font(.footnote.weight(.medium))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(Dictation.languageName), on-device")
+        .accessibilityIdentifier("dictation-language")
+    }
+
+    private var accuracyLabel: some View {
+        Text("Accuracy mode")
+            .font(.footnote.weight(.medium))
+            .foregroundColor(palette.muted)
+    }
+
+    private var primaryAction: some View {
+        Button {
+            dictation.toggle()
+        } label: {
+            Label(micTitle, systemImage: micIcon)
+                .font(.headline)
+                .fixedSize(horizontal: false, vertical: true)
+                .foregroundColor(palette.onAccent)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(palette.accent))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(listening ? "Stop dictation" : "Start dictation")
+        .disabled(dictation.phase == .finishing)
+        .accessibilityIdentifier("mic")
+    }
+
+    private var transcriptSurface: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Transcript")
+                .font(.system(.headline, design: .serif).weight(.semibold))
+                .foregroundColor(palette.ink)
+                .accessibilityAddTraits(.isHeader)
+            transcript
+                .font(.body)
+                .lineSpacing(5)
+                .frame(maxWidth: .infinity, minHeight: 106, alignment: .topLeading)
+
+            Rectangle()
+                .fill(palette.line)
+                .frame(height: 1)
+                .accessibilityHidden(true)
+
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 14) {
+                    copyButton
+                    clearButton
+                }
+                .fixedSize(horizontal: true, vertical: false)
+                VStack(alignment: .leading, spacing: 4) {
+                    copyButton
+                    clearButton
+                }
+            }
+        }
+        .padding(16)
+        .background {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(palette.surface)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(palette.line, lineWidth: 1)
+                }
+                .accessibilityHidden(true)
+        }
+    }
+
+    private var copyButton: some View {
+        let copied = copiedText == dictation.committed
+        return Button {
+            UIPasteboard.general.string = dictation.committed
+            SharedStore.latestDictation = dictation.committed
+            copiedText = dictation.committed
+        } label: {
+            Label(copied ? "Copied" : "Copy text", systemImage: copied ? "checkmark" : "doc.on.doc")
+                .frame(minHeight: 44)
+        }
+        .buttonStyle(.borderless)
+        .tint(Brand.accentText)
+        .accessibilityHint("Copies the transcript so you can paste it into another app.")
+        .disabled(dictation.committed.isEmpty || dictation.phase == .finishing)
+    }
+
+    private var clearButton: some View {
+        Button(role: .destructive) {
+            dictation.clear()
+            copiedText = nil
+        } label: {
+            Label("Clear", systemImage: "trash")
+                .frame(minHeight: 44)
+        }
+        .buttonStyle(.borderless)
+        .disabled(!dictation.canClear)
+    }
+
+    @ViewBuilder private var transcript: some View {
+        if dictation.committed.isEmpty && dictation.partial.isEmpty {
+            Text("Your words will appear here as you speak.")
+                .foregroundColor(palette.muted)
+        } else {
+            (Text(dictation.committed).foregroundColor(palette.ink)
+                + Text(dictation.committed.isEmpty || dictation.partial.isEmpty ? "" : " ")
+                + Text(dictation.partial).foregroundColor(palette.muted))
+                .textSelection(.enabled)
+        }
+    }
+
+    private var stateTitle: String {
+        switch dictation.phase {
+        case .idle: return "Ready to dictate"
+        case .preparing: return "Checking access"
+        case .listening: return "Listening"
+        case .finishing: return "Microphone off"
+        case .unavailable: return "Dictation unavailable"
+        }
+    }
+
+    private var stateDetail: String {
+        switch dictation.phase {
+        case .idle: return "Tap Start to turn speech into text on this device."
+        case .preparing: return "Humming is checking speech and microphone permissions."
+        case .listening: return "Tap Stop when you’re done. Your words stay on this device."
+        case .finishing: return "Finishing the last words on this device."
+        case .unavailable(let message): return message
+        }
+    }
+
+    private var micTitle: String {
+        switch dictation.phase {
+        case .idle: return "Start dictation"
+        case .preparing: return "Cancel"
+        case .listening: return "Stop dictation"
+        case .finishing: return "Finishing dictation"
+        case .unavailable: return "Try again"
+        }
+    }
+
+    private var micIcon: String {
+        switch dictation.phase {
+        case .idle: return "mic.fill"
+        case .preparing: return "xmark"
+        case .listening: return "stop.fill"
+        case .finishing: return "hourglass"
+        case .unavailable: return "arrow.clockwise"
+        }
+    }
+}
+
+/// Shared Atelier Ink & Alabaster tokens with increased-contrast adjustments.
+private struct DictatePalette {
+    let canvas: Color
+    let surface: Color
+    let ink: Color
+    let muted: Color
+    let line: Color
+    let accent: Color
+    let onAccent: Color
+
+    init(highContrast: Bool) {
+        canvas = Brand.paper
+        surface = Brand.surface
+        ink = Brand.ink
+        muted = highContrast ? Brand.ink : Brand.muted
+        line = highContrast ? Brand.ink.opacity(0.48) : Brand.line
+        accent = Brand.accentStrong
+        onAccent = .white
+    }
+}
+
+/// A restrained visual level indicator. No sample means no mark; idle and simulator fixtures do not animate.
+private struct MeasuredInputLevel: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var peak: Float?
+    let tint: Color
+    let track: Color
+    let takeLevel: () -> Float?
+    private let timer = Timer.publish(every: 0.12, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        if !reduceMotion {
+            GeometryReader { geometry in
+                if let peak {
+                    Capsule().fill(track)
+                        .overlay(alignment: .leading) {
+                            Capsule().fill(tint)
+                                .frame(width: geometry.size.width * CGFloat(peak))
+                        }
+                }
+            }
+            .frame(width: 92, height: 4)
+            .accessibilityHidden(true)
+            .onReceive(timer) { _ in
+                peak = takeLevel()
+            }
+        }
     }
 }

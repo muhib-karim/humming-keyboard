@@ -84,13 +84,13 @@ class WavRecorder(
                 val wait = (due - System.nanoTime()) / 1_000_000
                 if (wait > 0) try { Thread.sleep(wait) } catch (e: InterruptedException) { break }
             }
-        }, "humming-rec").apply { start() }
+        }, "humming-debug-voice-fixture").apply { start() }
         return true
     }
 
     @SuppressLint("MissingPermission")
     fun start(): Boolean {
-        TestAudio.take()?.let { return startTestSource(it) }
+        if (BuildConfig.DEBUG) TestAudio.take()?.let { return startTestSource(it) }
         val minBuf = AudioRecord.getMinBufferSize(
             SAMPLE_RATE,
             AudioFormat.CHANNEL_IN_MONO,
@@ -143,8 +143,8 @@ class WavRecorder(
         return true
     }
 
-    /** Stops capture and returns the clip. Safe to call twice. */
-    fun stop(): AudioClip {
+    /** Stops capture and optionally retains the history/testing clip. Safe to call twice. */
+    fun stop(keepAudio: Boolean = true): AudioClip {
         running = false
         thread?.join(1_000)
         thread = null
@@ -159,14 +159,9 @@ class WavRecorder(
         record = null
         bt?.end()
         bt = null
-        val data = synchronized(pcm) { pcm.toByteArray() }
+        val data = synchronized(pcm) {
+            if (keepAudio) pcm.toByteArray() else ByteArray(0).also { pcm.reset() }
+        }
         return AudioClip(data, SAMPLE_RATE)
     }
-}
-
-/** Debug-build test hook: the next recording reads this WAV instead of the mic. Unused (null) in release builds. */
-object TestAudio {
-    @Volatile private var next: String? = null
-    fun set(path: String?) { next = path }
-    fun take(): String? = next.also { next = null }
 }

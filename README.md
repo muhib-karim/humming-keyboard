@@ -1,101 +1,68 @@
-<p align="center"><img src="docs/assets/brand/banner.png" alt="Humming: private voice typing on your device (default Offline mode)" width="100%"></p>
+# Humming Keyboard
 
-<!-- vet-brand-kit:start -->
-<p align="center">
-  <img src="docs/assets/brand/logo.svg" alt="Humming Keyboard logo" width="60" height="60">
-</p>
+**Offline voice typing, right where you write.**
 
-<p align="center">
-  <a href="https://muhib-karim.github.io/humming-keyboard/"><img src="docs/assets/brand/btn-site.svg" alt="Live Website"></a>
-  <a href="https://github.com/muhib-karim/humming-keyboard/releases/latest"><img src="docs/assets/brand/btn-download.svg" alt="Download"></a>
-  <a href="#quickstart"><img src="docs/assets/brand/btn-quickstart.svg" alt="Quickstart"></a>
-  <a href="#benchmarks"><img src="docs/assets/brand/btn-benchmarks.svg" alt="Benchmarks"></a>
-</p>
-<!-- vet-brand-kit:end -->
+Speak a message, note or list. Humming turns it into text and cleans up fillers and self-corrections.
+After setup, speech recognition and Clean mode run on your device by default. No account required.
+Model downloads and update checks are separate from dictation. [See what connects and when](#privacy).
 
+[Install Humming](#install) · [Quickstart](#quickstart) ·
+[Website](https://muhib-karim.github.io/humming-keyboard/) · [User guide](docs/USER_GUIDE.md)
 
-<h1 align="center">Humming Keyboard</h1>
+## From speech to text
 
-<p align="center"><strong>Talk, and it types. Offline by default: your voice stays on your device.</strong><br>
-One project, one version: a private keyboard with offline voice typing for Android, plus iPhone, Windows, macOS
-and Linux apps and the website, all built from this repository.</p>
+**What you say:** “Um, meet at 3, no, 4pm.”
 
-<p align="center">
-<a href="https://github.com/muhib-karim/humming-keyboard/releases"><img alt="Latest release, including release candidates" src="https://img.shields.io/github/v/release/muhib-karim/humming-keyboard?include_prereleases&amp;color=e5486b&amp;label=release"></a>
-<a href="https://github.com/muhib-karim/humming-keyboard/actions/workflows/keyboard.yml"><img alt="Android CI" src="https://github.com/muhib-karim/humming-keyboard/actions/workflows/keyboard.yml/badge.svg"></a>
-<a href="https://github.com/muhib-karim/humming-keyboard/actions/workflows/desktop.yml"><img alt="Desktop CI" src="https://github.com/muhib-karim/humming-keyboard/actions/workflows/desktop.yml/badge.svg"></a>
-<a href="https://github.com/muhib-karim/humming-keyboard/actions/workflows/ios.yml"><img alt="iOS CI" src="https://github.com/muhib-karim/humming-keyboard/actions/workflows/ios.yml/badge.svg"></a>
-<a href="https://github.com/muhib-karim/humming-keyboard/actions/workflows/release.yml"><img alt="Release workflow" src="https://github.com/muhib-karim/humming-keyboard/actions/workflows/release.yml/badge.svg"></a>
-<br>
-<a href="https://github.com/muhib-karim/humming-keyboard/actions/workflows/android-emulator.yml"><img alt="Android emulator smoke test" src="https://github.com/muhib-karim/humming-keyboard/actions/workflows/android-emulator.yml/badge.svg"></a>
-<a href="https://github.com/muhib-karim/humming-keyboard/actions/workflows/quality.yml"><img alt="Quality gates: ktlint, detekt, gitleaks, site check" src="https://github.com/muhib-karim/humming-keyboard/actions/workflows/quality.yml/badge.svg"></a>
-<a href="https://github.com/muhib-karim/humming-keyboard/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/muhib-karim/humming-keyboard/actions/workflows/codeql.yml/badge.svg"></a>
-<a href="https://github.com/muhib-karim/humming-keyboard/actions/workflows/pages.yml"><img alt="Website and update mirror" src="https://github.com/muhib-karim/humming-keyboard/actions/workflows/pages.yml/badge.svg"></a>
-<a href="docs/ci/COVERAGE.md"><img alt="Unit-test line coverage of Humming's Android code, measured for 1.7.1: 48.2 percent" src="https://img.shields.io/badge/coverage%20(Humming%20code%2C%201.7.1)-48.2%25-2a2a33"></a>
-<br>
-<a href="#install"><img alt="Platforms: Android, iOS, Windows, macOS, Linux" src="https://img.shields.io/badge/platforms-Android%20%C2%B7%20iOS%20%C2%B7%20Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-18181f"></a>
-<a href="#benchmarks"><img alt="WER 1.77% Best, 2.24% Multilingual, 2.72% Fast (LibriSpeech test-clean, first 200 clips)" src="https://img.shields.io/badge/WER%20test--clean%20(200%20clips)-1.77%25%20Best%20%C2%B7%202.72%25%20Fast-2a2a33"></a>
-<a href="LICENSE"><img src="https://img.shields.io/github/license/muhib-karim/humming-keyboard?style=for-the-badge&color=A78BFA&label=License" alt="License"></a>
-<a href="https://github.com/muhib-karim/humming-keyboard/releases"><img src="https://img.shields.io/github/downloads/muhib-karim/humming-keyboard/total?style=for-the-badge&color=22C55E&label=Total%20Downloads" alt="Total Downloads"></a>
-<a href="https://github.com/muhib-karim/humming-keyboard/stargazers"><img src="https://img.shields.io/github/stars/muhib-karim/humming-keyboard?style=for-the-badge&color=FBBF24&label=Stars" alt="GitHub Stars"></a>
-<a href="https://github.com/muhib-karim/humming-keyboard/network/members"><img src="https://img.shields.io/github/forks/muhib-karim/humming-keyboard?style=for-the-badge&color=38BDF8&label=Forks" alt="GitHub Forks"></a>
-<a href="https://buymeacoffee.com/muhib.karim"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Support-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=071222&labelColor=0B192E" alt="Buy Me a Coffee"></a>
-</p>
+**With Clean mode:** “Meet at 4pm.”
 
-<p align="center">
-<a href="https://muhib-karim.github.io/humming-keyboard/"><strong>Website</strong></a> ·
-<a href="https://github.com/muhib-karim/humming-keyboard/releases/latest"><strong>Download</strong></a> ·
-<a href="docs/USER_GUIDE.md"><strong>User guide</strong></a> ·
-<a href="COMPETITORS.md"><strong>Compare</strong></a> ·
-<a href="CHANGELOG.md"><strong>Changelog</strong></a> ·
-<a href="https://muhib-karim.github.io/humming-keyboard/privacy.html"><strong>Privacy</strong></a> ·
-<a href="https://buymeacoffee.com/muhib.karim"><strong>Support Humming</strong></a>
-</p>
+This example uses the built-in cleanup rules. You can turn Clean mode off to keep more of what you said.
 
-| Android: tap, talk, it types | iPhone: talk, clean text | Desktop: hold a shortcut anywhere |
-|:---:|:---:|:---:|
-| <img src="docs/screenshots/android_dictation.gif" width="220" alt="Android dictation: words appear as an underlined draft while speaking"> | <img src="docs/screenshots/ios_walkthrough.gif" width="220" alt="iPhone dictation with accuracy mode"> | <img src="docs/screenshots/desktop_dictation.gif" width="340" alt="Desktop dictation in the Try it box"> |
+- **Android:** Tap the mic in the Humming keyboard, speak, then tap again to finish in the active text field.
+- **iPhone and iPad:** Dictate in the Humming app, then insert the result using the keyboard extension or copy and paste.
+- **Windows, macOS and Linux:** Hold a shortcut to dictate into the focused app, or use **Try it here** in Humming.
+  Automatic paste depends on system permissions and desktop environment.
 
-<sub>Captures from earlier CI runs (Android emulator in airplane mode, iOS simulator, the desktop interface) playing a
-sample sentence, because CI machines have no microphone. Sample text is made up.</sub>
-
-
-<!-- vet-poster:start -->
-<p align="center">
-  <img src="docs/assets/brand/poster.png" alt="Humming Keyboard architecture overview" width="100%">
-</p>
-<!-- vet-poster:end -->
+[See the app screens](#screenshots) · [Compare speech models and test results](#benchmarks)
 
 ## Quickstart
 
-**Use it.** Download the file for your platform from the
-[latest release](https://github.com/muhib-karim/humming-keyboard/releases/latest) and follow [Install](#install).
-On Android: install the APK, enable Humming as a keyboard, tap the mic key and talk. The speech model downloads once;
-after that, dictation in the default Offline mode needs no network.
+**Try offline dictation.** Choose the [installer for your device](#install). Start with a blank note
+and say “The blue train leaves on Tuesday.” Check that the sentence appears once.
 
-**Build and test it.** Each part has one test command (toolchains and more commands:
-[Build from source](#build-from-source)):
+- **Android:** Enable and select Humming, then tap the mic. If asked, allow microphone access and **tap again**.
+  Wait for the Fast model (104 MB) to download. Tap the mic again to stop.
+- **iPhone / iPad:** Dictate in the Humming **app**, not the keyboard extension. Stop, then use the keyboard's
+  **Insert your latest dictation** button if available, or copy and paste the result.
+- **Desktop:** On **Dictation**, download Fast under **Speech engine**. When ready, use **Try it here** before testing
+  the global shortcut in an editor: hold `Ctrl+Shift+Space` (`Cmd+Shift+Space` on Mac) and release to insert.
+
+[First-run help and troubleshooting](docs/USER_GUIDE.md) · [Device test checklist](docs/DEVICE_CHECKS.md)
+
+**Build and test it.** Clone once. Run only the lines for your platform in a POSIX shell. See
+[Build from source](#build-from-source) for toolchains and Windows notes.
 
 ```sh
 git clone https://github.com/muhib-karim/humming-keyboard.git && cd humming-keyboard
-(cd keyboard && ./gradlew :app:testDebugUnitTest)          # Android keyboard
-(cd core && cargo test --no-default-features --lib)        # shared Rust core
-(cd desktop/src-tauri && cargo test)                       # desktop app
-(cd ios/HummingCore && swift test)                         # iOS clean-up and edit-by-voice rules
-python3 -m unittest discover -s scripts -p 'test_*.py'     # release, site and CI scripts
+(cd keyboard && sh gradlew :app:testDebugUnitTest)                  # Android keyboard
+(cd core && cargo test --no-default-features --lib)                # shared Rust core
+(cd rust/humming-core && cargo test --locked --lib)                # acceleration library
+(cd desktop && npm ci && npm run build && cd src-tauri && cargo test)
+(cd ios/HummingCore && swift test)                                 # Swift rules, not the iOS app
+python3 -m unittest discover -s scripts -p 'test_*.py'               # release, site and CI scripts
 ```
 
-CI runs them on pull requests, each platform's tests when its code changed:
-[what CI checks](CONTRIBUTING.md#what-ci-checks-on-a-pull-request).
+CI runs relevant checks on pull requests when platform code changes.
+[What CI checks](CONTRIBUTING.md#what-ci-checks-on-a-pull-request) · [Workflow runs](https://github.com/muhib-karim/humming-keyboard/actions).
 
 ## Highlights
 
-- **Offline by default, on every platform.** NVIDIA Parakeet on sherpa-onnx on Android and desktop; Apple's on-device
-  recogniser on iPhone, with on-device recognition required (it refuses to run rather than fall back to a server).
-- **No length limit, no word caps, no account.** An hour of dictation works like ten seconds; memory stays flat. On
-  desktop no cap is set unless you choose one.
-- **Words land as you speak.** An underlined draft corrects itself in place and is typed once when you stop. Dictation
-  keeps going with the screen off.
+- **Offline after setup.** Android and desktop can dictate in English or use the Multilingual model for English
+  and 24 other European languages. Bangla phonetic typing on Android is not Bangla dictation. iPhone and iPad
+  require Apple's on-device U.S. English recogniser and do not fall back to online recognition.
+- **No account or word quota.** On desktop you can set a recording limit. Longer dictations use more memory
+  because desktop buffers audio until you stop.
+- **Drafts while you speak.** Android and desktop can preview words as you dictate; on iPhone the draft appears
+  in the Humming app.
 - **Clean text.** Clean mode removes fillers and stutters and applies self-corrections ("3, no, 4pm" → "4pm");
   Accuracy mode also removes hedge fillers. Lists by voice, "scratch that", custom words with spoken → written
   replacements, spoken punctuation and voice commands on all platforms.
@@ -103,15 +70,19 @@ CI runs them on pull requests, each platform's tests when its code changed:
   emoji search, stickers, clipboard history, themes, one-handed, floating and split layouts. Built on FlorisBoard.
 - **Measured accuracy.** 1.77 % (Best), 2.24 % (Multilingual, 25 EU languages) and 2.72 % (Fast, default) word error
   rate on LibriSpeech test-clean (200 clips), with the script and raw output in this repository ([Benchmarks](#benchmarks)).
-- **Private, and checked in code.** No analytics, no ads. A unit test fails the build if any file outside a short list
-  uses a network API ([Privacy](#privacy)).
+- **Private, and checked in code.** No analytics, no ads. An Android source test checks app and library files for
+  direct network APIs outside a short list. It is not a runtime network monitor ([Privacy](#privacy)).
 
-### New in 2.1: Dev Vocabulary, Sinc DSP, Idle Unload & Design System Overhaul
+### New in 3.0: FastAnything Engine, 3-Way Parity, Meeting Notepad Pro & Atelier Design
 
-- **Developer Vocabulary & Compound Fusion (`core/src/vocab.rs`, `DevVocab.kt`)**: fuses spoken multi-word developer terms (`"git hub"` → `GitHub`, `"cube cuddle"` → `kubectl`, `"oauth 2"` → `OAuth2`, `"json rpc"` → `JSON-RPC`) and applies Soundex + bounded Levenshtein dictionary matching with stop-word/plural guards (`-1.0%` to `-1.49%` WER on `tech_dev_vocab` with `0.0%` clean/other regression).
-- **Anti-Aliased Sinc DSP, 80 Hz HPF & Auto RAM Unload (`core/src/dsp.rs`, `stt.rs`, `audio.rs`)**: Hann-windowed sinc resampling, always-on 80 Hz high-pass filter, opt-in stationary noise suppression, configurable idle ONNX unload timer with auto-wake, and optional `cpal` start/stop chimes.
-- **Anti-Slop `DESIGN.md` Desktop, Overlay & Web Overhaul**: pinned 196px navigation rail, hairline Settings rows, neutral `Remote` speaker badges, matte Ink 5-bar floating overlay pill (`DICTATE` / `WHISPER` / `COMMAND`), and audited responsive homepage.
-- **CPU + NVIDIA Tesla T4 GPU Multi-Condition Audit ([`AUDIT.md`](AUDIT.md))**: 8-model 7-condition benchmark (`v2-colab-multicondition-wer.json`) + DSP/Vocab A/B gate (`v2.1-ab-gate.json`), where `humming_best` (0.31% clean) and `humming_multi` (0.62% clean) beat `faster-whisper large-v3-turbo` on Tesla T4 GPU (`1.09%` clean).
+- **Unified Shared Core & FastAnything (`core/`, `rust/humming-core/`, `desktop/`)**: Consolidated text cleanup into `humming_core::text_cleanup`, wired `humming-core-fast` into `core/src/vocab.rs` (`OnceLock` buckets + Damerau-Levenshtein) and desktop runtime (`POST /v1/bangla`, `POST /v1/autocorrect`, 8-tool MCP `/mcp` server adding `humming_transliterate_bangla`, `humming_autocorrect`, and `humming_catchup_meeting`), and added single-pass `{date}`/`{time}`/`{clipboard}` snippets + per-app `AppProfile` formatting.
+- **3-Way Platform Parity & Shared Vectors (`core/testdata/`, `keyboard/`, `ios/HummingCore/`)**: Synchronized `DevVocab` (82 compound phrase rules, 153 dev terms, 432 stop-word guards, OSA transposition matching), Avro `BanglaPhonetic`, and `{date}`/`{time}`/`{clipboard}` snippets across Rust, Kotlin, and Swift (`core/testdata/{dev_vocab,bangla,snippet}_vectors.json`).
+- **Botless Meeting Notepad Pro & Offline Bangla Utilities (`desktop/`, `ios/`)**: Added speaker track filtering (`All`/`[You]`/`[Remote]`), **Catch Me Up** timed digests, smart title suggestions, `.json` + `.md` exports, an offline **Avro Bangla Phonetic Utility** card on Desktop, and a collapsible **Bangla Phonetic Quick Pad** on iOS.
+- **Atelier Ink & Alabaster (`DESIGN.md` v3.0, `play/site/`)**: Unified light/dark design tokens (`System`/`Light`/`Dark` toggle) across Desktop, matte floating Overlay pill, iOS, 5 WCAG-verified Android themes (adding `humming_atelier_light` & `humming_obsidian_dark`), regenerated brand graphics, and the 10-mode interactive GitHub Pages site.
+- **Signal Processing, Reliability & Multi-Condition Benchmark (`core/src/dsp.rs`, `docs/bench/`)**: Hann-windowed sinc resampling, always-on 80 Hz HPF, idle model RAM unload, `cpal` audio cues, hardened Android emulator Compose waiting & `AutoCorrectUndo` tests, plus the committed v2.1 8-model CPU + NVIDIA Tesla T4 GPU benchmark ([`v2-colab-multicondition-wer.json`](docs/bench/v2-colab-multicondition-wer.json): `humming_best` **0.31% clean**, `humming_multi` **1.08% test-other**) and v3.0 Colab verification:
+  - [`v3-fastanything-bench.json`](docs/bench/v3-fastanything-bench.json) (`wasm-node`, `parity_verified: true`): **289.01x** faster 8k BK-Tree autocorrect (`1429.92 -> 4.95 us/op`), **5.86x** faster Bangla 200-sentence batch (`1437.48 -> 245.15 us/op`), **1.47x** faster 10 s VAD (`276.96 -> 187.80 us/op`).
+  - [`v3-ab-gate.json`](docs/bench/v3-ab-gate.json) (`AMD EPYC 7B12`, `2026-12-18`): expanded `vocab.rs` lowers `tech_dev_vocab` by **`-5.47%`** on `humming_fast` (`16.42% -> 10.95%`) and **`-2.48%`** on `humming_best` (`11.44% -> 8.96%`) with `0.00%` clean/test-other regression (`clean` `0.93%` / `0.31%`, `test_other` `2.59%` / `1.51%`; note `tech_dev_vocab` used `gTTS` fallback vs neural `edge-tts` in [`v2.1-ab-gate.json`](docs/bench/v2.1-ab-gate.json)), and 80 Hz HPF reduces `noisy_5db` on Fast (`22.68% -> 20.73%`).
+  - [`v3-colab-headless-e2e.json`](docs/bench/v3-colab-headless-e2e.json) + workspace suites: `core` **81/81**, `rust/humming-core` **6/6**, `desktop/src-tauri` **91/91**, headless PulseAudio virtual-loopback E2E (`version: "3.0.0"`, `8` MCP tools, Whisper `-30.00 -> -21.94 dBFS`), and Playwright 9-viewport QA (`0` overflow / `0` errors).
 
 ### New in 2.0: Dual-Track Botless Meetings, Built-in Local MCP, Live Drafts & Whisper Mode
 
@@ -203,7 +174,7 @@ From the teardowns of [keyboards](COMPETITORS.md#gap-list-ranked) and [dictation
 
 | | **Humming** | Gboard | Microsoft SwiftKey | Ridmik (Bangla) |
 |---|---|---|---|---|
-| Offline voice typing | **Yes**, default, every platform (English; 25 European languages with the Multilingual model on Android and desktop) | Pixel 6 or later, 6 languages | Not in the stable app; an on-device English mode is reported in a beta | No, uses Google's speech service |
+| Offline voice typing | **Yes**, after setup (English; 25 total languages with Multilingual on Android and desktop) | Pixel 6 or later, 6 languages | Not in the stable app; an on-device English mode is reported in a beta | No, uses Google's speech service |
 | Published accuracy | **WER 1.77 % (Best) · 2.24 % (Multi) · 2.72 % (Fast)** | Not published | Not published | Not published |
 | Telemetry | **None** | Usage statistics; federated learning on by default | Typing data opt-in; voice clips opt-out | Play label: may collect personal info and IDs |
 | Voice limits | **None** | Rambler: "usage limits", no numbers | None documented | None documented |
@@ -213,12 +184,12 @@ From the teardowns of [keyboards](COMPETITORS.md#gap-list-ranked) and [dictation
 
 Public sources only, checked 17 October 2026; Fleksy, Typewise, Avro, Bijoy and OpenBangla, every source, and the
 ranked gap list are in **[COMPETITORS.md](COMPETITORS.md)**. Where Humming trails: offline voice is English only on
-iPhone and with the default model (25 European languages need the Multilingual model, on Android and desktop), and
+iPhone and with the default model (Multilingual adds 24 other European languages on Android and desktop), and
 Gboard and SwiftKey support far more typing languages and install from the stores.
 
-| Dictation apps | **Humming 2.1** | Wispr Flow | Typeless | Hex (Anomaly) | Granola | Superwhisper |
+| Dictation apps | **Humming 3.0** | Wispr Flow | Typeless | Hex (Anomaly) | Granola | Superwhisper |
 |---|---|---|---|---|---|---|
-| Works offline | **Yes**, default, all 5 platforms (English + 25 EU on Android/desktop) | No, cloud only | No, cloud only (zero retention) | **Yes**, local models (GPU & CPU) | No, cloud ASR + cloud LLM | Yes, local models |
+| Works offline | **Yes** for dictation after setup (English; 25 total with Multilingual on Android/desktop) | No, cloud only | No, cloud only (zero retention) | **Yes**, local models (GPU & CPU) | No, cloud ASR + cloud LLM | Yes, local models |
 | Published accuracy | **1.77 % Best · 2.24 % Multi · 2.72 % Fast** (LibriSpeech test-clean, raw output committed) | Charts only; 8.7 % measured by Superwhisper | Not published | Not published | Not published | 6.6 % WER (own 8-set bench) |
 | Command Mode & voice edit | **Both**: offline `VoiceEdit` + **Command Mode** (window context, local Ollama or BYOK) | Command Mode (Pro, desktop) | Speak-to-edit on selection | Custom pipelines / OpenCode rewrite | Post-call AI chat | On selected text |
 | Live draft & Whisper mode | **Both**: rolling overlay words + **Whisper Mode** (`-54 dB` auto-gain) | Cloud live draft | Whisper mode | Live streaming (desktop) | Live call transcript | Pro live stream |
@@ -238,8 +209,9 @@ Amical, Apple, Google, plus every source and architectural teardown:
 **[COMPETITORS.md#dictation-apps](COMPETITORS.md#dictation-apps)**. Where Humming still trails: desktop ASR decodes the
 final utterance on hotkey release (while previewing rolling drafts every ~1.4 s in the overlay) rather than
 token-by-token live paste into target apps (Hex's strength); macOS remote meeting audio requires a virtual loopback
-device (BlackHole / Loopback) whereas Windows uses native WASAPI loopback and Linux uses PipeWire monitor out of the box;
-and offline voice beyond English + 25 European languages needs Android Online mode.
+device (BlackHole / Loopback) whereas Windows uses native WASAPI loopback and Linux uses PipeWire monitor out of the box.
+Offline Bangla dictation isn't available. Android's optional Online mode may offer other languages, depending on
+phone and speech service, and can send the audio to that service.
 
 <details>
 <summary><strong>Against dictation apps: Wispr Flow, Typeless, Gboard Rambler</strong></summary>
@@ -248,7 +220,7 @@ Checked on the vendors' own pages on 4 October 2026. Prices are per user per mon
 
 | | **Humming** | Wispr Flow | Typeless | Gboard Rambler |
 |---|---|---|---|---|
-| Works fully offline | **Yes**, every platform | No: "Transcription always occurs on the cloud" [1] | No: uses cloud LLM providers [2] | Limited: offline keeps basic clean-up and punctuation only [12] |
+| Works offline | **Yes** for supported dictation after setup | No: "Transcription always occurs on the cloud" [1] | No: uses cloud LLM providers [2] | Limited: offline keeps basic clean-up and punctuation only [12] |
 | Where your voice goes | **Stays on the device** (opt-in Online mode on Android uses the phone's speech service) | Wispr's cloud [1] | Cloud, "zero data retention" [2] | Google; "never saved, stored, or shared" [12] |
 | Price | **Free**, Apache-2.0 | Free tier; Pro $12-15 [5] | Free tier; Pro $12 yearly / $30 monthly [6] | Free with Gboard |
 | Free-tier limit | **None** | 2,000 words/week desktop, 1,000/week mobile [5] | "Limited words" [6] | None stated |
@@ -285,17 +257,17 @@ platform is in the [user guide](docs/USER_GUIDE.md).
 
 | Platform | File | Install |
 |---|---|---|
-| **Android** 8.0+ | `Humming-<version>.apk` | Open the APK, allow "install unknown apps" for your browser or file manager, install. Open Humming and follow the two steps (enable the keyboard, switch to it). The first mic tap downloads the Fast speech model once (104 MB). |
+| **Android** 8.0+ (ARM64) | `Humming-<version>.apk` | Open the APK, allow "install unknown apps" for your browser or file manager, install. Open Humming and follow the two steps (enable the keyboard, switch to it). Allow microphone access, then tap the mic again to download Fast (104 MB). |
 | **iPhone / iPad** (iOS 16+) | `Humming_<version>_unsigned.ipa` | Sideload with your own free Apple ID (Sideloadly, AltStore or Xcode; re-sign every 7 days), then add the keyboard in Settings > General > Keyboard. Guide: [docs/IOS_SIDELOAD.md](docs/IOS_SIDELOAD.md). |
 | **Windows** 10/11 x64 | `Humming_<version>_x64-setup.exe` or `_x64_en-US.msi` | Run the installer. SmartScreen: **More info** > **Run anyway** (unsigned build). |
 | **macOS** 11+ (Apple silicon and Intel) | `Humming_<version>_universal.dmg` | Drag to Applications, open once, then **System Settings > Privacy & Security > Open Anyway**. Allow Microphone and Accessibility. |
-| **Linux** x86-64 | `Humming_<version>_amd64.AppImage` or `.deb` | `chmod +x` the AppImage and run it, or `sudo apt install ./Humming_<version>_amd64.deb`. Auto-paste works on X11 and in XWayland apps; on pure Wayland every dictation is kept in History, one click to copy. |
+| **Linux** x86-64 | `Humming_<version>_amd64.AppImage` or `.deb` | `chmod +x` the AppImage and run it, or `sudo apt install ./Humming_<version>_amd64.deb`. If shortcuts or automatic paste fail under Wayland, use **Try it here** and copy the text, or use **History** if enabled. |
 
 ### Verify the Android APK
 
 ```sh
 sha256sum -c SHA256SUMS.txt --ignore-missing        # the APK's checksum matches the release
-apksigner verify --print-certs Humming-<version>.apk  # build-tools; check the signer below
+apksigner verify --print-certs Humming-*.apk        # keep only one APK here; check the signer below
 # Signer #1 certificate SHA-256 digest:
 # 8c8b68bbe63aa42a856159aaa5b0c90cd954eef78a980d39bcb66941753e1fc6
 ```
@@ -325,23 +297,29 @@ No account, no analytics, no ads, and no cloud speech engine of Humming's own. F
 [privacy policy](https://muhib-karim.github.io/humming-keyboard/privacy.html) (source:
 [play/PRIVACY_POLICY.md](play/PRIVACY_POLICY.md)).
 
-- **The offline voice path has no network code.** `NetworkAuditTest` scans every Kotlin and Java source in the app and
-  its libraries and fails the unit tests if any file other than `ModelDownload.kt`, `GifSearch.kt`, `LlmCleanup.kt` and
-  `AppUpdate.kt` uses a network API; no voice-path file may import `java.net`. It is a check on the code as written,
-  not a firewall at run time.
-- **Everything that uses the network:**
+- **Android's Offline speech engine runs locally.** `NetworkAuditTest` checks app and library Kotlin/Java files for
+  direct network APIs outside `ModelDownload.kt`, `GifSearch.kt`, `LlmCleanup.kt` and `AppUpdate.kt`. Its voice-path
+  assertions are static source checks, not a runtime firewall or a check on the phone's Online speech service.
+  The separate AI clean-up setting can send text even when the speech engine is Offline.
+- **Downloads, updates and optional network features:**
   1. the one-time speech model download from the sherpa-onnx GitHub release, checked against a pinned SHA-256 (Wi-Fi
      only if you choose);
-  2. the update check of the sideloaded APK (off by default, opt in under Settings > Updates; Android always asks
-     before installing) and of the desktop app (on by default); neither sends audio, text or identifiers;
-  3. GIF search (off by default, off in incognito unless allowed): only the words typed in its search box, to Openverse;
-  4. AI clean-up with your own key (off by default, never in incognito): the dictated **text**, never audio;
-  5. Online mode (off by default): hands **audio** to the phone's own speech service. Incognito does not switch it off,
+  2. the update check of the sideloaded APK (automatic checks off by default; opt in under Settings > Updates,
+     and Android asks before installing) and the desktop app (checks even when automatic installation is off).
+     These checks do not send dictation content; the update host can see ordinary connection metadata;
+  3. Android GIF search (off by default, off in incognito unless allowed): only the words typed in its search box, to Openverse;
+  4. Android AI clean-up with your own key (off by default, never in incognito): the dictated **text**, never audio;
+  5. Android Online mode (off by default): hands **audio** to the phone's own speech service. Incognito does not switch it off,
      and neither does a password field: dictating into a password field in Online mode still sends that audio there
      (Humming keeps no history or AI clean-up of it). Use the default offline mode for anything secret.
+- **Desktop**: with **Provider** set to **Off** (default), dictation and rule-based edits need no AI service.
+  A configured remote provider can receive text from Command Mode, meeting summaries and questions. Regular
+  dictation has a separate AI polish switch. App names and window titles can accompany commands and polish.
+  See [what is stored and shared](desktop/README.md#privacy-and-network-access).
 - **Android backup**: if Android's device backup is on, Android may copy Humming's settings and personal dictionary
   to your Google account; Humming itself sends nothing.
-- **iPhone**: Apple's recogniser with on-device recognition required; the iOS app has no network code.
+- **iPhone and iPad**: Humming requests Apple's on-device U.S. English (`en-US`) recogniser. If it is unavailable,
+  Humming does not switch to online recognition.
 
 ## Benchmarks
 
@@ -374,9 +352,12 @@ output committed in [`docs/bench/ci-37204875974-wer.json`](docs/bench/ci-3720487
 
 The sample is fixed (first 200 test-clean utterances by ID), so treat WER as ±0.5 points. These are desktop-CPU
 figures; phone speed is not measured here, so no phone latency is claimed. See also the **8-model CPU + NVIDIA Tesla T4
-GPU multi-condition audit** (noisy babble 10/5 dB, -30 dBFS whisper gain, and `tech_dev_vocab` + `vocab.rs` A/B) in
-[`AUDIT.md`](AUDIT.md), [`docs/bench/v2-colab-multicondition-wer.json`](docs/bench/v2-colab-multicondition-wer.json), and
-[`docs/bench/v2.1-ab-gate.json`](docs/bench/v2.1-ab-gate.json).
+GPU multi-condition audit** and **v3.0 Colab verification** in
+[`AUDIT.md`](AUDIT.md), [`docs/bench/v2-colab-multicondition-wer.json`](docs/bench/v2-colab-multicondition-wer.json),
+[`docs/bench/v2.1-ab-gate.json`](docs/bench/v2.1-ab-gate.json),
+[`docs/bench/v3-ab-gate.json`](docs/bench/v3-ab-gate.json),
+[`docs/bench/v3-fastanything-bench.json`](docs/bench/v3-fastanything-bench.json), and
+[`docs/bench/v3-colab-headless-e2e.json`](docs/bench/v3-colab-headless-e2e.json).
 
 Run it yourself: `python3 keyboard/ci/fetch_librispeech_sample.py bench test-clean 200`, then
 `python3 keyboard/ci/wer_bench.py <models_dir> bench/LibriSpeech wer.json 200 0` (needs `sherpa-onnx==1.13.8 jiwer soundfile`).
@@ -425,8 +406,8 @@ CI table above for claims. With 73 clips, gaps under about half a point are nois
 |---|---|---|
 | ![All features together](docs/images/m6_all_together.png) | ![Prediction](docs/images/m6_completion.png) | ![Emoji search](docs/images/m6_emoji_search.png) |
 | Everything on together | "Sounds gre" → "gre" · **great** · grew | Emoji search `:heart` |
-| ![Floating keyboard](docs/images/m6_floating.png) | ![Clipboard grid](docs/screenshots/android_clipboard.png) | ![Dark voice panel](docs/screenshots/android_dark_voice.png) |
-| Floating keyboard | Clipboard history | Voice panel (dark) |
+| ![Floating keyboard](docs/images/m6_floating.png) | ![Clipboard grid](docs/screenshots/android_clipboard.png) | ![Android Atelier voice strip](docs/screenshots/emulator_voice_listening.png) |
+| Floating keyboard | Clipboard history | Android v3.0 voice strip |
 
 <p>
 <img src="docs/screenshots/ios_dictate.png" width="180" alt="iPhone: clean text, offline badge">
@@ -436,9 +417,11 @@ CI table above for claims. With 73 clips, gaps under about half a point are nois
 <img src="docs/screenshots/desktop_settings_dark.png" width="380" alt="Desktop settings, AI polish, local HTTP API &amp; MCP server, dark">
 </p>
 
-More: Android, iPhone and desktop captures in [`docs/screenshots/`](docs/screenshots/), the Gboard voice hand-off in
-the [user guide](docs/USER_GUIDE.md). The captures above are from CI runs on the 1.3/1.4 builds; the `emulator_*`
-captures (including Android's keyboard list and the setup screen) are from the 1.7.1 emulator test.
+The v3.0 emulator, iOS simulator, and desktop captures show the live Atelier Ink & Alabaster UI (the walkthrough GIFs and M6 feature panels show recorded/scripted sample flows, not a live microphone).
+
+Watch the [Android](docs/screenshots/android_dictation.gif), [iOS](docs/screenshots/ios_walkthrough.gif), or
+[desktop](docs/screenshots/desktop_dictation.gif) walkthrough.
+[Browse more captures](docs/screenshots/) · [Read the user guide](docs/USER_GUIDE.md).
 
 ## Architecture
 
@@ -452,18 +435,23 @@ captures (including Android's keyboard list and the setup screen) are from the 1
 | [`scripts/`](scripts/) | Release assembly, update-signature verification, site assembly and checks (Python). |
 | [`docs/`](docs/) | Documentation, screenshots, benchmark outputs, audits. |
 
+### Android dictation flow (in development for 2.1)
+
+This diagram covers the 2.1 development branch, not the current public release.
+
 ```mermaid
 flowchart LR
     Mic[Microphone<br/>16 kHz mono] --> VAD[Silero VAD<br/>cut at pauses]
     VAD --> ASR[Parakeet on sherpa-onnx<br/>on-device]
     ASR --> Clean[Clean-up rules<br/>Clean / Accuracy mode,<br/>custom words, voice commands, lists]
     Clean --> Join[Fit to the sentence<br/>around the cursor]
-    Join --> Draft[Underlined draft<br/>while speaking]
-    Draft --> Commit[Final text<br/>committed once on stop]
+    ASR --> Preview[Partial words in the keyboard strip<br/>not yet inserted]
+    Join --> Commit[Final text at the original field<br/>or keep a recovery draft]
 ```
 
-The Android dictation path, traced from the source (every box links to its code in the
-[interactive version](docs/android-architecture.html); open it from a clone, GitHub shows HTML as source):
+For comparison, the legacy Android pipeline illustration links to its source in the
+[interactive version](docs/android-architecture.html). It predates the 2.1 recording strip and recovery flow.
+Open it from a clone; GitHub shows HTML as source.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/android-architecture-dark.png">
@@ -488,30 +476,36 @@ Requirements and every platform in detail: [desktop/README.md](desktop/README.md
 [docs/IOS_SIDELOAD.md](docs/IOS_SIDELOAD.md) (the Xcode route), [keyboard/ci/README.md](keyboard/ci/README.md) (the
 keyboard's CI scripts) and [docs/RELEASING.md](docs/RELEASING.md).
 
-```sh
-# Android (JDK 17, Android SDK platform 36, build-tools 35)
-cd keyboard
-./gradlew :app:testDebugUnitTest      # unit tests
-./gradlew :app:assembleDebug          # debug APK in app/build/outputs/apk/debug/
+Start each command at the repository root. Parentheses keep each directory change local to that command.
+On Windows, use Git Bash for these examples or run `.\gradlew.bat :app:testDebugUnitTest` from `keyboard`
+in PowerShell. The desktop build also needs the [native dependencies](desktop/README.md#build).
 
-# Kotlin style gates, the same ones CI runs (Java 17 only, no Gradle; from the repository root)
+```sh
+# Android (JDK 17, Android SDK platform 36, build-tools 35.0.0)
+(cd keyboard && sh gradlew :app:testDebugUnitTest :app:assembleDebug)
+
+# Kotlin style gates (Bash, Java 17, curl and sha256sum)
 bash keyboard/ci/static_checks.sh ktlint
 bash keyboard/ci/static_checks.sh detekt
 
-# Desktop (Node 20+, Rust stable, the platform toolchain)
-cd desktop && npm ci && npm run tauri dev
-cd desktop && npm run build && cd src-tauri && cargo test     # type check, then unit tests
+# Desktop (Node 20+, Rust stable and the platform toolchain)
+(cd desktop && npm ci && npm run build && cd src-tauri && cargo test)
+(cd desktop && npm run tauri dev)    # after npm ci; launches the app until you quit
 
-# Shared core (Rust stable; no speech model needed)
-cd core && cargo test --no-default-features --lib
+# Shared core and separate acceleration library (Rust stable)
+(cd core && cargo test --no-default-features --lib)
+(cd rust/humming-core && cargo test --locked --lib)
 
-# iOS (macOS, Xcode 16+)
-brew install xcodegen && cd ios && xcodegen generate && open Humming.xcodeproj
-cd ios/HummingCore && swift test      # clean-up rules, also on Linux
+# Swift package tests (macOS or Linux), then app project (macOS, Xcode 16+, XcodeGen)
+(cd ios/HummingCore && swift test)
+(cd ios && xcodegen generate && open Humming.xcodeproj)
 
 # Release, site and CI scripts (Python 3, no packages needed)
 python3 -m unittest discover -s scripts -p 'test_*.py'
 ```
+
+Android debug APKs appear under `keyboard/app/build/outputs/apk/debug/`. For a release build, run the
+[device checks](docs/DEVICE_CHECKS.md) too: a successful build cannot confirm microphone routing or typing into another app.
 
 The sherpa-onnx Android library is downloaded once during the build and checked against a pinned SHA-256; speech
 models are not in the APK. Without the release-signing environment variables, the release build is signed with the
@@ -548,6 +542,7 @@ Humming is free and Apache-2.0 with no ads, accounts, or telemetry. If it saves 
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Modules, the dictation pipeline, the update channel, CI |
 | [docs/BRAND.md](docs/BRAND.md) | Colours, icon, design tokens across Android, desktop, iOS and the site |
 | [docs/RELEASING.md](docs/RELEASING.md) | Versioning, signing, release assets, update feeds, tagging |
+| [docs/RELEASE_READINESS.md](docs/RELEASE_READINESS.md) | Release checklist, test evidence, and remaining device and signing checks |
 | [docs/ci/STATIC_ANALYSIS.md](docs/ci/STATIC_ANALYSIS.md) | Every CI quality gate, and how the lint baselines were made |
 | [docs/BENCHMARKS.md](docs/BENCHMARKS.md) | Every speech model measured side by side (1.8): word error rate, speed, memory |
 | [docs/TESTING_v1.8.md](docs/TESTING_v1.8.md) | What was tested for 1.8, with commands and results |

@@ -34,6 +34,32 @@ jobs:
       - name: Restore gradlew exec bit (web upload drops file mode)
         working-directory: keyboard
         run: chmod +x gradlew
+      - name: Prefetch the Robolectric API 34 SDK
+        shell: bash
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          # ModelStoreTest and PrefsTest use API 34 with Robolectric 4.16.1.
+          version=14-robolectric-10818077-i7
+          artifact="android-all-instrumented-$version"
+          coordinate="org/robolectric/android-all-instrumented/$version"
+          url="https://repo.maven.apache.org/maven2/$coordinate"
+          cache="$HOME/.m2/repository/$coordinate"
+          mkdir -p "$cache"
+          staged=$(mktemp -d "$cache/.prefetch.XXXXXX")
+          trap 'rm -f -- "$staged/$artifact."{pom,jar,pom.sha512,jar.sha512}; rmdir -- "$staged"' EXIT
+          curl_args=(--proto '=https' --fail --silent --show-error --retry 4 --retry-max-time 90 --connect-timeout 15 --max-time 90)
+          for ext in pom jar; do
+            file="$artifact.$ext"
+            curl "${curl_args[@]}" --output "$staged/$file.sha512" "$url/$file.sha512"
+            curl "${curl_args[@]}" --output "$staged/$file" "$url/$file"
+            expected=$(tr -d '\r\n' < "$staged/$file.sha512")
+            [[ $expected =~ ^[[:xdigit:]]{128}$ ]]
+            (cd "$staged" && printf '%s  %s\n' "$expected" "$file" | sha512sum --check --strict)
+          done
+          # Publish only after both checks; the resolver treats a present JAR as a cache hit.
+          mv -f -- "$staged/$artifact.pom" "$cache/"
+          mv -f -- "$staged/$artifact.jar" "$cache/"
       - name: Unit tests (with coverage) + debug APK
         working-directory: keyboard
         # app module tests: upstream v0.5.2 lib:snygg tests reference a missing package and do not compile
@@ -108,6 +134,8 @@ jobs:
       - name: Release APK (R8, development-key signed)
         working-directory: keyboard
         run: ./gradlew --no-daemon :app:assembleRelease -Phumming.abis=arm64-v8a
+      - name: Verify debug voice fixtures are absent from the release APK
+        run: python3 keyboard/ci/check_voice_fixture_isolation.py keyboard/app/build/outputs/apk/release/*.apk
       - name: sha256
         run: cd keyboard/app/build/outputs/apk/release && sha256sum *.apk | tee apk-sha256.txt && ls -l
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

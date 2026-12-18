@@ -121,15 +121,17 @@ class GlideTypingGesture {
                     resetState()
                     return false
                 }
-                MotionEvent.ACTION_CANCEL -> {
-                    if (pointerData.isActuallyGesture == true) {
-                        listeners.forEach { it.onGlideCancelled() }
-                    }
-                    resetState()
-                }
+                MotionEvent.ACTION_CANCEL -> cancel()
                 else -> return false
             }
             return false
+        }
+
+        fun cancel() {
+            if (pointerData.isActuallyGesture == true) {
+                listeners.forEach { it.onGlideCancelled() }
+            }
+            resetState()
         }
 
         fun registerListener(listener: Listener) {

@@ -235,6 +235,8 @@ android {
         }
         unitTests.all {
             it.useJUnitPlatform()
+            // Use Maven Central’s canonical host for Robolectric’s separate Android SDK downloads.
+            it.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
         }
     }
 }
@@ -262,7 +264,9 @@ dependencies {
     val composeBom = platform(libs.androidx.compose.bom)
     implementation(composeBom)
     // testImplementation(composeBom)
-    // androidTestImplementation(composeBom)
+    androidTestImplementation(composeBom)
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.activity.ktx)

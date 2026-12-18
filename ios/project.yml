@@ -7,8 +7,8 @@ options:
   createIntermediateGroups: true
 settings:
   base:
-    MARKETING_VERSION: "2.1.0"
-    CURRENT_PROJECT_VERSION: "2100"
+    MARKETING_VERSION: "3.0.0"
+    CURRENT_PROJECT_VERSION: "3000"
     SWIFT_VERSION: "5.0"
     CODE_SIGN_STYLE: Automatic
     DEVELOPMENT_TEAM: ""
@@ -77,6 +77,16 @@ targets:
       path: Keyboard/HummingKeyboard.entitlements
       properties:
         com.apple.security.application-groups: [group.com.humming.ios]
+  HummingUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: Humming
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.humming.ios.uitests
+        GENERATE_INFOPLIST_FILE: "YES"
 schemes:
   Humming:
     build:
@@ -84,3 +94,6 @@ schemes:
         Humming: all
     run:
       config: Debug
+    test:
+      config: Debug
+      targets: [HummingUITests]

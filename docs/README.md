@@ -35,6 +35,7 @@ Start with the [project README](../README.md) for an overview, screenshots and b
 | Document | Contents |
 |---|---|
 | [../AUDIT.md](../AUDIT.md) | Full audit of the Android keyboard at 1.2.0: privacy, permissions, security, performance, accessibility, licences, tests |
+| [DEVICE_CHECKS.md](DEVICE_CHECKS.md) | Test first-run permissions, offline dictation, insertion and restarts on real devices |
 | [AUDIT-1.6.2.md](AUDIT-1.6.2.md) | Production audit of Android 1.6.2, with an emulator walk of every settings screen ([audit-1.6.2/](audit-1.6.2/)) |
 | [bench/](bench/) | Raw outputs of the word-error-rate benchmark quoted in the README |
 | [screenshots/](screenshots/), [images/](images/) | Screenshots and walkthrough recordings used by the README and the website |

@@ -309,4 +309,61 @@ class AutoCorrectUndoTest {
         )
         assertEquals("teh", action?.replacement)
     }
+
+    @Test
+    fun revertsHardwareSpaceCommitWithEmptyTrailing() {
+        val entry = AutoCorrectUndo.Entry.fromCommit(
+            snapshot = AutoCorrectUndo.CommitSnapshot(
+                originalWord = "teh",
+                correctedWord = "the",
+                beforeCommitCursor = 3,
+                afterWordText = "the",
+                afterWordCursor = 3,
+            ),
+            afterSeparatorText = "the",
+            afterSeparatorCursor = 3,
+            fallbackTrailing = "",
+        )
+        assertEquals("", entry.trailing)
+        assertEquals(3, entry.expectedCursorEnd)
+
+        val undo = AutoCorrectUndo()
+        undo.record(entry)
+        undo.onSelectionUpdate(3, 3)
+
+        val action = undo.consumeForBackspace(
+            textBeforeSelection = "the",
+            cursorPos = 3,
+            hasSelection = false,
+        )
+        assertEquals("teh", action?.replacement)
+        assertEquals(3, action?.deleteLength)
+        assertTrue(undo.isAutoCommitSuppressed("teh"))
+    }
+
+    @Test
+    fun clearsPendingRevertOnNonCollapsedSelectionUpdate() {
+        val undo = AutoCorrectUndo()
+        undo.record(
+            AutoCorrectUndo.Entry(
+                originalWord = "teh",
+                correctedWord = "the",
+                trailing = " ",
+                beforeCommitCursor = 3,
+                afterWordCursor = 3,
+                expectedCursorEnd = 4,
+            ),
+        )
+
+        undo.onSelectionUpdate(2, 4)
+
+        assertNull(
+            undo.consumeForBackspace(
+                textBeforeSelection = "the ",
+                cursorPos = 4,
+                hasSelection = false,
+            ),
+        )
+        assertFalse(undo.isAutoCommitSuppressed("teh"))
+    }
 }

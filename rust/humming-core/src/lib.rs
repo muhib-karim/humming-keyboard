@@ -178,4 +178,102 @@ mod tests {
             assert!(ranges[0].start <= 8_000 && ranges[0].end >= 12_800);
         }
     }
+
+    fn parse_bangla_vectors(json: &str) -> Vec<(String, String)> {
+        fn skip_ws(b: &[u8], i: &mut usize) {
+            while *i < b.len() && b[*i].is_ascii_whitespace() {
+                *i += 1;
+            }
+        }
+        fn parse_str(s: &str, i: &mut usize) -> String {
+            let b = s.as_bytes();
+            assert_eq!(b[*i], b'"', "expected quote at {}", *i);
+            *i += 1;
+            let mut out = String::new();
+            while *i < b.len() {
+                if b[*i] == b'"' {
+                    *i += 1;
+                    return out;
+                }
+                if b[*i] == b'\\' {
+                    *i += 1;
+                    match b[*i] {
+                        b'"' => out.push('"'),
+                        b'\\' => out.push('\\'),
+                        b'/' => out.push('/'),
+                        b'n' => out.push('\n'),
+                        b'r' => out.push('\r'),
+                        b't' => out.push('\t'),
+                        b'u' => {
+                            let hex = &s[*i + 1..*i + 5];
+                            let cp = u32::from_str_radix(hex, 16).unwrap();
+                            out.push(char::from_u32(cp).unwrap());
+                            *i += 4;
+                        }
+                        other => panic!("unsupported escape \\{}", other as char),
+                    }
+                    *i += 1;
+                } else {
+                    let ch = s[*i..].chars().next().unwrap();
+                    out.push(ch);
+                    *i += ch.len_utf8();
+                }
+            }
+            panic!("unterminated JSON string");
+        }
+        let b = json.as_bytes();
+        let mut i = 0;
+        let mut rows = Vec::new();
+        skip_ws(b, &mut i);
+        assert_eq!(b[i], b'[');
+        i += 1;
+        loop {
+            skip_ws(b, &mut i);
+            if b[i] == b']' {
+                break;
+            }
+            if b[i] == b',' {
+                i += 1;
+                continue;
+            }
+            assert_eq!(b[i], b'{');
+            i += 1;
+            let mut input = None;
+            let mut expected = None;
+            loop {
+                skip_ws(b, &mut i);
+                if b[i] == b'}' {
+                    i += 1;
+                    break;
+                }
+                if b[i] == b',' {
+                    i += 1;
+                    continue;
+                }
+                let key = parse_str(json, &mut i);
+                skip_ws(b, &mut i);
+                assert_eq!(b[i], b':');
+                i += 1;
+                skip_ws(b, &mut i);
+                let val = parse_str(json, &mut i);
+                match key.as_str() {
+                    "input" => input = Some(val),
+                    "expected" => expected = Some(val),
+                    _ => {}
+                }
+            }
+            rows.push((input.unwrap(), expected.unwrap()));
+        }
+        rows
+    }
+
+    #[test]
+    fn shared_bangla_vectors() {
+        let raw = include_str!("../../../core/testdata/bangla_vectors.json");
+        let rows = parse_bangla_vectors(raw);
+        assert!(rows.len() >= 30);
+        for (inp, exp) in rows {
+            assert_eq!(transliterate(&inp), exp, "mismatch for input={inp:?}");
+        }
+    }
 }

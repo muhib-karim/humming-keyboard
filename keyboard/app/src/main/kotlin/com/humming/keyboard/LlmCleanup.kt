@@ -46,12 +46,18 @@ object LlmCleanup {
         allowed(provider(ctx), SecretStore.has(ctx, KEY_SECRET), incognito, text)
 
     /** Blocking; call off the main thread. Returns the cleaned text, or throws (the caller keeps [text]). */
-    fun polish(ctx: Context, text: String, instruction: String? = null): String {
+    fun polish(
+        ctx: Context,
+        text: String,
+        instruction: String? = null,
+        expectedProvider: Provider = provider(ctx),
+    ): String {
         val p = provider(ctx)
+        check(p == expectedProvider && p != Provider.OFF) { "the clean-up provider changed" }
         val key = SecretStore.get(ctx, KEY_SECRET) ?: error("no API key saved")
         val system = BASE_PROMPT + (instruction?.let { " Also: $it." } ?: "")
         val out = when (p) {
-            Provider.OFF -> return text
+            Provider.OFF -> error("AI clean-up is off")
             Provider.GEMINI -> gemini(key, model(ctx), system, text)
             Provider.OPENAI -> openAiCompatible("https://api.openai.com/v1/chat/completions", key, model(ctx), system, text)
             Provider.GROQ -> openAiCompatible("https://api.groq.com/openai/v1/chat/completions", key, model(ctx), system, text)

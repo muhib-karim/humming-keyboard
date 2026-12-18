@@ -1,6 +1,6 @@
 [package]
 name = "humming-core"
-version = "2.1.0"
+version = "3.0.0"
 edition = "2021"
 description = "Humming core: VAD, whisper.cpp speech-to-text and dictation cleanup"
 license = "Apache-2.0"
@@ -33,7 +33,9 @@ bindgen-cli = ["ffi", "uniffi/cli"]
 [dependencies]
 whisper-rs = { version = "0.16", optional = true }
 uniffi = { version = "0.32", optional = true }
+fancy-regex = "0.14"
 hound = "3.5"
+humming-core-fast = { path = "../rust/humming-core" }
 regex = "1"
 once_cell = "1"
 serde = { version = "1", features = ["derive"] }

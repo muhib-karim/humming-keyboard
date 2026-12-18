@@ -112,7 +112,7 @@ import dev.patrickgold.florisboard.ime.sheet.isBottomSheetShowing
 import dev.patrickgold.florisboard.ime.smartbar.ExtendedActionsPlacement
 import dev.patrickgold.florisboard.ime.smartbar.SmartbarLayout
 import dev.patrickgold.florisboard.ime.smartbar.quickaction.QuickActionsEditorPanel
-import dev.patrickgold.florisboard.ime.text.TextInputLayout
+import dev.patrickgold.florisboard.ime.text.textInputLayout
 import dev.patrickgold.florisboard.ime.theme.FlorisImeTheme
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
 import dev.patrickgold.florisboard.ime.theme.WallpaperChangeReceiver
@@ -412,6 +412,7 @@ class FlorisImeService : LifecycleInputMethodService() {
     }
 
     override fun onDestroy() {
+        dev.patrickgold.florisboard.ime.voice.HummingVoice.onImeDestroyed()
         super.onDestroy()
         unregisterReceiver(wallpaperChangeReceiver)
         FlorisImeServiceReference = WeakReference(null)
@@ -428,9 +429,15 @@ class FlorisImeService : LifecycleInputMethodService() {
                 it.packageName, it.fieldId, it.inputType, it.fieldName, it.hintText?.toString(), inputGeneration,
             )
         }
-        if (info == null) return
+        dev.patrickgold.florisboard.ime.voice.HummingVoice.fieldForcesIncognito =
+            info?.let { com.humming.keyboard.FieldPrivacy.forcesIncognito(it.inputType, it.imeOptions) } ?: false
+        if (info == null) {
+            dev.patrickgold.florisboard.ime.voice.HummingVoice.onEditorChanged()
+            return
+        }
         val editorInfo = FlorisEditorInfo.wrap(info)
         editorInstance.handleStartInput(editorInfo)
+        dev.patrickgold.florisboard.ime.voice.HummingVoice.onEditorChanged()
     }
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
@@ -477,6 +484,7 @@ class FlorisImeService : LifecycleInputMethodService() {
                 composing = EditorRange.normalized(candidatesStart, candidatesEnd),
             )
         }
+        dev.patrickgold.florisboard.ime.voice.HummingVoice.onEditorSelectionChanged(newSelStart, newSelEnd)
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
@@ -491,6 +499,7 @@ class FlorisImeService : LifecycleInputMethodService() {
         flogInfo { "(no args)" }
         super.onFinishInput()
         currentDictationTarget = null
+        dev.patrickgold.florisboard.ime.voice.HummingVoice.onEditorChanged()
         editorInstance.handleFinishInput()
         NlpInlineAutofill.clearInlineSuggestions()
     }
@@ -861,7 +870,7 @@ class FlorisImeService : LifecycleInputMethodService() {
                                 .weight(keyboardWeight)
                                 .wrapContentHeight(),
                         ) {
-                            // Humming: the voice panel takes the keyboard's place (same height) while dictating.
+                            // Humming: voice controls sit above the standard keyboard while dictating.
                             val voice by dev.patrickgold.florisboard.ime.voice.HummingVoice.state.collectAsState()
                             val themeInfo by themeManager.activeThemeInfo.collectAsState()
                             val isNight = themeInfo.config.isNightTheme
@@ -869,12 +878,12 @@ class FlorisImeService : LifecycleInputMethodService() {
                             val fallbackHeight = dev.patrickgold.florisboard.ime.keyboard.FlorisImeSizing.imeUiHeight()
                             var textLayoutHeightPx by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
                             if (voice.open && state.imeUiMode == ImeUiMode.TEXT) {
-                                dev.patrickgold.florisboard.ime.voice.VoiceInputLayout(
+                                dev.patrickgold.florisboard.ime.voice.voiceInputLayout(
                                     isNight = isNight,
                                     height = if (textLayoutHeightPx > 0) with(density) { textLayoutHeightPx.toDp() } else fallbackHeight,
                                 )
                             } else when (state.imeUiMode) {
-                                ImeUiMode.TEXT -> TextInputLayout(
+                                ImeUiMode.TEXT -> textInputLayout(
                                     modifier = Modifier.onGloballyPositioned { textLayoutHeightPx = it.size.height },
                                 )
                                 ImeUiMode.MEDIA -> MediaInputLayout()

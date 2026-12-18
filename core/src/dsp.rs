@@ -12,7 +12,7 @@ const SINC_HALF_TAPS: usize = 8;
 /// 2nd-order Butterworth high-pass biquad tuned for speech @ `sample_rate`.
 pub fn high_pass_80hz(samples: &[f32], sample_rate: u32) -> Vec<f32> {
     if samples.len() < 4 || sample_rate <= 400 {
-        return samples.to_vec();
+        return samples.iter().copied().map(finite_pcm).collect();
     }
     let fs = sample_rate as f32;
     let omega = 2.0 * PI * 80.0 / fs;
@@ -34,61 +34,135 @@ pub fn high_pass_80hz(samples: &[f32], sample_rate: u32) -> Vec<f32> {
     let (mut y1, mut y2) = (0.0f32, 0.0f32);
 
     for &x in samples {
-        let y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+        // Never let one invalid device sample poison all following biquad feedback.
+        let x = finite_pcm(x);
+        let y = finite_pcm(b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2);
         x2 = x1;
         x1 = x;
         y2 = y1;
         y1 = y;
-        out.push(if y.is_finite() { y } else { 0.0 });
+        out.push(y);
     }
     out
 }
 
-/// Resamples mono PCM using a Hann-windowed sinc anti-aliasing filter.
-/// Eliminates high-frequency aliasing foldback when downsampling 48 kHz / 44.1 kHz mic audio to 16 kHz.
-pub fn resample_sinc(samples: &[f32], from_hz: u32, to_hz: u32) -> Vec<f32> {
-    if samples.is_empty() || from_hz == 0 || to_hz == 0 || from_hz == to_hz {
-        return samples.to_vec();
-    }
+fn finite_pcm(s: f32) -> f32 {
+    if s.is_finite() { s } else { 0.0 }
+}
 
-    // Fast path for exact integer ratios (48k -> 16k = 3:1).
-    let ratio = (to_hz as f64) / (from_hz as f64);
-    let out_len = ((samples.len() as f64) * ratio).round().max(1.0) as usize;
-    let cutoff = ratio.min(1.0) * 0.92;
-    let half_taps = if cutoff < 1.0 {
-        ((SINC_HALF_TAPS as f64) / cutoff).ceil() as isize
-    } else {
-        SINC_HALF_TAPS as isize
-    }
-    .clamp(8, 32);
+const MAX_TAPS: usize = 64;
 
-    let mut out = Vec::with_capacity(out_len);
-    for i in 0..out_len {
-        let src_pos = (i as f64) / ratio;
-        let center = src_pos.floor() as isize;
-        let start = (center - half_taps + 1).max(0);
-        let end = (center + half_taps).min((samples.len() as isize) - 1);
+/// Stateful Hann-windowed sinc for file import and live mic / loopback capture.
+/// Holds at most 64 input samples between callbacks. A small lookahead lets us
+/// use the same centered filter on both paths, without padding at chunk edges.
+pub struct SincResampler {
+    from: u64,
+    to: u64,
+    kernels: Vec<Vec<f64>>,
+    history: [f32; MAX_TAPS],
+    received: u64,
+    // Input time of the next output, in 1/to units of an input sample.
+    // Integer arithmetic avoids cumulative drift on long 44.1 kHz recordings.
+    next: u64,
+}
 
-        let mut acc = 0.0f64;
-        let mut w_sum = 0.0f64;
-        for j in start..=end {
-            let d = (j as f64) - src_pos;
-            let x = d * cutoff;
-            let sinc = if x.abs() < 1e-7 {
-                cutoff
-            } else {
-                let px = std::f64::consts::PI * x;
-                cutoff * px.sin() / px
-            };
-            let norm = (d / (half_taps as f64)).clamp(-1.0, 1.0);
-            let hann = 0.5 * (1.0 + (std::f64::consts::PI * norm).cos());
-            let w = sinc * hann;
-            acc += (samples[j as usize] as f64) * w;
-            w_sum += w;
+impl SincResampler {
+    pub fn new(from_hz: u32, to_hz: u32) -> Self {
+        let (from, to) = (u64::from(from_hz), u64::from(to_hz));
+        let mut kernels = Vec::new();
+        if from != 0 && to != 0 && from != to {
+            // Only one phase at 48 -> 16 kHz, 160 phases at 44.1 -> 16 kHz.
+            // Bound the table for unusual rates. No trig or filter allocation in push().
+            let (mut a, mut b) = (from, to);
+            while b != 0 {
+                (a, b) = (b, a % b);
+            }
+            let phases = (to / a).min(512);
+            let cutoff = (to as f64 / from as f64).min(1.0) * 0.92;
+            let half = (SINC_HALF_TAPS as f64 / cutoff).ceil().min((MAX_TAPS / 2) as f64) as i32;
+            for p in 0..phases {
+                let fraction = p as f64 / phases as f64;
+                let mut weights = Vec::with_capacity(2 * half as usize);
+                for j in (1 - half)..=half {
+                    let d = j as f64 - fraction;
+                    let x = std::f64::consts::PI * d * cutoff;
+                    let sinc = if x.abs() < 1e-7 { cutoff } else { cutoff * x.sin() / x };
+                    let hann = 0.5 * (1.0 + (std::f64::consts::PI * d / half as f64).cos());
+                    weights.push(sinc * hann);
+                }
+                kernels.push(weights);
+            }
         }
-        let sample = if w_sum.abs() > 1e-9 { acc / w_sum } else { 0.0 };
-        out.push(sample.clamp(-1.0, 1.0) as f32);
+        Self { from, to, kernels, history: [0.0; MAX_TAPS], received: 0, next: 0 }
     }
+
+    /// Append ready output, leaving the last half-window pending. `cap` is a
+    /// maximum output buffer length; use usize::MAX for continuous recording.
+    pub fn push(&mut self, input: &[f32], out: &mut Vec<f32>, cap: usize) {
+        if self.kernels.is_empty() {
+            out.extend(input.iter().take(cap.saturating_sub(out.len())).copied().map(finite_pcm));
+            return;
+        }
+        let half = (self.kernels[0].len() / 2) as u64;
+        for &s in input {
+            self.history[self.received as usize % MAX_TAPS] = finite_pcm(s);
+            self.received += 1;
+            while self.next / self.to + half < self.received {
+                self.emit(out, cap);
+            }
+        }
+    }
+
+    /// Flush the final half-window exactly once, then reset for the next recording.
+    pub fn finish(&mut self, out: &mut Vec<f32>, cap: usize) {
+        if self.received == 0 {
+            return;
+        }
+        let count = ((self.received * self.to + self.from / 2) / self.from).max(1);
+        while self.next / self.from < count {
+            self.emit(out, cap);
+        }
+        self.next = 0;
+        self.received = 0;
+    }
+
+    fn emit(&mut self, out: &mut Vec<f32>, cap: usize) {
+        if out.len() < cap {
+            let center = self.next / self.to;
+            let phase = (self.next % self.to) * self.kernels.len() as u64 / self.to;
+            let weights = &self.kernels[phase as usize];
+            // At the recording boundaries only, normalize over the available samples.
+            let left = (weights.len() / 2 - 1) as u64;
+            let first = center.saturating_sub(left);
+            let skip = left.saturating_sub(center) as usize;
+            let available = (self.received - first).min(MAX_TAPS as u64) as usize;
+            let mut acc = 0.0;
+            let mut sum = 0.0;
+            for (i, &w) in weights[skip..].iter().take(available).enumerate() {
+                acc += f64::from(self.history[(first as usize).wrapping_add(i) % MAX_TAPS]) * w;
+                sum += w;
+            }
+            let sample = if sum.abs() > 1e-9 { acc / sum } else { 0.0 };
+            out.push(sample.clamp(-1.0, 1.0) as f32);
+        }
+        self.next += self.from;
+    }
+}
+
+/// Resamples mono PCM with the same anti-aliasing filter as the live capture path.
+pub fn resample_sinc(samples: &[f32], from_hz: u32, to_hz: u32) -> Vec<f32> {
+    if samples.is_empty() {
+        return Vec::new();
+    }
+    let mut resampler = SincResampler::new(from_hz, to_hz);
+    let len = if from_hz == 0 || to_hz == 0 {
+        samples.len()
+    } else {
+        (samples.len() as f64 * to_hz as f64 / from_hz as f64).round().max(1.0) as usize
+    };
+    let mut out = Vec::with_capacity(len);
+    resampler.push(samples, &mut out, len);
+    resampler.finish(&mut out, len);
     out
 }
 
@@ -205,6 +279,75 @@ mod tests {
         let down = resample_sinc(&hf, 48_000, 16_000);
         let residual = (down[200..15_800].iter().map(|s| s * s).sum::<f32>() / 15_600.0).sqrt();
         assert!(residual < 0.05, "alias leakage too high: {residual}");
+    }
+
+    #[test]
+    fn bad_pcm_cannot_silence_the_rest_of_an_utterance() {
+        let mut pcm = vec![0.0; 3_200];
+        pcm[16] = f32::NAN;
+        pcm[32] = f32::INFINITY;
+        pcm[47] = f32::NEG_INFINITY;
+        pcm[1_500] = 0.75;
+        for rate in [16_000, 44_100, 48_000] {
+            let out = condition_16k_speech(&resample_sinc(&pcm, rate, 16_000), true);
+            assert!(out.iter().all(|s| s.is_finite()));
+            assert!(out[400..].iter().any(|s| s.abs() > 0.1), "lost speech at {rate}");
+        }
+        let direct = high_pass_80hz(&pcm, 16_000);
+        assert!(direct[1_500] > 0.5);
+    }
+
+    #[test]
+    fn streaming_preserves_speech_and_rejects_aliases_across_callback_boundaries() {
+        for rate in [44_100, 48_000, 96_000] {
+            let input: Vec<f32> = (0..rate)
+                .map(|i| {
+                    let t = 2.0 * std::f64::consts::PI * i as f64 / rate as f64;
+                    (0.4 * (1000.0 * t).sin() + 0.5 * (14_000.0 * t).sin()) as f32
+                })
+                .collect();
+            let mut stream = SincResampler::new(rate, 16_000);
+            let mut out = Vec::new();
+            for chunk in input.chunks(127) {
+                stream.push(chunk, &mut out, usize::MAX);
+            }
+            stream.finish(&mut out, usize::MAX);
+            assert_eq!(out.len(), 16_000);
+            assert_eq!(out, resample_sinc(&input, rate, 16_000));
+            // A linear 48 -> 16 kHz decimator folds the 14 kHz tone into a loud 2 kHz tone.
+            let error = out.iter().enumerate().take(15_980).skip(20).map(|(i, &s)| {
+                let want = 0.4 * (2.0 * std::f64::consts::PI * i as f64 / 16.0).sin();
+                (f64::from(s) - want).powi(2)
+            }).sum::<f64>();
+            let rms = (error / 15_960.0).sqrt();
+            assert!(rms < 0.01, "{rate} Hz: RMS error {rms}");
+        }
+    }
+
+    #[test]
+    fn streaming_handles_drains_short_recordings_reuse_and_cap() {
+        for rate in [8_000, 16_000, 44_100, 48_000] {
+            let mut stream = SincResampler::new(rate, 16_000);
+            for len in [0, 1, 28, 29, 479, 999] {
+                let input = vec![0.5; len];
+                let mut out = Vec::new();
+                let mut drained = Vec::new();
+                for chunk in input.chunks(11) {
+                    stream.push(chunk, &mut out, usize::MAX);
+                    drained.append(&mut out);
+                }
+                stream.finish(&mut drained, usize::MAX);
+                stream.finish(&mut drained, usize::MAX);
+                let want = ((len as f64 * 16_000.0 / rate as f64).round() as usize)
+                    .max(usize::from(len > 0));
+                assert_eq!(drained.len(), want);
+                assert!(drained.iter().all(|s| (*s - 0.5).abs() < 1e-5));
+            }
+            let mut capped = Vec::new();
+            stream.push(&[0.25; 480], &mut capped, 159);
+            stream.finish(&mut capped, 159);
+            assert_eq!(capped.len(), 159);
+        }
     }
 
     #[test]

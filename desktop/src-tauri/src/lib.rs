@@ -3,6 +3,7 @@
 //! the personal dictionary; a small click-through overlay shows the mic level while dictating.
 
 mod audio;
+mod copy_recovery;
 mod focus;
 mod history;
 mod insert;
@@ -18,7 +19,11 @@ mod updater;
 mod voice_edit;
 #[cfg(test)]
 mod headless_e2e;
+#[cfg(all(test, target_os = "linux"))]
+mod native_delivery_e2e;
 
+#[cfg(all(test, any(target_os = "macos", target_os = "windows")))]
+mod native_control_fixture;
 use stt::SherpaEngine;
 use serde::Serialize;
 use std::path::PathBuf;
@@ -54,6 +59,7 @@ pub struct AppState {
     settings_path: PathBuf,
     models_dir: PathBuf,
     history: Mutex<History>,
+    copy_recovery: copy_recovery::CopyRecovery,
     meetings: Mutex<meetings::MeetingStore>,
     active_meeting: Mutex<Option<ActiveMeeting>>,
     meeting_recorder: audio::Recorder,
@@ -67,11 +73,13 @@ pub struct AppState {
     to_focused_app: AtomicBool,
     /// True when the active recording was started via Command Mode (rewrite highlighted text in focused app).
     command_mode: AtomicBool,
-    command_selection: Arc<Mutex<Option<String>>>,
-    /// Name and window title of the app that had focus when dictation started (per-app dictionary, tone & AI context).
-    focused_app: Arc<Mutex<Option<String>>>,
-    focused_title: Arc<Mutex<Option<String>>>,
+    /// App, title and Command Mode selection observations for only this recording.
+    capture_context: Mutex<Option<Arc<focus::CaptureContext>>>,
+    selection_gate: Arc<focus::SelectionGate>,
     preview_stop: Mutex<Option<Arc<AtomicBool>>>,
+    capture_id: AtomicU64,
+    preview_capture: AtomicU64,
+    capture_transition: Mutex<()>,
     /// Humming's own last insertion, the only text a voice edit may touch (1.8).
     last_insert: Mutex<voice_edit::LastInsert>,
     local_api: Mutex<Option<local_api::ServerHandle>>,
@@ -84,6 +92,13 @@ pub struct Status {
     /// no_model | loading | ready | recording | transcribing | error
     pub state: String,
     pub message: String,
+}
+
+#[derive(Clone, Serialize)]
+struct CaptureStatus {
+    capture_id: u64,
+    #[serde(flatten)]
+    status: Status,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -128,6 +143,16 @@ fn set_status(app: &AppHandle, state: &str, message: impl Into<String>) {
         let _ = tray.set_tooltip(Some(tip));
     }
     let _ = app.emit("status", st);
+}
+
+/// General engine, update, and menu status is deliberately never a capture transition.
+fn capture_status(app: &AppHandle, capture_id: u64, state: &str, message: impl Into<String>) {
+    let message = message.into();
+    set_status(app, state, message.clone());
+    if capture_id != 0 {
+        let update = CaptureStatus { capture_id, status: Status { state: state.to_string(), message } };
+        let _ = app.emit_to("overlay", "capture-status", update);
+    }
 }
 
 fn engine_key(s: &Settings) -> String {
@@ -279,6 +304,25 @@ pub fn finalize_text(raw: &str, s: &Settings) -> String {
 
 /// As `finalize_text`, with per-app dictionary entries applied only while `app` (the focused app) has focus.
 pub fn finalize_text_for(raw: &str, s: &Settings, app: Option<&str>) -> String {
+    let (date_str, time_str) = text_cleanup::format_utc_date_time(now_ms() / 1000);
+    finalize_text_with_context(raw, s, app, &date_str, &time_str, None)
+}
+
+/// Deterministic cleanup pipeline with explicit snippet context (`date_str`, `time_str`, `clipboard`)
+/// and optional offline per-app profile formatting (`auto_app_profiles`).
+pub fn finalize_text_with_context(
+    raw: &str,
+    s: &Settings,
+    app: Option<&str>,
+    date_str: &str,
+    time_str: &str,
+    clipboard: Option<&str>,
+) -> String {
+    let profile = if s.auto_app_profiles {
+        s.resolve_app_profile(app)
+    } else {
+        text_cleanup::AppProfile::Default
+    };
     let active: Vec<&settings::VocabEntry> = s.dictionary.iter().filter(|d| d.applies_to(app)).collect();
     let shadowed: Vec<String> = s
         .dictionary
@@ -293,18 +337,24 @@ pub fn finalize_text_for(raw: &str, s: &Settings, app: Option<&str>) -> String {
     let all_core_vocab: Vec<humming_core::DictionaryEntry> = active.iter().map(|d| d.to_core()).collect();
     let replaced = humming_core::cleanup::apply_dictionary(raw, &phrases);
     let english = models::english_cleanup(&s.model);
+    let dev_pack = english && (s.dev_vocab_pack || profile == text_cleanup::AppProfile::Code);
     let replaced = humming_core::vocab::apply_vocab_filtered(
         &replaced,
         &all_core_vocab,
-        english && s.dev_vocab_pack,
+        dev_pack,
         s.vocab_fuzzy_threshold,
         &shadowed_refs,
     );
-    let terms: Vec<String> = active.iter().map(|d| d.written.clone()).collect();
+    let terms: Vec<String> = active
+        .iter()
+        .map(|d| d.written.clone())
+        .filter(|w| !w.contains('{') && !w.contains('}'))
+        .collect();
     // The clean-up rules are English (fillers, self-corrections, spoken commands, lists). With the Multilingual
     // model the speech may be German, French, ...: keep the words and only normalise spacing (1.8).
     if !english {
         let mut text = text_cleanup::neutral(&replaced, &terms);
+        text = text_cleanup::expand_snippets(&text, date_str, time_str, clipboard);
         if s.trailing_space && !text.is_empty() && !text.ends_with('\n') {
             text.push(' ');
         }
@@ -322,18 +372,35 @@ pub fn finalize_text_for(raw: &str, s: &Settings, app: Option<&str>) -> String {
     };
     let mut text = text_cleanup::apply(&replaced, &terms, opts);
     // "bullet point" items (1.7) first; otherwise a spoken "first, ... second, ..." list. Verbatim mode keeps the words.
+    let mut is_list = false;
     let bullets = if english && s.clean_mode && s.voice_commands { text_cleanup::bullet_list(&text) } else { None };
     if let Some(list) = bullets {
         text = list;
+        is_list = true;
     } else if english && s.clean_mode && s.format_lists {
         if let Some(list) = humming_core::cleanup::format_spoken_list(&text) {
             text = list;
+            is_list = true;
         }
+    }
+    let pre_snippet = text.clone();
+    text = text_cleanup::expand_snippets(&text, date_str, time_str, clipboard);
+    if english && s.clean_mode && !is_list && text != pre_snippet {
+        text = text_cleanup::ensure_sentence_end(&text);
+    }
+    if profile != text_cleanup::AppProfile::Default {
+        text = text_cleanup::apply_app_profile(&text, profile);
     }
     if s.trailing_space && !text.is_empty() && !text.ends_with('\n') {
         text.push(' ');
     }
     text
+}
+
+fn contains_clipboard_var(text: &str) -> bool {
+    text.as_bytes()
+        .windows(11)
+        .any(|w| w.eq_ignore_ascii_case(b"{clipboard}"))
 }
 
 fn show_overlay(app: &AppHandle) {
@@ -368,9 +435,11 @@ fn show_main(app: &AppHandle, tab: Option<&str>) {
 
 fn start_dictation(app: &AppHandle, to_focused_app: bool, command_mode: bool) -> Result<(), String> {
     let state = app.state::<AppState>();
+    let _transition = state.capture_transition.lock().map_err(|_| "Dictation is unavailable.".to_string())?;
     if state.recorder.is_recording() || state.busy.load(Ordering::SeqCst) {
         return Ok(());
     }
+    state.selection_gate.check_idle().map_err(str::to_owned)?;
     if state.engine.lock().map(|g| g.is_none()).unwrap_or(true) {
         if has_usable_model(app) {
             load_engine(app);
@@ -395,49 +464,49 @@ fn start_dictation(app: &AppHandle, to_focused_app: bool, command_mode: bool) ->
             prev.store(true, Ordering::SeqCst);
         }
     }
-    if let Ok(mut g) = state.command_selection.lock() {
-        *g = None;
-    }
-    if let Ok(mut g) = state.focused_app.lock() {
-        *g = None;
-    }
-    if let Ok(mut g) = state.focused_title.lock() {
-        *g = None;
-    }
-    if to_focused_app {
-        let slot = state.focused_app.clone();
-        let title_slot = state.focused_title.clone();
-        let sel_slot = state.command_selection.clone();
+    let context = Arc::new(focus::CaptureContext::default());
+    let mut context_slot = state.capture_context.lock()
+        .map_err(|_| "Cannot track the current dictation session.".to_string())?;
+    let started = if to_focused_app {
+        // Observe the starting focus while the mic opens. Only the successful
+        // recorder path authorizes the optional clipboard/keyboard probe.
+        let (authorize_selection, capture_started) = std::sync::mpsc::channel();
+        let probe = context.clone();
+        let selection_gate = state.selection_gate.clone();
         let restore_cb = s.restore_clipboard;
         std::thread::spawn(move || {
-            let name = focus::focused_app();
-            if let Ok(mut g) = slot.lock() {
-                *g = name;
-            }
-            let title = focus::focused_window_title();
-            if let Ok(mut g) = title_slot.lock() {
-                *g = title;
-            }
-            if command_mode {
-                let sel = insert::grab_selection(restore_cb);
-                if let Ok(mut g) = sel_slot.lock() {
-                    *g = sel;
-                }
+            probe.observe_app(focus::focused_app());
+            probe.observe_title(focus::focused_window_title());
+            if command_mode && capture_started.recv().is_ok() {
+                probe.probe_selection(&selection_gate, || insert::grab_selection(restore_cb));
             }
         });
-    }
+        Some(authorize_selection)
+    } else {
+        None
+    };
+    let capture_id = state.capture_id.fetch_add(1, Ordering::SeqCst) + 1;
     let level_app = app.clone();
     state
         .recorder
         .start(&s.input_device, s.max_seconds, move |rms| {
             let _ = level_app.emit("level", rms);
+            let _ = level_app.emit_to("overlay", "capture-level", (capture_id, rms));
         })
         .map_err(|e| {
             set_status(app, "error", e.clone());
             e
         })?;
-    let _ = app.emit("partial-transcript", "");
-    set_status(app, "recording", if command_mode { "Command Mode: speak instruction" } else { "Listening" });
+    *context_slot = Some(context.clone());
+    drop(context_slot);
+    if let Some(started) = started {
+        let _ = started.send(());
+    }
+    if state.copy_recovery.clear() {
+        let _ = app.emit_to("main", "dictation-copy-offer", ());
+    }
+    state.preview_capture.store(capture_id, Ordering::SeqCst);
+    capture_status(app, capture_id, "recording", if command_mode { "Command Mode: speak instruction" } else { "Listening" });
     if s.audio_feedback {
         audio::play_cue(true);
     }
@@ -463,7 +532,7 @@ fn start_dictation(app: &AppHandle, to_focused_app: bool, command_mode: bool) ->
                         std::thread::sleep(std::time::Duration::from_millis(100));
                     }
                     let st = prev_app.state::<AppState>();
-                    if st.busy.load(Ordering::SeqCst) || !st.recorder.is_recording() {
+                    if st.preview_capture.load(Ordering::SeqCst) != capture_id || st.busy.load(Ordering::SeqCst) || !st.recorder.is_recording() {
                         continue;
                     }
                     let Some((samples, rate, _)) = st.recorder.snapshot_tail(16_000 * 12) else { continue };
@@ -490,11 +559,13 @@ fn start_dictation(app: &AppHandle, to_focused_app: bool, command_mode: bool) ->
                     let mut snap_s = st.settings.lock().map(|g| g.clone()).unwrap_or_default();
                     snap_s.model = loaded_model;
                     snap_s.trailing_space = false;
-                    let focused = st.focused_app.lock().ok().and_then(|g| g.clone());
-                    let cleaned = finalize_text_for(&raw, &snap_s, focused.as_deref()).trim().to_string();
+                    let cleaned = finalize_text_for(&raw, &snap_s, context.app_name()).trim().to_string();
+                    if stop_flag.load(Ordering::SeqCst) || st.preview_capture.load(Ordering::SeqCst) != capture_id {
+                        return;
+                    }
                     if !cleaned.is_empty() && cleaned != last_emitted {
                         last_emitted = cleaned.clone();
-                        let _ = prev_app.emit("partial-transcript", cleaned);
+                        let _ = prev_app.emit_to("overlay", "partial-transcript", (capture_id, cleaned));
                     }
                 }
             });
@@ -504,14 +575,23 @@ fn start_dictation(app: &AppHandle, to_focused_app: bool, command_mode: bool) ->
 
 fn stop_dictation(app: &AppHandle) {
     let state = app.state::<AppState>();
+    let Ok(_transition) = state.capture_transition.lock() else { return; };
     let released = Instant::now();
+    let capture_id = state.preview_capture.swap(0, Ordering::SeqCst);
     if let Ok(mut g) = state.preview_stop.lock() {
         if let Some(prev) = g.take() {
             prev.store(true, Ordering::SeqCst);
         }
     }
-    let _ = app.emit("partial-transcript", "");
-    let Some((samples, rate, wall_ms)) = state.recorder.stop() else { return };
+    let context = state.capture_context.lock().ok().and_then(|mut slot| slot.take()).unwrap_or_default();
+    context.retire_selection();
+    let Some((samples, rate, wall_ms)) = state.recorder.stop() else {
+        if capture_id != 0 {
+            hide_overlay(app);
+            capture_status(app, capture_id, "ready", "");
+        }
+        return;
+    };
     if state.settings.lock().map(|g| g.audio_feedback).unwrap_or(false) {
         audio::play_cue(false);
     }
@@ -519,17 +599,17 @@ fn stop_dictation(app: &AppHandle) {
     let command_mode = state.command_mode.swap(false, Ordering::SeqCst);
     if !has_usable_model(app) {
         hide_overlay(app);
-        set_status(app, "no_model", "Download a speech model first");
+        capture_status(app, capture_id, "no_model", "Download a speech model first");
         return;
     }
     // A tap shorter than a quarter second is an accidental press, not speech.
     if wall_ms < 250 || samples.len() < (rate as usize / 4) {
         hide_overlay(app);
-        set_status(app, "ready", "");
+        capture_status(app, capture_id, "ready", "");
         return;
     }
     state.busy.store(true, Ordering::SeqCst);
-    set_status(app, "transcribing", if command_mode { "Rewriting selection" } else { "Transcribing" });
+    capture_status(app, capture_id, "transcribing", if command_mode { "Rewriting selection" } else { "Transcribing" });
     let app = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<AppState>();
@@ -537,8 +617,8 @@ fn stop_dictation(app: &AppHandle) {
             Ok(pair) => pair,
             Err(msg) => {
                 hide_overlay(&app);
+                capture_status(&app, capture_id, "no_model", msg);
                 state.busy.store(false, Ordering::SeqCst);
-                set_status(&app, "no_model", msg);
                 return;
             }
         };
@@ -556,20 +636,20 @@ fn stop_dictation(app: &AppHandle) {
         let has_speech = !humming_core::vad::speech_ranges(&pcm, stt::SAMPLE_RATE, &vad).is_empty();
         let raw = if has_speech { engine.transcribe(&pcm) } else { String::new() };
         hide_overlay(&app);
-        let focused = state.focused_app.lock().ok().and_then(|g| g.clone());
-        let title = state.focused_title.lock().ok().and_then(|g| g.clone());
+        let observation = context.app_observation();
+        let focused = context.app_name().map(str::to_owned);
+        let title = context.window_title();
         let mut error = None;
         let mut inserted = false;
 
         let text = if command_mode && to_focused_app {
-            let selection = state.command_selection.lock().ok().and_then(|mut g| g.take()).unwrap_or_default();
-            match llm::rewrite_selection_with_context(&selection, &raw, &s, focused.as_deref(), title.as_deref()) {
+            let selection = context.selection().unwrap_or_default();
+            match llm::rewrite_selection_with_context(&selection, &raw, &s, focused.as_deref(), title) {
                 Ok(rewritten) => {
                     match insert::insert(&rewritten, &s.insert_method, s.restore_clipboard, s.paste_delay_ms) {
                         Ok(()) => inserted = true,
                         Err(e) => {
-                            let _ = insert::copy(&rewritten);
-                            error = Some(format!("{e}. The rewritten text is on your clipboard."));
+                            error = Some(format!("{e}. Couldn't confirm delivery of the rewrite. Check the target app before trying again."));
                         }
                     }
                     if let Ok(mut l) = state.last_insert.lock() {
@@ -583,8 +663,25 @@ fn stop_dictation(app: &AppHandle) {
                 }
             }
         } else {
-            let base_text = finalize_text_for(&raw, &s, focused.as_deref());
-            let mut polished = llm::polish_dictation_with_context(&base_text, &s, focused.as_deref(), title.as_deref());
+            let needs_clipboard = contains_clipboard_var(&raw)
+                || s.dictionary
+                    .iter()
+                    .any(|d| d.applies_to(focused.as_deref()) && contains_clipboard_var(&d.written));
+            let clipboard = if needs_clipboard {
+                arboard::Clipboard::new().ok().and_then(|mut cb| cb.get_text().ok())
+            } else {
+                None
+            };
+            let (date_str, time_str) = text_cleanup::format_utc_date_time(now_ms() / 1000);
+            let base_text = finalize_text_with_context(
+                &raw,
+                &s,
+                focused.as_deref(),
+                &date_str,
+                &time_str,
+                clipboard.as_deref(),
+            );
+            let mut polished = llm::polish_dictation_with_context(&base_text, &s, focused.as_deref(), title);
             if s.trailing_space && !polished.is_empty() && !polished.ends_with('\n') && !polished.ends_with(' ') {
                 polished.push(' ');
             }
@@ -611,10 +708,11 @@ fn stop_dictation(app: &AppHandle) {
                 let result = match &action {
                     voice_edit::Action::Insert(t) => {
                         insert_app = focus::focused_app();
-                        Some(put(t))
+                        Some(focus::ordinary_delivery(observation, insert_app.as_deref(), || put(t)))
                     }
                     voice_edit::Action::Replace { backspaces, text: t } => {
-                        Some(insert::erase(*backspaces).and_then(|()| if t.is_empty() { Ok(()) } else { put(t) }))
+                        Some(insert::erase(*backspaces).and_then(|()| if t.is_empty() { Ok(()) } else { put(t) })
+                            .map_err(focus::DeliveryFailure::Transport))
                     }
                     voice_edit::Action::Nothing => None,
                 };
@@ -627,8 +725,22 @@ fn stop_dictation(app: &AppHandle) {
                         }
                     }
                     Some(Err(e)) => {
-                        let _ = insert::copy(&polished);
-                        error = Some(format!("{e}. The text is on your clipboard."));
+                        // Never stage selected text, destructive edits, or an in-app test for recovery.
+                        // Only ordinary dictated output gets an explicit, time-limited copy action.
+                        let offered = if let voice_edit::Action::Insert(text) = &action {
+                            state.copy_recovery.offer(text.clone())
+                        } else {
+                            false
+                        };
+                        let reason = e.message();
+                        error = Some(if offered {
+                            format!("{reason} A copy is available in Humming.")
+                        } else {
+                            reason
+                        });
+                        if offered {
+                            let _ = app.emit_to("main", "dictation-copy-offer", ());
+                        }
                         if let Ok(mut l) = state.last_insert.lock() {
                             l.forget();
                         }
@@ -645,12 +757,19 @@ fn stop_dictation(app: &AppHandle) {
         } else {
             entry
         };
-        state.busy.store(false, Ordering::SeqCst);
         match &error {
-            Some(e) => set_status(&app, "error", e.clone()),
-            None => set_status(&app, "ready", ""),
+            Some(e) => capture_status(&app, capture_id, "error", e.clone()),
+            None => capture_status(&app, capture_id, "ready", ""),
         }
-        let _ = app.emit("dictation", DictationEvent { entry, to_focused_app, error });
+        // The renderer doesn't show transcripts for external dictation. Keep the result in
+        // native History only when enabled; recovery IPC sends only offer metadata.
+        let mut view_entry = entry;
+        if to_focused_app {
+            view_entry.text.clear();
+            view_entry.raw.clear();
+        }
+        let _ = app.emit_to("main", "dictation", DictationEvent { entry: view_entry, to_focused_app, error });
+        state.busy.store(false, Ordering::SeqCst);
     });
 }
 
@@ -690,8 +809,7 @@ fn repaste_last(app: &AppHandle) {
     if let Some(t) = last {
         if !t.is_empty() {
             if let Err(e) = insert::insert(&t, &s.insert_method, s.restore_clipboard, s.paste_delay_ms) {
-                let _ = insert::copy(&t);
-                set_status(app, "error", format!("{e}. Copied last dictation to clipboard."));
+                set_status(app, "error", format!("{e}. Couldn't confirm re-paste. Check the target app or copy manually from History."));
             }
         }
     }
@@ -827,8 +945,37 @@ fn handle_local_api(app: &AppHandle, token: &str, req: local_api::HttpRequest) -
                         return Err("missing text string".into());
                     };
                     let app_name = args["app"].as_str();
-                    let cleaned = finalize_text_for(raw, &s, app_name);
+                    let clipboard = args["clipboard"].as_str();
+                    let (date_str, time_str) = text_cleanup::format_utc_date_time(now_ms() / 1000);
+                    let cleaned = finalize_text_with_context(raw, &s, app_name, &date_str, &time_str, clipboard);
                     Ok(llm::polish_dictation(&cleaned, &s, app_name).trim_end().to_string())
+                }
+                "humming_transliterate_bangla" => {
+                    let Some(raw) = args["text"].as_str() else {
+                        return Err("missing text string".into());
+                    };
+                    Ok(humming_core_fast::bangla::transliterate(raw))
+                }
+                "humming_autocorrect" => {
+                    let Some(word) = args["word"].as_str() else {
+                        return Err("missing word string".into());
+                    };
+                    let max_dist = args["max_dist"].as_u64().unwrap_or(2) as usize;
+                    let limit = args["limit"].as_u64().unwrap_or(5) as usize;
+                    let extra: Vec<String> = s.dictionary.iter().map(|d| d.written.clone()).collect();
+                    let suggs = local_api::autocorrect_words(word, max_dist, limit, &extra);
+                    serde_json::to_string_pretty(&suggs).map_err(|e| e.to_string())
+                }
+                "humming_catchup_meeting" => {
+                    let Some(id) = args["id"].as_u64() else {
+                        return Err("missing integer id".into());
+                    };
+                    let window_minutes = args["window_minutes"].as_u64().unwrap_or(5);
+                    let found = state.meetings.lock().ok().and_then(|m| m.get(id));
+                    match found {
+                        Some(m) => Ok(meetings::catchup_digest(&m, window_minutes)),
+                        None => Err(format!("meeting {id} not found")),
+                    }
                 }
                 other => Err(format!("unknown tool: {other}")),
             });
@@ -841,9 +988,16 @@ fn handle_local_api(app: &AppHandle, token: &str, req: local_api::HttpRequest) -
             };
             let raw = body["text"].as_str().unwrap_or("");
             let app_name = body["app"].as_str();
-            let cleaned = finalize_text_for(raw, &s, app_name);
+            let clipboard = body["clipboard"].as_str();
+            let (date_str, time_str) = text_cleanup::format_utc_date_time(now_ms() / 1000);
+            let cleaned = finalize_text_with_context(raw, &s, app_name, &date_str, &time_str, clipboard);
             let polished = llm::polish_dictation(&cleaned, &s, app_name);
             local_api::HttpResponse::json(200, &serde_json::json!({ "text": polished.trim_end() }))
+        }
+        ("POST", "/v1/bangla") => local_api::handle_bangla(&req.body),
+        ("POST", "/v1/autocorrect") => {
+            let extra: Vec<String> = s.dictionary.iter().map(|d| d.written.clone()).collect();
+            local_api::handle_autocorrect(&req.body, &extra)
         }
         ("POST", "/v1/transcribe") => {
             let Ok((engine, loaded_model)) = ensure_engine_sync(app) else {
@@ -1064,6 +1218,29 @@ fn clear_history(state: State<'_, AppState>) {
 }
 
 #[tauri::command]
+fn dictation_copy_offer(window: tauri::WebviewWindow, state: State<'_, AppState>) -> Option<(u32, u64)> {
+    if window.label() != "main" {
+        return None;
+    }
+    state.copy_recovery.available()
+}
+
+#[tauri::command]
+fn copy_unconfirmed_dictation(window: tauri::WebviewWindow, state: State<'_, AppState>, id: u32) -> Result<(), String> {
+    if window.label() != "main" {
+        return Err("Open Dictation in Humming to copy this result.".into());
+    }
+    state.copy_recovery.copy_with(id, insert::copy)
+}
+
+#[tauri::command]
+fn dismiss_dictation_copy_offer(window: tauri::WebviewWindow, state: State<'_, AppState>, id: u32) {
+    if window.label() == "main" {
+        state.copy_recovery.dismiss(id);
+    }
+}
+
+#[tauri::command]
 fn copy_text(text: String) -> Result<(), String> {
     insert::copy(&text)
 }
@@ -1179,10 +1356,6 @@ fn start_meeting(
         .filter(|d| !d.trim().is_empty())
         .or_else(|| (!s.meeting_device.trim().is_empty()).then(|| s.meeting_device.clone()))
         .unwrap_or_else(|| s.input_device.clone());
-    let sys_dev = system_device
-        .filter(|d| !d.trim().is_empty() && d.trim() != "off")
-        .or_else(|| (!s.meeting_system_device.trim().is_empty() && s.meeting_system_device.trim() != "off").then(|| s.meeting_system_device.clone()));
-    let has_sys = sys_dev.is_some();
     let started_ms = now_ms();
     let level_app = app.clone();
     state
@@ -1190,12 +1363,13 @@ fn start_meeting(
         .start(&dev, 0, move |rms| {
             let _ = level_app.emit("meeting-level", rms);
         })?;
-    if let Some(ref sys) = sys_dev {
-        if let Err(e) = state.meeting_system_recorder.start_loopback(sys, 0, |_| {}) {
+    let has_sys = match state.meeting_system_recorder.start_meeting_loopback(system_device.as_deref()) {
+        Ok(active) => active,
+        Err(e) => {
             let _ = state.meeting_recorder.stop();
-            return Err(format!("Could not open system audio device \"{sys}\": {e}"));
+            return Err(e);
         }
-    }
+    };
     let meeting = state
         .meetings
         .lock()
@@ -1326,6 +1500,54 @@ fn export_meeting_markdown(state: State<'_, AppState>, id: u64) -> Result<String
 }
 
 #[tauri::command]
+fn export_meeting_json(state: State<'_, AppState>, id: u64) -> Result<String, String> {
+    let m = state
+        .meetings
+        .lock()
+        .ok()
+        .and_then(|s| s.get(id))
+        .ok_or_else(|| "meeting not found".to_string())?;
+    serde_json::to_string_pretty(&m).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn catchup_meeting(state: State<'_, AppState>, id: u64, window_minutes: Option<u64>) -> Result<String, String> {
+    let m = state
+        .meetings
+        .lock()
+        .ok()
+        .and_then(|s| s.get(id))
+        .ok_or_else(|| "meeting not found".to_string())?;
+    Ok(meetings::catchup_digest(&m, window_minutes.unwrap_or(5)))
+}
+
+#[tauri::command]
+fn suggest_meeting_title(state: State<'_, AppState>, id: u64) -> Result<String, String> {
+    let m = state
+        .meetings
+        .lock()
+        .ok()
+        .and_then(|s| s.get(id))
+        .ok_or_else(|| "meeting not found".to_string())?;
+    Ok(meetings::suggest_title(&m))
+}
+
+#[tauri::command]
+fn transliterate_bangla(text: String) -> String {
+    humming_core_fast::bangla::transliterate(&text)
+}
+
+#[tauri::command]
+fn autocorrect_suggest(state: State<'_, AppState>, word: String, max_dist: usize, limit: usize) -> Vec<String> {
+    let extra: Vec<String> = state
+        .settings
+        .lock()
+        .map(|s| s.dictionary.iter().map(|d| d.written.clone()).collect())
+        .unwrap_or_default();
+    local_api::autocorrect_words(&word, max_dist, limit, &extra)
+}
+
+#[tauri::command]
 fn delete_meeting(state: State<'_, AppState>, id: u64) {
     if let Ok(mut m) = state.meetings.lock() {
         m.delete(id);
@@ -1444,6 +1666,7 @@ pub fn run() {
                 settings_path,
                 models_dir,
                 history: Mutex::new(history),
+                copy_recovery: copy_recovery::CopyRecovery::default(),
                 meetings: Mutex::new(meetings),
                 active_meeting: Mutex::new(None),
                 meeting_recorder: audio::Recorder::default(),
@@ -1455,10 +1678,12 @@ pub fn run() {
                 downloading: AtomicBool::new(false),
                 to_focused_app: AtomicBool::new(true),
                 command_mode: AtomicBool::new(false),
-                command_selection: Arc::new(Mutex::new(None)),
-                focused_app: Arc::new(Mutex::new(None)),
-                focused_title: Arc::new(Mutex::new(None)),
+                capture_context: Mutex::new(None),
+                selection_gate: Arc::new(focus::SelectionGate::default()),
                 preview_stop: Mutex::new(None),
+                capture_id: AtomicU64::new(0),
+                preview_capture: AtomicU64::new(0),
+                capture_transition: Mutex::new(()),
                 last_insert: Mutex::new(voice_edit::LastInsert::default()),
                 local_api: Mutex::new(None),
                 last_used_epoch_ms: AtomicU64::new(now_ms()),
@@ -1548,6 +1773,9 @@ pub fn run() {
             get_history,
             delete_history,
             clear_history,
+            dictation_copy_offer,
+            copy_unconfirmed_dictation,
+            dismiss_dictation_copy_offer,
             copy_text,
             test_start,
             test_stop,
@@ -1561,8 +1789,13 @@ pub fn run() {
             update_meeting_notes,
             synthesize_meeting,
             export_meeting_markdown,
+            export_meeting_json,
+            catchup_meeting,
+            suggest_meeting_title,
             delete_meeting,
             ask_meetings,
+            transliterate_bangla,
+            autocorrect_suggest,
             app_info,
             update_status,
             check_for_updates
@@ -1656,5 +1889,57 @@ mod tests {
             finalize_text("Groceries bullet point eggs. Bullet point milk. Delete that. Bullet point bread.", &s),
             "Groceries:\n- Eggs\n- Bread"
         );
+    }
+
+    #[test]
+    fn snippet_variables_expand_deterministically() {
+        let mut s = Settings { trailing_space: false, ..Settings::default() };
+        s.dictionary.push(settings::VocabEntry {
+            spoken: "my link".into(),
+            written: "{clipboard}".into(),
+            apps: vec![],
+        });
+        let out = finalize_text_with_context(
+            "logged on {date} at {time} via my link",
+            &s,
+            None,
+            "2026-12-17",
+            "22:30",
+            Some("https://example.com/issue/7"),
+        );
+        assert_eq!(out, "Logged on 2026-12-17 at 22:30 via https://example.com/issue/7.");
+    }
+
+    #[test]
+    fn auto_app_profiles_format_code_terminal_chat_and_formal() {
+        let s = Settings {
+            trailing_space: false,
+            auto_app_profiles: true,
+            dev_vocab_pack: false,
+            ..Settings::default()
+        };
+        assert_eq!(
+            finalize_text_with_context("push git hub changes", &s, Some("VS Code"), "2026-12-17", "10:00", None),
+            "Push GitHub changes."
+        );
+        assert_eq!(
+            finalize_text_with_context("run git status", &s, Some("Terminal"), "2026-12-17", "10:00", None),
+            "run git status"
+        );
+        assert_eq!(
+            finalize_text_with_context("sounds good to me", &s, Some("Slack"), "2026-12-17", "10:00", None),
+            "Sounds good to me"
+        );
+        assert_eq!(
+            finalize_text_with_context("see {clipboard}", &s, Some("Outlook"), "2026-12-17", "10:00", Some("https://example.com")),
+            "See https://example.com."
+        );
+    }
+
+    #[test]
+    fn bangla_and_autocorrect_helpers_work() {
+        assert_eq!(humming_core_fast::bangla::transliterate("ami bangla"), "আমি বাংলা");
+        let suggs = local_api::autocorrect_words("keybaord", 2, 3, &[]);
+        assert_eq!(suggs.first().map(String::as_str), Some("keyboard"));
     }
 }

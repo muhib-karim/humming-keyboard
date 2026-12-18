@@ -18,9 +18,11 @@ final class AppSettings: ObservableObject {
         removeFillers = d.object(forKey: "remove_fillers") as? Bool ?? true
         voiceEdit = SharedStore.voiceEdit
         customWords = d.stringArray(forKey: "custom_words") ?? []
+        #if DEBUG && targetEnvironment(simulator)
         if Demo.mode != nil {
             accuracyMode = true
             customWords = ["Humming", "Okonkwo"]
         }
+        #endif
     }
 }
