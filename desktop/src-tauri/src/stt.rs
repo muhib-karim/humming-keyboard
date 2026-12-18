@@ -117,8 +117,12 @@ mod tests {
         if !crate::models::is_downloaded(&dir, m) { crate::models::download(&dir, m, |_, _| {}).expect("download"); }
         let engine = SherpaEngine::load(&dir, m).expect("load");
         let (samples, rate) = humming_core::audio::read_wav(Path::new(&wav)).expect("wav");
-        let raw = engine.transcribe(&to_16k(&samples, rate));
+        let (pcm, t0) = (to_16k(&samples, rate), Instant::now());
+        let (raw, stt_ms) = (engine.transcribe(&pcm), t0.elapsed().as_millis());
         let clean = crate::text_cleanup::apply(&raw, &[], crate::text_cleanup::Opts::default());
+        println!("E2E load_ms={} audio_ms={} stt_ms={stt_ms}", engine.load_ms, pcm.len() * 1000 / 16_000);
+        println!("E2E raw:   {raw}");
+        println!("E2E clean: {clean}");
         assert!(raw.split_whitespace().count() >= 3 && (clean.ends_with('.') || clean.ends_with('?') || clean.ends_with('!')));
     }
     #[test] fn resample_48k_to_16k() {
