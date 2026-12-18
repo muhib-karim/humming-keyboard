@@ -5,6 +5,7 @@
 package com.humming.keyboard
 
 import android.content.Intent
+import android.os.Build
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -204,13 +205,23 @@ class HummingE2eTest {
         return null
     }
 
+    private fun clearAccessibilityCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            inst.uiAutomation.clearCache()
+        }
+    }
+
     private fun scrollAndFindText(label: String): UiObject2? {
+        device.waitForIdle()
+        clearAccessibilityCache()
         var found = device.wait(Until.findObject(By.text(label)), STEP_TIMEOUT)
         var swipes = 0
         while (found == null && swipes < 5) {
             val w = device.displayWidth
             val h = device.displayHeight
-            device.swipe(w / 2, (h * 0.75).toInt(), w / 2, (h * 0.25).toInt(), 12)
+            device.swipe(w / 2, (h * 0.72).toInt(), w / 2, (h * 0.30).toInt(), SWIPE_STEPS)
+            device.waitForIdle()
+            clearAccessibilityCache()
             found = device.wait(Until.findObject(By.text(label)), STEP_TIMEOUT)
             swipes++
         }
@@ -218,7 +229,9 @@ class HummingE2eTest {
         while (found == null && swipes < 6) {
             val w = device.displayWidth
             val h = device.displayHeight
-            device.swipe(w / 2, (h * 0.25).toInt(), w / 2, (h * 0.75).toInt(), 12)
+            device.swipe(w / 2, (h * 0.30).toInt(), w / 2, (h * 0.72).toInt(), SWIPE_STEPS)
+            device.waitForIdle()
+            clearAccessibilityCache()
             found = device.wait(Until.findObject(By.text(label)), STEP_TIMEOUT)
             swipes++
         }
@@ -254,6 +267,7 @@ class HummingE2eTest {
         const val STEP_TIMEOUT = 2_000L
         const val SETUP_TIMEOUT = 45_000L
         const val SETTLE = 1_500L
+        const val SWIPE_STEPS = 40
         const val NEW_TASK = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
     }
 }
