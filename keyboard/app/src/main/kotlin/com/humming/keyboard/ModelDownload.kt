@@ -11,28 +11,31 @@ import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileOutputStream
-import java.io.FilterInputStream
 import java.io.IOException
-import java.io.InputStream
+import java.io.PipedInputStream
+import java.io.PipedOutputStream
 import java.net.HttpURLConnection
-import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.CancellationException
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 
 private const val STREAM_BUF = 256 * 1024
+private const val PIPE_BUF = 1024 * 1024
 private const val STORAGE_MARGIN_BYTES = 32_000_000L
 private const val MAX_ATTEMPTS = 4
 private const val RETRY_STEP_MS = 3_000L
 private const val DOWNLOAD_MAX_PCT = 85
+private const val STREAM_UNPACK_MAX_PCT = 96
 private const val VERIFY_BASE_PCT = 85
 private const val VERIFY_SPAN_PCT = 4
 private const val UNPACK_BASE_PCT = 90
 private const val UNPACK_SPAN_PCT = 9
+private const val DIRECT_DOWNLOAD_MAX_PCT = 98
+private const val DIRECT_VERIFY_PCT = 99
 private const val FULL_PCT = 100
 private const val WAKE_LOCK_TIMEOUT_MS = 15L * 60 * 1000
-private const val CONNECT_TIMEOUT_MS = 15_000
-private const val READ_TIMEOUT_MS = 30_000
 private const val EXTRA_BODY_SLACK = 1024L * 1024L
 private const val HTTP_OK_MIN = 200
 private const val HTTP_OK_MAX = 299
@@ -40,23 +43,6 @@ private const val HTTP_PARTIAL = 206
 private const val LOG_PCT_STEP = 10
 
 internal class NonRetryableDownloadException(message: String) : IOException(message)
-
-private class CountingInputStream(input: InputStream) : FilterInputStream(input) {
-    var count: Long = 0L
-        private set
-
-    override fun read(): Int {
-        val b = super.read()
-        if (b >= 0) count++
-        return b
-    }
-
-    override fun read(b: ByteArray, off: Int, len: Int): Int {
-        val n = super.read(b, off, len)
-        if (n > 0) count += n
-        return n
-    }
-}
 
 /** Pure download policy (ModelPolicyTest). */
 object ModelPolicy {
@@ -96,6 +82,17 @@ object ModelPolicy {
             else -> 0
         }
     }
+    fun directStagePercent(stage: String, done: Long, total: Long): Int {
+        val safeTotal = total.coerceAtLeast(1L)
+        val safeDone = done.coerceIn(0L, safeTotal)
+        return when (stage) {
+            "downloading" ->
+                (safeDone * DIRECT_DOWNLOAD_MAX_PCT / safeTotal).toInt().coerceIn(0, DIRECT_DOWNLOAD_MAX_PCT)
+            "verifying" -> DIRECT_VERIFY_PCT
+            "ready" -> FULL_PCT
+            else -> 0
+        }
+    }
     fun hasEnoughStorage(usableBytes: Long, neededBytes: Long): Boolean =
         usableBytes <= 0L || usableBytes >= neededBytes
 }
@@ -114,13 +111,15 @@ object ModelStore {
     }
     fun bytesOnDisk(ctx: Context, m: VoiceModel): Long {
         val dirBytes = dir(ctx, m).listFiles()?.sumOf { it.length() } ?: 0L
+        val stagingBytes = File(root(ctx), "${m.dirName}.staging").listFiles()?.sumOf { it.length() } ?: 0L
         val partBytes = File(root(ctx), "${m.id}.tar.bz2.part").let { if (it.isFile) it.length() else 0L }
-        return dirBytes + partBytes
+        return dirBytes + stagingBytes + partBytes
     }
     fun delete(ctx: Context, m: VoiceModel): Boolean {
         CoreLoader.release()
         File(root(ctx), "${m.id}.tar.bz2.part").delete()
         File(root(ctx), "${m.dirName}.unpacking").deleteRecursively()
+        File(root(ctx), "${m.dirName}.staging").deleteRecursively()
         return dir(ctx, m).deleteRecursively()
     }
     fun dropLegacy(ctx: Context) {
@@ -136,138 +135,268 @@ object ModelStore {
     ) {
         val modelsRoot = root(ctx).apply { mkdirs() }
         dropLegacy(ctx)
+        val dest = dir(ctx, m)
+        if (m.directFiles.isNotEmpty() && tryDirectDownload(modelsRoot, dest, m, isCancelled, progress)) return
         val part = File(modelsRoot, "${m.id}.tar.bz2.part")
         if (part.isFile && part.length() > m.downloadBytes) part.delete()
-        val done = ModelArchiveOps.fetchArchive(part, m, isCancelled, progress)
-        val actualBytes = part.length()
-        ModelPolicy.checkDownloadLength(actualBytes, m.downloadBytes)?.let { msg ->
-            if (actualBytes > m.downloadBytes) part.delete()
-            throw IOException(msg)
+        val existing = if (part.isFile) part.length() else 0L
+        val need = (if (existing >= m.downloadBytes) m.diskBytes else m.downloadBytes + m.diskBytes) +
+            STORAGE_MARGIN_BYTES
+        if (!ModelPolicy.hasEnoughStorage(modelsRoot.usableSpace, need)) {
+            val needed = VoiceModels.formatBytes(m.diskBytes)
+            throw NonRetryableDownloadException("not enough free storage ($needed needed)")
         }
-        ModelArchiveOps.verifyArchive(part, m, done, isCancelled, progress)
-        if (!ModelPolicy.hasEnoughStorage(modelsRoot.usableSpace, m.diskBytes + STORAGE_MARGIN_BYTES)) {
-            val need = VoiceModels.formatBytes(m.diskBytes)
-            throw NonRetryableDownloadException("not enough free storage ($need needed)")
-        }
-        val spec = UnpackSpec(part, modelsRoot, dir(ctx, m), m, done)
-        ModelArchiveOps.unpackArchive(spec, isCancelled, progress)
-        part.delete()
-        progress(FULL_PCT, done, "ready")
+        ModelArchiveOps.streamAndUnpack(StreamSpec(part, modelsRoot, dest, m), isCancelled, progress)
     }
 }
 
-private data class UnpackSpec(
-    val part: File,
-    val modelsRoot: File,
-    val dest: File,
-    val model: VoiceModel,
-    val done: Long,
+private fun tryDirectDownload(
+    modelsRoot: File,
+    dest: File,
+    m: VoiceModel,
+    isCancelled: () -> Boolean,
+    progress: (Int, Long, String) -> Unit,
+): Boolean = try {
+    DirectModelOps.downloadDirect(modelsRoot, dest, m, isCancelled, progress)
+    true
+} catch (e: NonRetryableDownloadException) {
+    throw e
+} catch (e: CancellationException) {
+    throw e
+} catch (e: IOException) {
+    android.util.Log.w("HUMMING", "HUMMING_MODEL direct failed (${e.message}), falling back to archive")
+    File(modelsRoot, "${m.dirName}.staging").deleteRecursively()
+    false
+}
+
+private data class StreamSpec(val part: File, val modelsRoot: File, val dest: File, val model: VoiceModel)
+
+private data class PipeContext(
+    val spec: StreamSpec,
+    val staging: File,
+    val unpackDone: AtomicBoolean,
+    val consumerError: AtomicReference<Throwable?>,
+    val isCancelled: () -> Boolean,
 )
 
 private object ModelArchiveOps {
     private const val OK = ".verified"
 
-    fun verifyArchive(
-        part: File,
-        m: VoiceModel,
-        done: Long,
-        isCancelled: () -> Boolean,
-        progress: (Int, Long, String) -> Unit,
-    ) {
-        val digest = MessageDigest.getInstance("SHA-256")
-        var readTotal = 0L
-        var lastPct = -1
-        progress(VERIFY_BASE_PCT, done, "verifying")
-        part.inputStream().use { input ->
-            val buf = ByteArray(STREAM_BUF)
-            var n = input.read(buf)
-            while (n >= 0) {
-                if (isCancelled()) throw CancellationException("cancelled")
-                digest.update(buf, 0, n)
-                readTotal += n
-                val pct = ModelPolicy.stagePercent("verifying", readTotal, m.downloadBytes)
-                if (pct != lastPct) {
-                    lastPct = pct
-                    progress(pct, done, "verifying")
-                }
-                n = input.read(buf)
-            }
-        }
-        if (digest.digest().toHex() != m.sha256) {
-            part.delete()
-            throw NonRetryableDownloadException("model checksum mismatch")
-        }
-    }
-
-    fun unpackArchive(spec: UnpackSpec, isCancelled: () -> Boolean, progress: (Int, Long, String) -> Unit) {
+    fun streamAndUnpack(spec: StreamSpec, isCancelled: () -> Boolean, progress: (Int, Long, String) -> Unit) {
         val staging = File(spec.modelsRoot, "${spec.model.dirName}.unpacking")
         staging.deleteRecursively()
         if (!staging.mkdirs()) throw NonRetryableDownloadException("could not create staging folder")
-        progress(UNPACK_BASE_PCT, spec.done, "unpacking")
+        val pipeCtx = PipeContext(spec, staging, AtomicBoolean(false), AtomicReference(null), isCancelled)
+        val pipedIn = PipedInputStream(PIPE_BUF)
+        val pipedOut = PipedOutputStream(pipedIn)
+        val consumer = startConsumer(pipedIn, pipeCtx)
         var promoted = false
         try {
-            val remaining = extractEntries(spec, staging, isCancelled, progress)
-            verifyExtracted(staging, spec.model, remaining)
+            val digest = MessageDigest.getInstance("SHA-256")
+            val totalRead = feedStream(pipeCtx, pipedOut, digest, progress)
+            pipedOut.close()
+            consumer.join()
+            validateResult(spec, totalRead, digest.digest().toHex(), pipeCtx.consumerError.get())
             promoteStaging(staging, spec.dest, spec.model.sha256)
             promoted = true
+            spec.part.delete()
+            progress(FULL_PCT, totalRead, "ready")
         } finally {
+            runCatching { pipedOut.close() }
+            consumer.join()
+            runCatching { pipedIn.close() }
             if (!promoted) staging.deleteRecursively()
         }
     }
 
-    private fun extractEntries(
-        spec: UnpackSpec,
-        staging: File,
-        isCancelled: () -> Boolean,
-        progress: (Int, Long, String) -> Unit,
-    ): Set<String> {
-        val remaining = spec.model.files.toMutableSet()
-        var lastPct = -1
-        spec.part.inputStream().use { raw ->
-            val counting = CountingInputStream(raw)
-            val bz = BZip2CompressorInputStream(BufferedInputStream(counting, STREAM_BUF), true)
-            TarArchiveInputStream(bz).use { tar ->
-                copyTarEntries(tar, staging, remaining, counting, spec, isCancelled) { pct ->
-                    if (pct != lastPct) {
-                        lastPct = pct
-                        progress(pct, spec.done, "unpacking")
-                    }
+    private fun startConsumer(pipedIn: PipedInputStream, pipeCtx: PipeContext): Thread = Thread({
+        try {
+            extractFromPipe(pipedIn, pipeCtx)
+        } catch (e: CancellationException) {
+            pipeCtx.consumerError.compareAndSet(null, e)
+        } catch (e: NonRetryableDownloadException) {
+            pipeCtx.consumerError.compareAndSet(null, e)
+        } catch (e: OutOfMemoryError) {
+            pipeCtx.consumerError.compareAndSet(null, e)
+        } catch (e: IOException) {
+            pipeCtx.consumerError.compareAndSet(null, e)
+        } finally {
+            pipeCtx.unpackDone.set(true)
+            runCatching { pipedIn.close() }
+        }
+    }, "humming-unpack").apply {
+        isDaemon = true
+        start()
+    }
+
+    private fun extractFromPipe(pipedIn: PipedInputStream, pipeCtx: PipeContext) {
+        val model = pipeCtx.spec.model
+        val remaining = model.files.toMutableSet()
+        val bz = BZip2CompressorInputStream(BufferedInputStream(pipedIn, STREAM_BUF), true)
+        TarArchiveInputStream(bz).use { tar ->
+            var entry = tar.nextEntry
+            while (entry != null && remaining.isNotEmpty()) {
+                if (pipeCtx.isCancelled()) throw CancellationException("cancelled")
+                val rel = if (entry.isDirectory) null else ModelPolicy.extractTarget(entry.name, model)
+                if (rel != null) {
+                    copyTarEntry(tar, pipeCtx.staging, rel, pipeCtx.isCancelled)
+                    remaining.remove(rel)
                 }
+                if (remaining.isNotEmpty()) entry = tar.nextEntry
             }
         }
-        return remaining
-    }
-
-    @Suppress("LongParameterList")
-    private fun copyTarEntries(
-        tar: TarArchiveInputStream,
-        staging: File,
-        remaining: MutableSet<String>,
-        counting: CountingInputStream,
-        spec: UnpackSpec,
-        isCancelled: () -> Boolean,
-        onPct: (Int) -> Unit,
-    ) {
-        var entry = tar.nextEntry
-        while (entry != null && remaining.isNotEmpty()) {
-            if (isCancelled()) throw CancellationException("cancelled")
-            val rel = if (entry.isDirectory) null else ModelPolicy.extractTarget(entry.name, spec.model)
-            if (rel != null) {
-                extractEntry(tar, staging, rel, counting, spec, isCancelled, onPct)
-                remaining.remove(rel)
-            }
-            if (remaining.isNotEmpty()) entry = tar.nextEntry
-        }
-    }
-
-    private fun verifyExtracted(staging: File, model: VoiceModel, remaining: Set<String>) {
-        val complete = model.files.all { name ->
-            val file = File(staging, name)
-            file.isFile && file.length() > 0
-        }
+        val complete = model.files.all { name -> File(pipeCtx.staging, name).let { it.isFile && it.length() > 0 } }
         if (remaining.isNotEmpty() || !complete) {
             throw NonRetryableDownloadException("model archive is missing files")
         }
+    }
+
+    private fun copyTarEntry(tar: TarArchiveInputStream, staging: File, rel: String, isCancelled: () -> Boolean) {
+        val outFile = ModelPolicy.outputFile(staging, rel)
+        val buf = ByteArray(STREAM_BUF)
+        BufferedOutputStream(FileOutputStream(outFile), STREAM_BUF).use { out ->
+            var n = tar.read(buf)
+            while (n >= 0) {
+                if (isCancelled()) throw CancellationException("cancelled")
+                out.write(buf, 0, n)
+                n = tar.read(buf)
+            }
+        }
+    }
+
+    private fun feedStream(
+        pipeCtx: PipeContext,
+        pipedOut: PipedOutputStream,
+        digest: MessageDigest,
+        progress: (Int, Long, String) -> Unit,
+    ): Long {
+        val spec = pipeCtx.spec
+        val existing = if (spec.part.isFile) spec.part.length() else 0L
+        if (existing >= spec.model.downloadBytes) {
+            return streamFilePrefix(spec.part, existing, pipeCtx, pipedOut, digest, progress)
+        }
+        val range = if (existing > 0L) "bytes=$existing-" else null
+        val conn = openHttpWithRedirects(spec.model.url, range)
+        try {
+            val code = conn.responseCode
+            if (code !in HTTP_OK_MIN..HTTP_OK_MAX) throw IOException("model download HTTP $code")
+            val append = existing > 0L && code == HTTP_PARTIAL
+            val prefixBytes = if (append) {
+                streamFilePrefix(spec.part, existing, pipeCtx, pipedOut, digest, progress)
+            } else {
+                if (existing > 0L) spec.part.delete()
+                0L
+            }
+            return prefixBytes + streamHttpBody(conn, append, prefixBytes, pipeCtx, pipedOut, digest, progress)
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    @Suppress("LongParameterList")
+    private fun streamFilePrefix(
+        part: File,
+        expectedPrefix: Long,
+        pipeCtx: PipeContext,
+        pipedOut: PipedOutputStream,
+        digest: MessageDigest,
+        progress: (Int, Long, String) -> Unit,
+    ): Long {
+        val buf = ByteArray(STREAM_BUF)
+        val total = pipeCtx.spec.model.downloadBytes.coerceAtLeast(1L)
+        var read = 0L
+        var lastPct = -1
+        part.inputStream().use { input ->
+            var n = input.read(buf)
+            while (n >= 0 && read < expectedPrefix) {
+                if (pipeCtx.isCancelled()) throw CancellationException("cancelled")
+                val take = (expectedPrefix - read).coerceAtMost(n.toLong()).toInt()
+                digest.update(buf, 0, take)
+                writePipeQuietly(pipedOut, buf, take, pipeCtx.unpackDone)
+                read += take
+                val pct = (read * STREAM_UNPACK_MAX_PCT / total).toInt().coerceIn(0, STREAM_UNPACK_MAX_PCT)
+                if (pct != lastPct) {
+                    lastPct = pct
+                    progress(pct, read, "unpacking")
+                }
+                n = if (read < expectedPrefix) input.read(buf) else -1
+            }
+        }
+        return read
+    }
+
+    private data class BodyCopyState(
+        val baseBytes: Long,
+        val maxBody: Long,
+        val total: Long,
+        val pipeCtx: PipeContext,
+        val pipedOut: PipedOutputStream,
+        val digest: MessageDigest,
+        val progress: (Int, Long, String) -> Unit,
+    )
+
+    @Suppress("LongParameterList")
+    private fun streamHttpBody(
+        conn: HttpURLConnection,
+        append: Boolean,
+        baseBytes: Long,
+        pipeCtx: PipeContext,
+        pipedOut: PipedOutputStream,
+        digest: MessageDigest,
+        progress: (Int, Long, String) -> Unit,
+    ): Long {
+        val spec = pipeCtx.spec
+        val state = BodyCopyState(
+            baseBytes = baseBytes,
+            maxBody = spec.model.downloadBytes - baseBytes + EXTRA_BODY_SLACK,
+            total = spec.model.downloadBytes.coerceAtLeast(1L),
+            pipeCtx = pipeCtx,
+            pipedOut = pipedOut,
+            digest = digest,
+            progress = progress,
+        )
+        return conn.inputStream.use { input ->
+            FileOutputStream(spec.part, append).use { out -> copyHttpStream(input, out, state) }
+        }
+    }
+
+    private fun copyHttpStream(input: java.io.InputStream, out: FileOutputStream, state: BodyCopyState): Long {
+        val buf = ByteArray(STREAM_BUF)
+        var written = 0L
+        var lastPct = -1
+        var n = input.read(buf)
+        while (n >= 0) {
+            if (state.pipeCtx.isCancelled()) throw CancellationException("cancelled")
+            written += n
+            if (written > state.maxBody) throw IOException("model download exceeded expected size")
+            out.write(buf, 0, n)
+            state.digest.update(buf, 0, n)
+            writePipeQuietly(state.pipedOut, buf, n, state.pipeCtx.unpackDone)
+            val cur = state.baseBytes + written
+            val pct = (cur * STREAM_UNPACK_MAX_PCT / state.total).toInt().coerceIn(0, STREAM_UNPACK_MAX_PCT)
+            if (pct != lastPct) {
+                lastPct = pct
+                state.progress(pct, cur, "downloading")
+            }
+            n = input.read(buf)
+        }
+        return written
+    }
+
+    private fun validateResult(spec: StreamSpec, totalRead: Long, sha256: String, consumerErr: Throwable?) {
+        val lengthErr = ModelPolicy.checkDownloadLength(totalRead, spec.model.downloadBytes)
+        if (lengthErr != null && totalRead > spec.model.downloadBytes) spec.part.delete()
+        if (sha256 != spec.model.sha256) spec.part.delete()
+        val problem: Throwable? = when {
+            lengthErr != null -> IOException(lengthErr)
+            sha256 != spec.model.sha256 -> NonRetryableDownloadException("model checksum mismatch")
+            consumerErr is NonRetryableDownloadException ||
+                consumerErr is CancellationException ||
+                consumerErr is OutOfMemoryError -> consumerErr
+            consumerErr != null -> IOException(consumerErr.message ?: "unpack failed", consumerErr)
+            else -> null
+        }
+        if (problem != null) throw problem
     }
 
     private fun promoteStaging(staging: File, dest: File, sha256: String) {
@@ -278,67 +407,14 @@ private object ModelArchiveOps {
             staging.deleteRecursively()
         }
     }
+}
 
-    @Suppress("LongParameterList")
-    private fun extractEntry(
-        tar: TarArchiveInputStream,
-        staging: File,
-        rel: String,
-        counting: CountingInputStream,
-        spec: UnpackSpec,
-        isCancelled: () -> Boolean,
-        onPct: (Int) -> Unit,
-    ) {
-        val outFile = ModelPolicy.outputFile(staging, rel)
-        BufferedOutputStream(FileOutputStream(outFile), STREAM_BUF).use { out ->
-            val buf = ByteArray(STREAM_BUF)
-            var n = tar.read(buf)
-            while (n >= 0) {
-                if (isCancelled()) throw CancellationException("cancelled")
-                out.write(buf, 0, n)
-                onPct(ModelPolicy.stagePercent("unpacking", counting.count, spec.model.downloadBytes))
-                n = tar.read(buf)
-            }
-        }
-        onPct(ModelPolicy.stagePercent("unpacking", counting.count.coerceAtMost(spec.done), spec.model.downloadBytes))
-    }
-
-    fun fetchArchive(
-        part: File,
-        m: VoiceModel,
-        isCancelled: () -> Boolean,
-        progress: (Int, Long, String) -> Unit,
-    ): Long {
-        var done = if (part.isFile) part.length() else 0L
-        if (done >= m.downloadBytes) return done
-        val conn = URL(m.url).openConnection() as HttpURLConnection
-        conn.connectTimeout = CONNECT_TIMEOUT_MS
-        conn.readTimeout = READ_TIMEOUT_MS
-        conn.instanceFollowRedirects = true
-        if (done > 0) conn.setRequestProperty("Range", "bytes=$done-")
-        try {
-            val code = conn.responseCode
-            if (code !in HTTP_OK_MIN..HTTP_OK_MAX) throw IOException("model download HTTP $code")
-            val append = done > 0 && code == HTTP_PARTIAL
-            val base = if (append) done else 0L
-            var lastPct = -1
-            conn.inputStream.use { input ->
-                FileOutputStream(part, append).use { out ->
-                    done = base + input.copyBounded(out, m.downloadBytes - base + EXTRA_BODY_SLACK, STREAM_BUF) { n ->
-                        if (isCancelled()) throw CancellationException("cancelled")
-                        val cur = base + n
-                        val pct = ModelPolicy.stagePercent("downloading", cur, m.downloadBytes)
-                        if (pct != lastPct) {
-                            lastPct = pct
-                            progress(pct, cur, "downloading")
-                        }
-                    }
-                }
-            }
-        } finally {
-            conn.disconnect()
-        }
-        return done
+private fun writePipeQuietly(pipedOut: PipedOutputStream, buf: ByteArray, len: Int, unpackDone: AtomicBoolean) {
+    if (unpackDone.get()) return
+    try {
+        pipedOut.write(buf, 0, len)
+    } catch (e: IOException) {
+        if (!unpackDone.get()) throw e
     }
 }
 

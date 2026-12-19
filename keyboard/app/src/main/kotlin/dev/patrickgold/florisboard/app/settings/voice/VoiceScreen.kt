@@ -119,7 +119,7 @@ fun VoiceScreen() = FlorisScreen {
                             "${current.label} is downloaded. The Offline speech engine works in airplane mode. " +
                                 "Online speech and optional cloud clean-up are separate settings."
                         } else {
-                            "Download ${VoiceModels.formatBytes(current.downloadBytes)} once to use the " +
+                            "Download ${VoiceModels.formatBytes(current.transferBytes)} once to use the " +
                                 "${current.label} model with the Offline speech engine."
                         },
                         fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -137,7 +137,7 @@ fun VoiceScreen() = FlorisScreen {
                         if (!ready && !running) {
                             Button(onClick = { ModelDownloader.ensure(app, current, userForced = true) }) {
                                 Icon(Icons.Rounded.Download, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
-                                Text("Download ${VoiceModels.formatBytes(current.downloadBytes)}")
+                                Text("Download ${VoiceModels.formatBytes(current.transferBytes)}")
                             }
                         }
                         if (ready || ModelStore.bytesOnDisk(app, current) > 0) {
@@ -386,7 +386,7 @@ private fun modelRow(state: ModelRowState, onPick: () -> Unit) {
                     }
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        if (state.onDisk) "On phone" else VoiceModels.formatBytes(m.downloadBytes),
+                        if (state.onDisk) "On phone" else VoiceModels.formatBytes(m.transferBytes),
                         fontSize = 12.sp,
                         color = if (state.onDisk) Ok else MaterialTheme.colorScheme.onSurfaceVariant,
                     )

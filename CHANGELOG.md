@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.4.1] - 2026-12-19
+
+Eliminates the 60–90 second post-download BZip2 unpacking wait on Android first-run setup. Versions: Android `3.4.1` (`versionCode 3401`), desktop / core / `humming-core-fast` `3.4.1`, iOS `3.4.1` (build `3401`).
+
+- **Zero-Unpack Parallel Direct Model Downloads (`keyboard/`)**: Added `DirectModelDownload.kt` (`DirectModelOps`, `ParallelRangeFetcher`, `openHttpWithRedirects`) and pinned immutable Hugging Face commit descriptors (`VoiceModel.directFiles`) for **Best** (`parakeet-tdt-0.6b-v2-int8`) and **Multilingual** (`parakeet-tdt-0.6b-ultra-int8`). Models now download raw `.onnx` + `tokens.txt` files directly over **4 parallel HTTP Range streams** with per-chunk `.chunks` resume, cross-host redirect preservation, and per-file SHA-256 verification (~0.5 s) — **0 seconds of BZip2 unpacking**. Falls back automatically to GitHub `.tar.bz2` if direct download fails with a transport/HTTP error.
+- **Single-Pass Concurrent Streaming `.tar.bz2` Unpack (`keyboard/`)**: Replaced the 3 sequential archive passes (download → disk SHA-256 → disk BZip2 unpack) with a single overlapped `PipedOutputStream`/`PipedInputStream` pipeline so **Fast** (`104 MB`) and archive fallbacks hash and decompress live as bytes arrive.
+- **Accurate Transfer Sizes & CI Hardening (`keyboard/`, `.github/workflows/`)**: Displayed `VoiceModel.transferBytes` in Android Voice settings and progress messages; added 3-attempt Gradle retry loop in `android-release.yml` for transient KSP plugin resolution blips.
+
 ## [3.4.0] - 2026-12-19
 
 First-run model download stall fix, RAM-aware auto model selection with **Parakeet 0.6B Ultra** multilingual upgrade, cleaner Settings copy, upstream **FlorisBoard** (`v0.5.2` → `v0.6.0-alpha02`) fixes, and multi-platform reliability fixes across Android, iOS, Desktop, Core, and Rust. Versions: Android `3.4.0` (`versionCode 3400`), desktop / core / `humming-core-fast` `3.4.0`, iOS `3.4.0` (build `3400`).
