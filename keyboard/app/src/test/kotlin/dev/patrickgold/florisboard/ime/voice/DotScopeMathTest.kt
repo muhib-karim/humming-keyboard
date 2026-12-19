@@ -51,6 +51,19 @@ class DotScopeMathTest {
     }
 
     @Test
+    fun listeningFillsSymmetricallyAroundCenter() {
+        val cols = 12
+        val loud = List(cols) { 0.95f }
+        val quiet = List(cols) { 0f }
+        val upper = DotScopeMath.dotAlpha(6, cols, 1, loud, 2L, ScopeMode.LISTENING, 0f, 0f)
+        val lower = DotScopeMath.dotAlpha(6, cols, -1, loud, 2L, ScopeMode.LISTENING, 0f, 0f)
+        assertEquals("symmetric above and below center", upper, lower, 0.0001f)
+        val loudOuter = DotScopeMath.dotAlpha(11, cols, 2, loud, 2L, ScopeMode.LISTENING, 0f, 0f)
+        val quietOuter = DotScopeMath.dotAlpha(11, cols, 2, quiet, 2L, ScopeMode.LISTENING, 0f, 0f)
+        assertTrue("louder level fills outer rows brighter", loudOuter > quietOuter + 0.3f)
+    }
+
+    @Test
     fun preparingBreathsCalmCenterRow() {
         val low = DotScopeMath.dotAlpha(4, 12, 0, emptyList(), 0L, ScopeMode.PREPARING, 0f, 0f)
         val high = DotScopeMath.dotAlpha(4, 12, 0, emptyList(), 0L, ScopeMode.PREPARING, 0f, 1f)

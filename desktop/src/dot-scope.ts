@@ -45,9 +45,13 @@ export function dotScopeAlpha(
   const idx = n - safeCols + safeCol;
   const level = idx >= 0 && idx < n ? clamp01(levels[idx]) : 0;
   const safeTick = Number.isFinite(tick) ? tick : 0;
-  const wave = level * Math.sin((safeCol + safeTick) * 0.55) * 2.65;
-  const edge = clamp01(1 - Math.abs(rowOffset - wave));
-  return clamp01((26 + 220 * edge) / 255);
+  const ripple = 0.72 + 0.28 * Math.sin((safeCol + safeTick) * 0.55);
+  const span = level * 3.1 * ripple;
+  const lit =
+    rowOffset === 0
+      ? 0.35 + 0.65 * clamp01(level * ripple)
+      : clamp01((span - Math.abs(rowOffset) + 0.85) / 1.85);
+  return clamp01((20 + 235 * lit) / 255);
 }
 
 /**
@@ -164,7 +168,7 @@ export function makeDotScope(canvas: HTMLCanvasElement, onInput?: (present: bool
         if (alpha <= 0.005) continue;
         ctx.globalAlpha = alpha;
         ctx.beginPath();
-        ctx.arc(cx, (r + 0.5) * cellH, radius, 0, Math.PI * 2);
+        ctx.arc(cx, (r + 0.5) * cellH, radius * (0.75 + 0.35 * alpha), 0, Math.PI * 2);
         ctx.fill();
       }
     }

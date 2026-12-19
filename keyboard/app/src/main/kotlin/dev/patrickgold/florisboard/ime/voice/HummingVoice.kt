@@ -98,7 +98,7 @@ import kotlinx.coroutines.flow.update
 @Suppress("LargeClass") // Coordinates microphone capture, recovery, preview, and final commit state.
 object HummingVoice {
     private const val TAG = "HUMMING"
-    private const val LEVEL_HISTORY = 40
+    private const val LEVEL_HISTORY = 96
     private const val UNDO_TTL_MS = 15_000L
 
     private val main = Handler(Looper.getMainLooper())

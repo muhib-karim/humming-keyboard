@@ -204,7 +204,7 @@ class VoiceEditorIntegrationTest {
             "Android granted focus to the first editor",
         )
         startFixture()
-        waitFor(By.text("On-device"), "The actual dictation session declares its on-device route")
+        waitFor(By.desc("On-device"), "The actual dictation session declares its on-device route")
         assertCounts("First", 0)
         assertCounts("Second", 0)
         assertCounts("Protected", 0)

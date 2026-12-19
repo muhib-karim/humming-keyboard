@@ -138,11 +138,16 @@ pub fn dot_scope_frame(
                 } else {
                     0.0
                 };
-                let wave = level * ((col as f32 + tick as f32) * 0.55).sin() * 2.65;
+                let ripple = 0.72 + 0.28 * ((col as f32 + tick as f32) * 0.55).sin();
+                let span = level * 3.1 * ripple;
                 for row in 0..DOT_SCOPE_ROWS {
-                    let y = row as f32 - 3.0;
-                    let edge = (1.0 - (y - wave).abs()).clamp(0.0, 1.0);
-                    out[row * cols + col] = ((26.0 + 220.0 * edge) / 255.0).clamp(0.0, 1.0);
+                    let y = (row as f32 - 3.0).abs();
+                    let lit = if y == 0.0 {
+                        0.35 + 0.65 * (level * ripple).clamp(0.0, 1.0)
+                    } else {
+                        ((span - y + 0.85) / 1.85).clamp(0.0, 1.0)
+                    };
+                    out[row * cols + col] = ((20.0 + 235.0 * lit) / 255.0).clamp(0.0, 1.0);
                 }
             }
         }

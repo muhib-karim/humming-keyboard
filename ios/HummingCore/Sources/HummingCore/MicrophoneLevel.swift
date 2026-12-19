@@ -18,7 +18,7 @@ public enum MicrophoneLevel {
 
 /// Fixed-length trailing ring of sanitized microphone levels for the radial voice orb.
 public struct VoiceWaveBuffer: Equatable, Sendable {
-    public static let barCount = 32
+    public static let barCount = 64
     public private(set) var samples: [Float]
     public private(set) var current: Float = 0
 

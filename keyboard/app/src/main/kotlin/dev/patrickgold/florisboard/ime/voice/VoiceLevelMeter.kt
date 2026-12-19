@@ -28,7 +28,7 @@ internal class VoiceLevelMeter {
 
     private companion object {
         const val PCM_SCALE = 32768.0
-        const val UPDATE_SAMPLES = 1600
-        const val LEVEL_GAIN = 12.0
+        const val UPDATE_SAMPLES = 512
+        const val LEVEL_GAIN = 20.0
     }
 }
