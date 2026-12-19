@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.humming.keyboard.AudioClip
 import com.humming.keyboard.CoreLoader
+import com.humming.keyboard.DictationAudioFocus
 import com.humming.keyboard.DictationCaret
 import com.humming.keyboard.DictationCursorGuard
 import com.humming.keyboard.DictationOutput
@@ -87,6 +88,8 @@ import com.humming.keyboard.StreamingSession
 import com.humming.keyboard.TranscriberUnavailable
 import com.humming.keyboard.VoiceModels
 import com.humming.keyboard.WavRecorder
+import com.humming.keyboard.hasSelectedText
+import com.humming.keyboard.readBestEffortContext
 import com.humming.keyboard.readDictationCaret
 import dev.patrickgold.florisboard.BuildConfig
 import dev.patrickgold.florisboard.editorInstance
@@ -120,6 +123,7 @@ object HummingVoice {
     private var captureTicket = 0L
     private var startedTarget: DictationOutput.Target? = null
     private var captureCursor: DictationCursorGuard? = null
+    private var audioFocus: DictationAudioFocus.Handle? = null
     private var finishingOnline: OnlineSession? = null
     private var viewVisible = false
     private var proposedRecovery = true
@@ -299,20 +303,24 @@ object HummingVoice {
         if (focusedTarget() != tappedTarget) return fail("The text field changed. Tap the mic again.")
         val startedIn = tappedTarget
         val ime = dev.patrickgold.florisboard.FlorisImeService
-        val connection = ime.currentInputConnection() ?: return fail("Choose a text field, then tap the mic again.")
-        fun sameEditor() =
-            focusedTarget() == startedIn && ime.currentInputConnection() === connection && !fieldForcesIncognito
-        fun readCaret() = DictationCaret.readStable(::sameEditor, connection::readDictationCaret)
-        val initial = when (val caret = readCaret()) {
+        val initialConn = ime.currentInputConnection() ?: return fail("Choose a text field, then tap the mic again.")
+        fun liveConnection(): android.view.inputmethod.InputConnection? =
+            ime.currentInputConnection()?.takeIf { focusedTarget() == startedIn && !fieldForcesIncognito }
+        fun sameEditor() = liveConnection() != null
+        fun readCaretFor(ic: android.view.inputmethod.InputConnection) =
+            DictationCaret.readStable(::sameEditor, ic::readDictationCaret)
+        val initial = when (val caret = readCaretFor(initialConn)) {
             is DictationCaret.Collapsed -> caret
+            DictationCaret.Rejected.UNKNOWN -> null
             DictationCaret.Rejected.SELECTED -> return fail("Place the cursor without selecting text, then retry.")
-            DictationCaret.Rejected.UNKNOWN ->
-                return fail("This editor does not expose a safe insertion point. Move the cursor and retry.")
             DictationCaret.Rejected.EDITOR_CHANGED -> return fail("The text field changed. Tap the mic again.")
         }
-        val before = initial.before
-        val after = initial.after
-        val cursor = DictationCursorGuard(before, after, initial.position)
+        val (before, after) = if (initial != null) {
+            initial.before to initial.after
+        } else {
+            initialConn.readBestEffortContext()
+        }
+        val cursor = initial?.let { DictationCursorGuard(before, after, it.position) }
         captureCursor = cursor
         val glue = com.humming.keyboard.DictationJoin.glue(before)
         sessionIncognito = incognito(app)
@@ -337,8 +345,15 @@ object HummingVoice {
         }
         output = DictationOutput(
             object : DictationOutput.Field {
-                private fun verifiedConnection(): android.view.inputmethod.InputConnection? =
-                    connection.takeIf { cursor.check(readCaret()) }
+                private fun verifiedConnection(): android.view.inputmethod.InputConnection? {
+                    val ic = liveConnection() ?: return null
+                    val ok = if (cursor != null) {
+                        cursor.check(readCaretFor(ic))
+                    } else {
+                        !ic.hasSelectedText() && sameEditor()
+                    }
+                    return ic.takeIf { ok }
+                }
 
                 // Android may finalize composing text itself when the user moves focus or the caret.
                 // Never place a live dictation preview in an application editor.
@@ -353,8 +368,9 @@ object HummingVoice {
 
                 @Suppress("ReturnCount")
                 override fun commitFinal(text: String, replacesDraft: Boolean): Boolean {
-                    val ic = verifiedConnection()
-                    if (ic == null || !ic.finishComposingText() || verifiedConnection() !== ic) return false
+                    val ic = verifiedConnection() ?: return false
+                    runCatching { ic.finishComposingText() }
+                    if (verifiedConnection() !== ic) return false
                     // Voice editing replaces text only when the spoken target is present; otherwise dictate normally.
                     val voiceEditOn = com.humming.keyboard.Prefs.voiceEdit(app)
                     // Commands are read from this recording's raw words, not the cleaned text (1.8).
@@ -412,13 +428,16 @@ object HummingVoice {
                 onPartial = { p -> if (captureTicket == ticket) onOnlinePartial(app, p) },
                 onLevel = { lv -> if (captureTicket == ticket && online != null) pushLevelValue(lv) },
             )
+            val focus = DictationAudioFocus.acquire(app)
             if (!o.start()) {
+                focus?.release()
                 fail(
                     "Online speech unavailable: ${o.error ?: "no service"}. Use Offline in Voice settings.",
                 )
                 clearSession()
                 return
             }
+            audioFocus = focus
             online = o
             DictationService.onStopRequested = { main.post { stopFromNotification() } }
             DictationService.begin(app)
@@ -441,12 +460,15 @@ object HummingVoice {
                 pushLevel(smpl, sz, ticket)
             }
         })
+        val focus = DictationAudioFocus.acquire(app)
         if (!r.start()) {
+            focus?.release()
             s?.cancel()
             clearSession()
             fail("Couldn't open the microphone.")
             return
         }
+        audioFocus = focus
         session = s
         recorder = r
         // Screen off or keyboard hidden must not end the dictation: foreground service + wake lock while the mic is on.
@@ -591,7 +613,8 @@ object HummingVoice {
     fun onEditorSelectionChanged(start: Int, end: Int) {
         if (startedTarget != null && focusedTarget() == startedTarget) captureCursor?.observeCursor(start, end)
         if (_state.value.phase == VoiceState.Phase.RECOVERABLE) {
-            refreshRecovery(reportedCursor = start >= 0 && start == end)
+            val hasSelection = start >= 0 && end >= 0 && start != end
+            refreshRecovery(reportedCursor = !hasSelection)
         }
     }
 
@@ -628,12 +651,15 @@ object HummingVoice {
             return
         }
         val editor by app.editorInstance()
+        val selection = editor.activeContent.selection
+        val ic = dev.patrickgold.florisboard.FlorisImeService.currentInputConnection()
+        val canInsert = reportedCursor ?: (!selection.isSelectionMode && ic != null && !ic.hasSelectedText())
         _state.update {
             it.copy(
                 open = true,
                 phase = VoiceState.Phase.RECOVERABLE,
                 transcript = "",
-                recoveryCanInsert = reportedCursor ?: editor.activeContent.selection.isCursorMode,
+                recoveryCanInsert = canInsert,
                 message = message,
             )
         }
@@ -650,22 +676,20 @@ object HummingVoice {
         val ime = dev.patrickgold.florisboard.FlorisImeService
         val target = focusedTarget()
         val editor by app.editorInstance()
-        val hasCursor = editor.activeContent.selection.isCursorMode
+        val hasCursor = !editor.activeContent.selection.isSelectionMode &&
+            ime.currentInputConnection()?.let { !it.hasSelectedText() } == true
         val inserted = recovery.insert(target?.packageName, incognito(app), hasCursor) { text ->
             val ic = ime.currentInputConnection()
-            if (ic == null || focusedTarget() != target || !ic.getSelectedText(0).isNullOrEmpty()) {
+            if (ic == null || focusedTarget() != target || ic.hasSelectedText()) {
                 DictationRecovery.Insertion.NOT_ATTEMPTED
             } else {
-                val before = ic.getTextBeforeCursor(DictationCursorGuard.CONTEXT_CHARS, 0)?.toString()
-                if (before == null || !ic.finishComposingText()) {
-                    DictationRecovery.Insertion.NOT_ATTEMPTED
+                val before = ic.readBestEffortContext().first
+                runCatching { ic.finishComposingText() }
+                val put = com.humming.keyboard.DictationJoin.glue(before) + text
+                if (ic.commitText(put, 1)) {
+                    DictationRecovery.Insertion.INSERTED
                 } else {
-                    val put = com.humming.keyboard.DictationJoin.glue(before) + text
-                    if (ic.commitText(put, 1)) {
-                        DictationRecovery.Insertion.INSERTED
-                    } else {
-                        DictationRecovery.Insertion.UNCERTAIN
-                    }
+                    DictationRecovery.Insertion.UNCERTAIN
                 }
             }
         }
@@ -688,6 +712,8 @@ object HummingVoice {
         startedTarget = null
         spokenRaw = ""
         captureCursor = null
+        audioFocus?.release()
+        audioFocus = null
         finishingOnline = null
         providerAtStart = LlmCleanup.Provider.OFF
         sessionIncognito = false
@@ -699,7 +725,7 @@ object HummingVoice {
         if (!recording()) return
         val app = appContext ?: return
         val selected = route ?: return
-        val capture = Capture(recorder, online, session)
+        val capture = Capture(recorder, online, session, audioFocus)
         val finish = Finish(
             selected,
             providerAtStart,
@@ -711,6 +737,7 @@ object HummingVoice {
         output?.onStop()
         recorder = null
         online = null
+        audioFocus = null
         ++captureTicket
         DictationService.end(app)
         DictationService.onStopRequested = null
@@ -742,6 +769,7 @@ object HummingVoice {
             try {
                 capture.recorder?.stop(keepAudio = false)
             } finally {
+                capture.focus?.release()
                 capture.stream?.cancel()
                 main.post {
                     clearSession()
@@ -915,7 +943,12 @@ private fun cleanOnline(app: Context, raw: String): com.humming.keyboard.VoiceCo
     return com.humming.keyboard.VoiceCommands.apply(t)
 }
 
-private data class Capture(val recorder: WavRecorder?, val online: OnlineSession?, val stream: StreamingSession?)
+private data class Capture(
+    val recorder: WavRecorder?,
+    val online: OnlineSession?,
+    val stream: StreamingSession?,
+    val focus: DictationAudioFocus.Handle? = null,
+)
 
 private data class Finish(
     val selected: DictationRoute,
@@ -937,11 +970,19 @@ private fun decodeCapture(
     polish: (Decoded, String?) -> Decoded,
 ): Decoded {
     val retain = !finish.keepPrivate || finish.selected == DictationRoute.TEST
-    val clip = capture.recorder?.stop(keepAudio = retain) ?: AudioClip(ByteArray(0), WavRecorder.SAMPLE_RATE)
+    val clip = try {
+        capture.recorder?.stop(keepAudio = retain) ?: AudioClip(ByteArray(0), WavRecorder.SAMPLE_RATE)
+    } finally {
+        if (finish.selected != DictationRoute.CONNECTED) capture.focus?.release()
+    }
     return when (finish.selected) {
         DictationRoute.CONNECTED -> {
             val recognizer = checkNotNull(capture.online)
-            val raw = recognizer.finish()
+            val raw = try {
+                recognizer.finish()
+            } finally {
+                capture.focus?.release()
+            }
             if (raw.isBlank() && recognizer.error != null) {
                 throw TranscriberUnavailable(recognizer.error.orEmpty())
             }

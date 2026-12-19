@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.3.2] - 2026-12-19
+
+Universal Android editor compatibility and automatic background media pause/resume during dictation. Versions: Android `3.3.2` (`versionCode 3302`), desktop / core / `humming-core-fast` `3.3.2`, iOS `3.3.2` (build `3302`).
+
+- **Universal Editor Compatibility (`keyboard/`)**: Removed the `"This editor does not expose a safe insertion point"` blocker so dictation now works across Microsoft Copilot, WebViews, React Native, Flutter, Chrome inputs, and custom Compose editors. `InputConnection.readDictationCaret()` now tries `getSurroundingText`, falls back cleanly to `getExtractedText`, checks `getSelectedText` (still rejecting active selections), and permits best-effort capture/commit when an editor omits caret metadata (`DictationCaret.Rejected.UNKNOWN`) or restarts its `InputConnection` wrapper for the same target. Switching fields/apps and entering protected/password fields remain strictly guarded.
+- **Automatic Media Pause & Resume (`keyboard/`)**: Added `DictationAudioFocus` (`AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE` with `USAGE_ASSISTANT` + `CONTENT_TYPE_SPEECH`) and **Pause media while dictating** (`Prefs.KEY_PAUSE_MEDIA`, **ON** by default) in Voice Settings. Background videos, YouTube PiP, music, and podcasts now pause automatically when dictation starts (Offline, Connected, and Quick Settings sheet) and resume when capture stops or cancels.
+
 ## [3.3.1] - 2026-12-19
 
 Full-width, ultra-responsive symmetric dot-matrix waveform strip across Android, iOS, Desktop, and Rust Core. Versions: Android `3.3.1` (`versionCode 3301`), desktop / core / `humming-core-fast` `3.3.1`, iOS `3.3.1` (build `3301`).

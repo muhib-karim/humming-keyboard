@@ -1,6 +1,6 @@
 [package]
 name = "humming-core-fast"
-version = "3.3.1"
+version = "3.3.2"
 edition = "2021"
 license = "Apache-2.0"
 description = "Fat-LTO Rust acceleration crate for Humming Keyboard: Avro Bangla phonetic transliteration, Trie/BK-tree autocorrect, Command-Mode intent parser, and Energy+ZCR VAD framing (C-ABI + WASM)"

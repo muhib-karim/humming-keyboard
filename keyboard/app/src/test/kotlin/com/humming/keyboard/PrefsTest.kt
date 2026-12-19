@@ -33,6 +33,7 @@ class PrefsTest {
         assertTrue("models on Wi-Fi only", Prefs.wifiOnly(ctx))
         assertEquals(VoiceModels.FAST.id, Prefs.voiceModel(ctx))
         assertTrue("Bluetooth mic", Prefs.bluetoothMic(ctx))
+        assertTrue("pause media while dictating", Prefs.pauseMedia(ctx))
         assertFalse("voice incognito", Prefs.voiceIncognito(ctx))
         assertEquals(Prefs.ENGINE_OFFLINE, Prefs.engine(ctx))
         assertTrue("live typing", Prefs.liveTyping(ctx))
@@ -48,12 +49,14 @@ class PrefsTest {
         Prefs.set(ctx, Prefs.KEY_WIFI_ONLY, false)
         Prefs.set(ctx, Prefs.KEY_VOICE_MODEL, VoiceModels.BEST.id)
         Prefs.set(ctx, Prefs.KEY_LIVE_TYPING, false)
+        Prefs.set(ctx, Prefs.KEY_PAUSE_MEDIA, false)
         assertFalse(Prefs.cleanMode(ctx))
         assertTrue(Prefs.accuracyMode(ctx))
         assertFalse(Prefs.removeFillers(ctx))
         assertFalse(Prefs.wifiOnly(ctx))
         assertEquals(VoiceModels.BEST.id, Prefs.voiceModel(ctx))
         assertFalse(Prefs.liveTyping(ctx))
+        assertFalse(Prefs.pauseMedia(ctx))
     }
 
     @Test fun onlyTheExactOnlineValueTurnsOnTheOnlineEngine() {
