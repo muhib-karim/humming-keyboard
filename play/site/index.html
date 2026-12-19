@@ -2,772 +2,139 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'none'">
+<meta name="theme-color" content="#faf7f1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>Humming — Offline Voice Keyboard, Meetings, CLI &amp; Local MCP</title>
-<meta name="description" content="Humming v3.3 is free, Apache-2.0 offline voice typing with unified suggestion-strip dot-matrix UI, botless dual-track meetings, Ctrl/Cmd+K quick palette, native CLI, and 11-tool loopback MCP for Windows, macOS, Linux, Android, and iPhone.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Humming | Offline voice typing for phone and desktop</title>
+<meta name="description" content="Turn speech into text on your phone or computer. Free, open-source voice typing for Android, iPhone, iPad, macOS, Windows and Linux.">
 <link rel="canonical" href="https://muhib-karim.github.io/humming-keyboard/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Humming">
-<meta property="og:title" content="Humming — Offline Voice Keyboard, Meetings, CLI &amp; Local MCP">
-<meta property="og:description" content="Speak naturally. Typed on your silicon. Unified dot-matrix voice strip, offline Parakeet ASR, 57 spoken-number ITN vectors, Ctrl/Cmd+K palette, dual-track meetings, and 11-tool MCP across 5 platforms.">
+<meta property="og:title" content="Humming | Say it. See it typed.">
+<meta property="og:description" content="Offline voice typing for your phone and desktop. Free and open source.">
 <meta property="og:url" content="https://muhib-karim.github.io/humming-keyboard/">
-<meta property="og:image" content="https://muhib-karim.github.io/humming-keyboard/img/social-preview.png">
+<meta property="og:image" content="https://muhib-karim.github.io/humming-keyboard/assets/landing-banner.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="Humming v3.3 offline voice keyboard, dot-matrix overlay pill, Android 14 IME, and iOS dictation">
+<meta property="og:image:alt" content="Humming: Say it. See it typed. A real screenshot of the Android keyboard next to the Humming desktop app.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Humming — Offline Voice Keyboard, Meetings, CLI &amp; Local MCP">
-<meta name="twitter:description" content="Speak naturally. Typed on your silicon. Free, Apache-2.0, zero telemetry across Android, iOS, Windows, macOS, and Linux.">
-<meta name="twitter:image" content="https://muhib-karim.github.io/humming-keyboard/img/social-preview.png">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
-<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/landing.css">
 <script src="assets/site.js" defer></script>
 </head>
-<body class="home">
-<svg class="sr-only" aria-hidden="true" width="0" height="0">
-  <defs>
-    <symbol id="ic-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
-    <symbol id="ic-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1"/><line x1="12" y1="18" x2="12" y2="22"/></symbol>
-    <symbol id="ic-term" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></symbol>
-    <symbol id="ic-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
-    <symbol id="ic-wave" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h3l2.5-6 4 12 3.5-8 2.5 2H22"/></symbol>
-    <symbol id="ic-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></symbol>
-    <symbol id="ic-android" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7Z"/><path d="M7 10V9a5 5 0 0 1 10 0v1"/><line x1="8" y1="4" x2="9.5" y2="6.5"/><line x1="16" y1="4" x2="14.5" y2="6.5"/></symbol>
-    <symbol id="ic-win" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></symbol>
-    <symbol id="ic-mac" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="8" y1="20" x2="16" y2="20"/><line x1="12" y1="16" x2="12" y2="20"/></symbol>
-  </defs>
-</svg>
+<body>
 <a class="skip" href="#main">Skip to content</a>
-
-<header class="top">
-  <div class="wrap">
-    <a class="brand" href="./" aria-label="Humming home">
-      <img src="icon-192.png" alt="Humming app icon" width="28" height="28">
-      <span>Humming</span>
-    </a>
-    <nav class="nav" aria-label="Primary">
-      <div class="nav-links">
-        <a href="#proof">Showcase</a>
-        <a href="#sample">Try it</a>
-        <a href="#bench">Benchmarks</a>
-        <a href="#compare">Compare</a>
-        <a href="privacy.html">Privacy</a>
-      </div>
-      <div class="nav-controls">
-        <div class="theme-switch" role="group" aria-label="Color theme">
-          <button type="button" data-theme-choice="auto" aria-pressed="true">Auto</button>
-          <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
-          <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
-        </div>
-        <a class="btn btn-primary btn-nav" href="#download">Download</a>
-      </div>
-    </nav>
-  </div>
+<header class="mast shell">
+  <a class="wordmark" href="./"><img src="icon-192.png" width="38" height="38" alt="">Humming</a>
+  <nav class="mast-nav" aria-label="Primary">
+    <a class="wide-nav" href="#proof">See it work</a><a class="wide-nav" href="sandbox.html">Try the sandbox</a><a class="wide-nav" href="https://github.com/muhib-karim/humming-keyboard">GitHub</a><a class="button outline compact" href="#download">Downloads <span aria-hidden="true">↓</span></a>
+  </nav>
 </header>
-
-<main id="main">
-  <section class="hero" aria-labelledby="intro-title">
-    <div class="wrap hero-head">
-      <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span> v3.3 · Apache-2.0 · 5 Platforms</p>
-      <h1 id="intro-title">Speak naturally.<br>Typed on your silicon.</h1>
-      <p class="lede">On-device dictation, dot-matrix strip UI, dual-track meetings, native CLI, and 11-tool MCP with zero telemetry.</p>
-      <div class="intro-actions">
-        <a class="btn btn-primary" href="#download">Download v3.3</a>
-        <a class="btn btn-ghost" href="#sample">Try live sandbox</a>
-        <a class="text-link" href="https://github.com/muhib-karim/humming-keyboard">GitHub</a>
+<main id="main" tabindex="-1">
+  <section class="shell intro" aria-labelledby="intro-title">
+    <div class="intro-copy">
+      <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> Free and open source</p>
+      <h1 id="intro-title">Say it.<br> <em>See it typed.</em></h1>
+      <p class="lede">Write a message on your phone or draft a document at your desk. Humming turns your voice into text on your device once offline speech is set up.</p>
+      <div class="actions">
+        <a class="button primary" data-primary-android href="https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/Humming-3.2.0.apk">Download Android APK <span aria-hidden="true">↓</span></a><a class="button outline" href="#download">All platforms <span aria-hidden="true">↘</span></a>
       </div>
+      <p class="micro">Android 8+ · ARM64 · signed APK from GitHub</p>
     </div>
-
-    <div class="wrap hero-stage-wrap">
-      <figure class="visual-frame hero-showcase">
-        <figcaption class="visual-frame-bar">
-          <span class="visual-frame-kicker">Multi-platform Atelier surface</span>
-          <span class="visual-frame-meta">Desktop · Smart Lock · Android 14 · iPhone</span>
-        </figcaption>
-        <div class="visual-frame-media">
-          <picture class="shot-light"><img src="img/showcase-platforms-light.png" width="1600" height="920" fetchpriority="high" alt="Humming v3.3 multi-platform showcase in light Atelier theme with Desktop workspace, Smart Lock overlay pill, Android 14 inline voice strip, and iPhone app."></picture>
-          <picture class="shot-dark"><img src="img/showcase-platforms-dark.png" width="1600" height="920" fetchpriority="high" alt="Humming v3.3 multi-platform showcase in dark Obsidian Velour theme with Desktop workspace, Smart Lock overlay pill, Android 14 inline voice strip, and iPhone app."></picture>
-        </div>
-      </figure>
-
-      <dl class="hero-telemetry" aria-label="Key telemetry">
-        <div class="telemetry-cell">
-          <dt class="sr-only">Clean Accuracy</dt>
-          <dd class="telemetry-value">0.31% Clean WER</dd>
-          <dd class="telemetry-label">Parakeet 0.6B int8 CPU · 0.030 RTF Fast</dd>
-        </div>
-        <div class="telemetry-cell">
-          <dt class="sr-only">Desktop Footprint</dt>
-          <dd class="telemetry-value">8.7 MB Installer</dd>
-          <dd class="telemetry-label">Windows x64 .exe · Models load on demand</dd>
-        </div>
-        <div class="telemetry-cell">
-          <dt class="sr-only">Privacy Guarantee</dt>
-          <dd class="telemetry-value">0 Telemetry</dd>
-          <dd class="telemetry-label">NetworkAuditTest · 127.0.0.1 loopback only</dd>
-        </div>
-      </dl>
+    <figure class="stage" aria-label="Humming desktop and Android screenshots">
+      <div class="stage-board">
+        <span class="stage-label">THE HUMMING WORKSPACE</span>
+        <svg class="signal" viewBox="0 0 644 360" preserveAspectRatio="none" aria-hidden="true"><path d="M-50 210 C70 210 90 80 200 80 S330 270 440 270 S570 106 690 106"/><path d="M-50 225 C70 225 90 95 200 95 S330 285 440 285 S570 121 690 121"/><path d="M-50 240 C70 240 90 110 200 110 S330 300 440 300 S570 136 690 136"/><path d="M-50 255 C70 255 90 125 200 125 S330 315 440 315 S570 151 690 151"/></svg>
+        <div class="desktop-shot"><img src="img/desktop_dictation_preview.png" alt="Humming desktop Dictation screen showing a transcribed sentence" width="760" height="525" fetchpriority="high"></div>
+        <div class="phone-shot"><img src="img/emulator_voice_listening.png" alt="Humming's Android keyboard listening and transcribing in its Try your keyboard screen" width="540" height="1200" fetchpriority="high"></div>
+      </div>
+      <figcaption><span>01 / ON YOUR PHONE</span><span>02 / AT YOUR DESK</span></figcaption>
+    </figure>
+  </section>
+  <nav class="shell platforms" aria-label="Jump to downloads by platform">
+    <span class="eyebrow">Get it for</span><a href="#android">Android <span aria-hidden="true">↘</span></a><a href="#macos">macOS <span aria-hidden="true">↘</span></a><a href="#windows">Windows <span aria-hidden="true">↘</span></a><a href="#linux">Linux <span aria-hidden="true">↘</span></a><a href="#ios">iPhone &amp; iPad <span aria-hidden="true">↘</span></a>
+  </nav>
+  <section id="download" class="shell block" aria-labelledby="download-title">
+    <div class="section-heading">
+      <div><p class="eyebrow section-kicker">01 / DOWNLOAD</p><h2 id="download-title">Pick your device.</h2></div>
+      <p>Get the installer straight from GitHub. No Humming account needed. <span id="dl-version">Current release: v3.2.0.</span></p>
+    </div>
+    <div class="download-grid">
+      <article class="dl featured" id="android" data-platform="android">
+        <p class="tile-meta">MOBILE / 01</p><h3>Android</h3><p>Android 8+ · ARM64</p>
+        <a class="button primary" data-link href="https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/Humming-3.2.0.apk">Download signed APK <span aria-hidden="true">↓</span></a>
+        <p class="tile-note">Install the APK, enable Humming as a keyboard, then download a speech model for offline use.</p>
+        <div class="store-status" aria-label="Android store availability"><span>F-Droid: not listed</span><span>Galaxy Store: not listed</span></div>
+      </article>
+      <article class="dl" id="macos" data-platform="macos">
+        <p class="tile-meta">DESKTOP / 02</p><h3>macOS</h3><p>macOS 11+ · Apple silicon &amp; Intel</p>
+        <a class="button outline" data-link href="https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/Humming_3.2.0_universal.dmg">Download DMG <span aria-hidden="true">↓</span></a>
+        <p class="tile-note">Ad-hoc signed, not notarised. The first launch may need System Settings &gt; Privacy &amp; Security.</p>
+      </article>
+      <article class="dl" id="windows" data-platform="windows">
+        <p class="tile-meta">DESKTOP / 03</p><h3>Windows</h3><p>Windows 10/11 · x64</p>
+        <a class="button outline" data-link href="https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/Humming_3.2.0_x64-setup.exe">Download EXE <span aria-hidden="true">↓</span></a>
+        <p class="tile-note">Unsigned installer; SmartScreen may warn. <a data-alt-link href="https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/Humming_3.2.0_x64_en-US.msi">MSI also available.</a></p>
+      </article>
+      <article class="dl" id="linux" data-platform="linux">
+        <p class="tile-meta">DESKTOP / 04</p><h3>Linux</h3><p>Linux · x86-64</p>
+        <a class="button outline" data-link href="https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/Humming_3.2.0_amd64.AppImage">Download AppImage <span aria-hidden="true">↓</span></a>
+        <p class="tile-note">Make the AppImage executable. <a href="https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/Humming_3.2.0_amd64.deb">v3.2.0 DEB for Debian/Ubuntu.</a></p>
+      </article>
+      <article class="dl" id="ios">
+        <p class="tile-meta">MOBILE / 05</p><h3>iPhone &amp; iPad</h3><p>iOS/iPadOS 16+</p>
+        <a class="button outline" href="https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/Humming_3.2.0_unsigned.ipa">Download unsigned IPA <span aria-hidden="true">↓</span></a>
+        <p class="tile-note">Sideload with your own Apple ID. <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/IOS_SIDELOAD.md">Read the sideload guide.</a></p>
+      </article>
+      <article class="dl resources">
+        <p class="tile-meta">INSTALL HELP / 06</p><h3>Check the files</h3><p>Release notes, checksums and setup.</p>
+        <a class="button outline" href="https://github.com/muhib-karim/humming-keyboard/releases/latest">View latest release <span aria-hidden="true">↗</span></a>
+        <p class="tile-note"><a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/USER_GUIDE.md">Setup guide</a> · <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/RELEASE_SIGNING.md">Signing and verification</a></p>
+      </article>
     </div>
   </section>
-
-  <section id="capabilities" class="section section-alt" aria-labelledby="cap-title">
-    <div class="wrap">
-      <header class="section-head">
-        <p class="section-index">01 / Capabilities</p>
-        <h2 id="cap-title">Quiet craft across every surface.</h2>
-      </header>
-
-      <figure class="visual-frame bento-visual">
-        <figcaption class="visual-frame-bar">
-          <span class="visual-frame-kicker">v3.3 Studio Bento</span>
-          <span class="visual-frame-meta">Botless Meetings · CLI &amp; 11-Tool MCP · Smart Lock · Avro Bangla</span>
-        </figcaption>
-        <div class="visual-frame-media">
-          <picture class="shot-light"><img src="img/showcase-features-light.png" width="1600" height="880" loading="lazy" alt="Humming v3.3 studio feature bento in light theme: botless dual-track meetings, humming CLI and 11-tool MCP terminal, Smart Double-Tap Lock with DevVocab, and Android 14 Avro Bangla."></picture>
-          <picture class="shot-dark"><img src="img/showcase-features-dark.png" width="1600" height="880" loading="lazy" alt="Humming v3.3 studio feature bento in dark theme: botless dual-track meetings, humming CLI and 11-tool MCP terminal, Smart Double-Tap Lock with DevVocab, and Android 14 Avro Bangla."></picture>
-        </div>
-      </figure>
-
-      <div class="cap-grid">
-        <article class="cap-card">
-          <div class="cap-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><use href="#ic-lock"/></svg></div>
-          <h3>Smart Double-Tap Lock</h3>
-          <p>Hold hotkey or double-tap to lock hands-free dictation.</p>
-          <span class="cap-chip">Ctrl/Cmd+Shift+Space</span>
-        </article>
-        <article class="cap-card">
-          <div class="cap-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><use href="#ic-mic"/></svg></div>
-          <h3>Botless Dual-Track Meetings</h3>
-          <p>Record mic and OS loopback together with speaker filters.</p>
-          <span class="cap-chip">Catch Me Up · .md</span>
-        </article>
-        <article class="cap-card">
-          <div class="cap-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><use href="#ic-term"/></svg></div>
-          <h3>CLI · 10-Tool MCP · Streams</h3>
-          <p>Transcribe WAV files, stream events, or serve local MCP.</p>
-          <span class="cap-chip">127.0.0.1 · local-api.json</span>
-        </article>
-        <article class="cap-card">
-          <div class="cap-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><use href="#ic-bolt"/></svg></div>
-          <h3>FastAnything 289× Core</h3>
-          <p>Rust and WASM parity for BK-Tree, DevVocab, Bangla.</p>
-          <span class="cap-chip">289.01× BK-Tree · 5.86× Bangla</span>
-        </article>
-        <article class="cap-card">
-          <div class="cap-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><use href="#ic-wave"/></svg></div>
-          <h3>80 Hz HPF · Whisper Mode</h3>
-          <p>Sinc resampling and -54 dB VAD auto-gain on device.</p>
-          <span class="cap-chip">core/src/dsp.rs</span>
-        </article>
-        <article class="cap-card">
-          <div class="cap-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><use href="#ic-phone"/></svg></div>
-          <h3>Android 14 IME · iOS 16+</h3>
-          <p>FlorisBoard IME with Avro Bangla plus Apple on-device.</p>
-          <span class="cap-chip">NetworkAuditTest</span>
-        </article>
+  <section id="proof" class="proof block" aria-labelledby="proof-title">
+    <div class="shell">
+      <div class="section-heading">
+        <div><p class="eyebrow section-kicker">02 / PRODUCT TOUR</p><h2 id="proof-title">From thought to text.</h2></div>
+        <p>See what Humming looks like on a phone and at a desk. These are screenshots from the app.</p>
+      </div>
+      <div class="proof-grid">
+        <article class="feature phone-feature"><div class="feature-copy"><p class="tile-meta">ANDROID</p><h3>Dictate from your keyboard.</h3><p>Tap the mic where you type. Switch back to the keys for edits, swipe typing or Bangla phonetic input.</p><a href="img/android_dictation.gif">Watch the Android walkthrough (GIF) <span aria-hidden="true">↗</span></a></div><div class="phone-art"><img src="img/emulator_voice_listening.png" alt="Android emulator: Humming listens in the test text field above its keyboard" width="540" height="1200" loading="lazy"></div></article>
+        <article class="feature desk-feature"><div class="feature-copy"><p class="tile-meta">WINDOWS / MACOS / LINUX</p><h3>Stay in the app you're using.</h3><p>Hold the desktop shortcut to dictate, or double-tap it to keep talking hands-free.</p><a href="img/desktop_dictation.gif">Watch the desktop walkthrough (GIF) <span aria-hidden="true">↗</span></a></div><div class="desk-art"><img src="img/desktop_dictation_preview.png" alt="Humming desktop Dictation view showing a transcribed sentence" width="760" height="525" loading="lazy"></div></article>
+        <article class="feature ios-feature"><div class="feature-copy"><p class="tile-meta">IPHONE / IPAD</p><h3>Use Apple’s on-device speech.</h3><p>Dictate in Humming when an on-device speech model is available for your language. The app is sideload-only.</p><a href="img/ios_walkthrough.gif">Watch the iPhone walkthrough (GIF) <span aria-hidden="true">↗</span></a></div><div class="phone-art"><img src="img/ios_dictate.png" alt="Humming iPhone Dictate screen with a sample transcript and Start dictation button" width="603" height="1311" loading="lazy"></div></article>
       </div>
     </div>
   </section>
-
-  <section id="sample" class="section" aria-labelledby="example-title">
-    <div class="wrap">
-      <header class="section-head">
-        <p class="section-index">02 / Interactive Sandbox</p>
-        <h2 id="example-title">Test cleanup, Dev Vocab, and Bangla locally.</h2>
-      </header>
-
-      <figure class="sandbox" id="demo">
-        <figcaption class="sandbox-head">
-          <span class="sandbox-title">Pipeline Playground</span>
-          <span class="sandbox-badge">10 modes · 100% client-side preview</span>
-        </figcaption>
-
-        <div class="waveform-strip" id="waveform-strip" aria-label="On-device dictation telemetry preview">
-          <span class="wave-status"><span class="wave-dot" aria-hidden="true"></span><span>On-device · 0:12</span></span>
-          <span class="wave-bars" aria-hidden="true">
-            <span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span>
-            <span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span>
-            <span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span>
-          </span>
-          <button type="button" class="wave-toggle" id="wave-toggle" aria-controls="waveform-strip">Pause</button>
-        </div>
-
-        <div class="tablist-scroll" role="tablist" aria-label="Humming dictation and platform modes">
-          <button type="button" role="tab" id="tab-clean" aria-selected="true" tabindex="0" data-sample="clean">Clean</button>
-          <button type="button" role="tab" id="tab-dev-vocab" aria-selected="false" tabindex="-1" data-sample="dev-vocab">Dev Vocab</button>
-          <button type="button" role="tab" id="tab-snippets" aria-selected="false" tabindex="-1" data-sample="snippets">Snippets</button>
-          <button type="button" role="tab" id="tab-lists" aria-selected="false" tabindex="-1" data-sample="lists">Lists</button>
-          <button type="button" role="tab" id="tab-voice-edit" aria-selected="false" tabindex="-1" data-sample="voice-edit">Voice Edit</button>
-          <button type="button" role="tab" id="tab-command" aria-selected="false" tabindex="-1" data-sample="command">Command Mode</button>
-          <button type="button" role="tab" id="tab-meetings" aria-selected="false" tabindex="-1" data-sample="meetings">Botless Meetings</button>
-          <button type="button" role="tab" id="tab-mcp" aria-selected="false" tabindex="-1" data-sample="mcp">CLI &amp; MCP</button>
-          <button type="button" role="tab" id="tab-whisper" aria-selected="false" tabindex="-1" data-sample="whisper">Whisper Mode</button>
-          <button type="button" role="tab" id="tab-bangla" aria-selected="false" tabindex="-1" data-sample="bangla">Bangla Phonetic</button>
-        </div>
-
-        <div class="sandbox-panel sandbox-split" id="demo-panel" role="tabpanel" aria-labelledby="tab-clean" tabindex="0">
-          <div class="example-row">
-            <div class="example-meta"><h3>Spoken / Input</h3><span class="example-chip" id="sample-meta">Deterministic Rust / Kotlin / Swift core</span></div>
-            <p id="sample-before">“Um, let’s ship at 3, no wait, 4pm, comma, and push the branch.”</p>
-          </div>
-          <div class="example-row example-result">
-            <div class="example-meta"><h3 id="sample-output-title">With Clean mode</h3><span class="example-chip">On-device</span></div>
-            <p id="sample-after">Let’s ship at 4pm, and push the branch.</p>
-          </div>
-        </div>
-
-        <div class="live-sandbox">
-          <div class="live-head">
-            <p class="live-title">Try it live (no mic, no network)</p>
-            <div class="live-modes" role="group" aria-label="Live preview mode">
-              <button type="button" data-live-mode="cleanup" aria-pressed="true">Clean + Dev Vocab</button>
-              <button type="button" data-live-mode="bangla" aria-pressed="false">Bangla Phonetic</button>
-            </div>
-          </div>
-          <label class="live-input-label" for="live-input" id="live-input-label">Type or pick a noisy transcript to run deterministic cleanup locally:</label>
-          <input class="live-input" id="live-input" type="text" value="Um, deploy cube cuddle and post gres on git hub at 3, no wait, 4pm." autocomplete="off" spellcheck="false">
-          <div class="live-presets" role="group" aria-label="Sample inputs">
-            <button type="button" data-preset-mode="cleanup" data-preset="Um, deploy cube cuddle and post gres on git hub at 3, no wait, 4pm.">Dev Vocab + Correction</button>
-            <button type="button" data-preset-mode="cleanup" data-preset="Groceries, bullet point oat milk, bullet point coffee beans.">Spoken List</button>
-            <button type="button" data-preset-mode="bangla" data-preset="ami bangla likhi, kemon acho 123?">ami bangla likhi</button>
-          </div>
-          <div class="live-output-box" aria-live="polite" aria-atomic="true">
-            <span class="live-output-label" id="live-output-label">Local Clean + Dev Vocab output</span>
-            <output class="live-output" id="live-output" for="live-input">Deploy kubectl and PostgreSQL on GitHub at 4pm.</output>
-          </div>
-        </div>
-      </figure>
+  <section id="capabilities" class="shell block" aria-labelledby="more-title">
+    <div class="section-heading"><div><p class="eyebrow section-kicker">03 / BEYOND DICTATION</p><h2 id="more-title">Make it your own.</h2></div></div>
+    <div class="feature-grid">
+      <article class="mini"><span class="symbol" aria-hidden="true">Aa</span><h3>Make speech read like writing</h3><p>Clean up spoken filler, use custom vocabulary and turn spoken items into lists.</p><a id="sample" href="sandbox.html#demo">Try the text-only sandbox <span aria-hidden="true">↗</span></a><span id="demo"></span></article>
+      <article class="mini"><span class="symbol" aria-hidden="true">◎</span><h3>Capture meetings without a bot</h3><p>On Windows and Linux, capture your mic and system audio as separate tracks. Get permission before recording other people.</p><a href="img/desktop_meetings.png">See the meeting notepad <span aria-hidden="true">↗</span></a></article>
+      <article class="mini"><span class="symbol" aria-hidden="true">&gt;_</span><h3>Use it from your terminal</h3><p>Transcribe a WAV file locally with the desktop CLI, or connect tools through its MCP server.</p><a href="https://github.com/muhib-karim/humming-keyboard/tree/main/desktop">Read the desktop docs <span aria-hidden="true">↗</span></a></article>
     </div>
   </section>
-
-  <section id="proof" class="section section-alt" aria-labelledby="workflow-title">
-    <div class="wrap">
-      <header class="section-head">
-        <p class="section-index">03 / Gallery &amp; Walkthroughs</p>
-        <h2 id="workflow-title">Real builds across five platforms.</h2>
-      </header>
-
-      <div class="gallery-tabs" role="tablist" aria-label="Platform screenshot gallery">
-        <button type="button" role="tab" id="gal-tab-all" aria-selected="true" tabindex="0" data-gallery="all">All Platforms</button>
-        <button type="button" role="tab" id="gal-tab-desktop" aria-selected="false" tabindex="-1" data-gallery="desktop">Desktop</button>
-        <button type="button" role="tab" id="gal-tab-android" aria-selected="false" tabindex="-1" data-gallery="android">Android</button>
-        <button type="button" role="tab" id="gal-tab-ios" aria-selected="false" tabindex="-1" data-gallery="ios">iPhone</button>
-      </div>
-
-      <div id="gal-panel-all" role="tabpanel" aria-labelledby="gal-tab-all" tabindex="0">
-        <div class="capture-grid capture-grid-bento">
-          <figure class="capture-card">
-            <div class="capture-stage capture-stage-desktop">
-              <picture class="shot-light"><img src="img/desktop_home.png" width="1100" height="760" alt="Humming desktop dictation workspace in light Atelier theme." loading="lazy"></picture>
-              <picture class="shot-dark"><img src="img/desktop_home_dark.png" width="1100" height="760" alt="Humming desktop dictation workspace in dark Obsidian Velour theme." loading="lazy"></picture>
-            </div>
-            <figcaption>
-              <p class="capture-title">Desktop Dictation</p>
-              <div class="capture-foot"><span class="capture-badge">Win · macOS · Linux</span><a class="original-light" href="img/desktop_home.png">View capture</a><a class="original-dark" href="img/desktop_home_dark.png">View capture</a></div>
-            </figcaption>
-          </figure>
-          <figure class="capture-card">
-            <div class="capture-stage capture-stage-desktop">
-              <picture class="shot-light"><img src="img/desktop_meetings.png" width="1100" height="760" alt="Humming dual-track Meeting Notepad in light Atelier theme." loading="lazy"></picture>
-              <picture class="shot-dark"><img src="img/desktop_meetings_dark.png" width="1100" height="760" alt="Humming dual-track Meeting Notepad in dark Obsidian Velour theme." loading="lazy"></picture>
-            </div>
-            <figcaption>
-              <p class="capture-title">Botless Dual-Track Meetings</p>
-              <div class="capture-foot"><span class="capture-badge">Desktop · WASAPI / PipeWire</span><a class="original-light" href="img/desktop_meetings.png">View capture</a><a class="original-dark" href="img/desktop_meetings_dark.png">View capture</a></div>
-            </figcaption>
-          </figure>
-          <figure class="capture-card">
-            <div class="capture-stage capture-stage-phone"><img src="img/emulator_typed.png" width="540" height="1200" alt="Android 14 CI emulator showing Humming Atelier keyboard and typed field." loading="lazy"></div>
-            <figcaption>
-              <p class="capture-title">Android 14 Keyboard</p>
-              <div class="capture-foot"><span class="capture-badge">Android 14 CI · 540×1200</span><a href="img/emulator_typed.png">View capture</a></div>
-            </figcaption>
-          </figure>
-          <figure class="capture-card">
-            <div class="capture-stage capture-stage-phone"><img src="img/emulator_voice_listening.png" width="540" height="1200" alt="Android 14 CI emulator showing Humming Atelier inline voice listening strip." loading="lazy"></div>
-            <figcaption>
-              <p class="capture-title">Inline Listening Strip</p>
-              <div class="capture-foot"><span class="capture-badge">Android 14 CI · 540×1200</span><a href="img/emulator_voice_listening.png">View capture</a></div>
-            </figcaption>
-          </figure>
-          <figure class="capture-card">
-            <div class="capture-stage capture-stage-phone">
-              <picture class="shot-light"><img src="img/ios_dictate.png" width="603" height="1311" alt="Humming iPhone app in light theme displaying on-device dictation." loading="lazy"></picture>
-              <picture class="shot-dark"><img src="img/ios_dictate_dark.png" width="603" height="1311" alt="Humming iPhone app in dark theme displaying on-device dictation." loading="lazy"></picture>
-            </div>
-            <figcaption>
-              <p class="capture-title">iPhone On-Device Dictation</p>
-              <div class="capture-foot"><span class="capture-badge">iPhone · 603×1311</span><a class="original-light" href="img/ios_dictate.png">View capture</a><a class="original-dark" href="img/ios_dictate_dark.png">View capture</a></div>
-            </figcaption>
-          </figure>
-          <figure class="capture-card">
-            <div class="capture-stage capture-stage-phone">
-              <picture class="shot-light"><img src="img/ios_keyboard.png" width="603" height="1311" alt="Humming iOS keyboard extension handoff in light theme." loading="lazy"></picture>
-              <picture class="shot-dark"><img src="img/ios_keyboard_dark.png" width="603" height="1311" alt="Humming iOS keyboard extension handoff in dark theme." loading="lazy"></picture>
-            </div>
-            <figcaption>
-              <p class="capture-title">iOS Keyboard Handoff</p>
-              <div class="capture-foot"><span class="capture-badge">iPhone · 603×1311</span><a class="original-light" href="img/ios_keyboard.png">View capture</a><a class="original-dark" href="img/ios_keyboard_dark.png">View capture</a></div>
-            </figcaption>
-          </figure>
-        </div>
-      </div>
-
-      <div id="gal-panel-desktop" role="tabpanel" aria-labelledby="gal-tab-desktop" hidden>
-        <div class="capture-grid capture-grid-bento">
-          <figure class="capture-card">
-            <div class="capture-stage capture-stage-desktop">
-              <picture class="shot-light"><img src="img/desktop_home.png" width="1100" height="760" alt="Humming desktop dictation workspace in light Atelier theme." loading="lazy"></picture>
-              <picture class="shot-dark"><img src="img/desktop_home_dark.png" width="1100" height="760" alt="Humming desktop dictation workspace in dark Obsidian Velour theme." loading="lazy"></picture>
-            </div>
-            <figcaption>
-              <p class="capture-title">Desktop Dictation</p>
-              <div class="capture-foot"><span class="capture-badge">Win · macOS · Linux</span><a class="original-light" href="img/desktop_home.png">View capture</a><a class="original-dark" href="img/desktop_home_dark.png">View capture</a></div>
-            </figcaption>
-          </figure>
-          <figure class="capture-card">
-            <div class="capture-stage capture-stage-desktop">
-              <picture class="shot-light"><img src="img/desktop_meetings.png" width="1100" height="760" alt="Humming dual-track Meeting Notepad in light theme." loading="lazy"></picture>
-              <picture class="shot-dark"><img src="img/desktop_meetings_dark.png" width="1100" height="760" alt="Humming dual-track Meeting Notepad in dark theme." loading="lazy"></picture>
-            </div>
-            <figcaption>
-              <p class="capture-title">Botless Dual-Track Meetings</p>
-              <div class="capture-foot"><span class="capture-badge">Desktop · WASAPI / PipeWire</span><a class="original-light" href="img/desktop_meetings.png">View capture</a><a class="original-dark" href="img/desktop_meetings_dark.png">View capture</a></div>
-            </figcaption>
-          </figure>
-          <figure class="capture-card">
-            <div class="capture-stage capture-stage-desktop">
-              <picture class="shot-light"><img src="img/desktop_settings.png" width="1100" height="760" alt="Humming desktop settings and local MCP controls in light theme." loading="lazy"></picture>
-              <picture class="shot-dark"><img src="img/desktop_settings_dark.png" width="1100" height="760" alt="Humming desktop settings and local MCP controls in dark theme." loading="lazy"></picture>
-            </div>
-            <figcaption>
-              <p class="capture-title">Settings, Models &amp; Local MCP</p>
-              <div class="capture-foot"><span class="capture-badge">Desktop · 127.0.0.1 API</span><a class="original-light" href="img/desktop_settings.png">View capture</a><a class="original-dark" href="img/desktop_settings_dark.png">View capture</a></div>
-            </figcaption>
-          </figure>
-        </div>
-      </div>
-
-      <div id="gal-panel-android" role="tabpanel" aria-labelledby="gal-tab-android" hidden>
-        <div class="capture-grid">
-          <figure class="capture-card">
-            <div class="capture-stage capture-stage-phone"><img src="img/emulator_typed.png" width="540" height="1200" alt="Android 14 emulator showing Humming keyboard with typed text." loading="lazy"></div>
-            <figcaption>
-              <p class="capture-title">Android 14 Keyboard</p>
-              <div class="capture-foot"><span class="capture-badge">Android 14 CI · 540×1200</span><a href="img/emulator_typed.png">View capture</a></div>
-            </figcaption>
-          </figure>
-          <figure class="capture-card">
-            <div class="capture-stage capture-stage-phone"><img src="img/emulator_voice_listening.png" width="540" height="1200" alt="Android 14 emulator showing Humming Atelier inline voice listening strip." loading="lazy"></div>
-            <figcaption>
-              <p class="capture-title">Inline Listening Strip</p>
-              <div class="capture-foot"><span class="capture-badge">Android 14 CI · 540×1200</span><a href="img/emulator_voice_listening.png">View capture</a></div>
-            </figcaption>
-          </figure>
-        </div>
-      </div>
-
-      <div id="gal-panel-ios" role="tabpanel" aria-labelledby="gal-tab-ios" hidden>
-        <div class="capture-grid">
-          <figure class="capture-card">
-            <div class="capture-stage capture-stage-phone">
-              <picture class="shot-light"><img src="img/ios_dictate.png" width="603" height="1311" alt="Humming iOS app in light theme displaying on-device dictation." loading="lazy"></picture>
-              <picture class="shot-dark"><img src="img/ios_dictate_dark.png" width="603" height="1311" alt="Humming iOS app in dark theme displaying on-device dictation." loading="lazy"></picture>
-            </div>
-            <figcaption>
-              <p class="capture-title">iPhone On-Device Dictation</p>
-              <div class="capture-foot"><span class="capture-badge">iPhone · 603×1311</span><a class="original-light" href="img/ios_dictate.png">View capture</a><a class="original-dark" href="img/ios_dictate_dark.png">View capture</a></div>
-            </figcaption>
-          </figure>
-          <figure class="capture-card">
-            <div class="capture-stage capture-stage-phone">
-              <picture class="shot-light"><img src="img/ios_keyboard.png" width="603" height="1311" alt="Humming iOS keyboard extension handoff in light theme." loading="lazy"></picture>
-              <picture class="shot-dark"><img src="img/ios_keyboard_dark.png" width="603" height="1311" alt="Humming iOS keyboard extension handoff in dark theme." loading="lazy"></picture>
-            </div>
-            <figcaption>
-              <p class="capture-title">iOS Keyboard Handoff</p>
-              <div class="capture-foot"><span class="capture-badge">iPhone · 603×1311</span><a class="original-light" href="img/ios_keyboard.png">View capture</a><a class="original-dark" href="img/ios_keyboard_dark.png">View capture</a></div>
-            </figcaption>
-          </figure>
-        </div>
-      </div>
-
-      <div class="walkthrough-head">
-        <h3>Animated Walkthroughs</h3>
-        <span class="walkthrough-meta">Recorded sample flows across Desktop, Android, and iOS</span>
-      </div>
-      <div class="walkthrough-grid">
-        <figure class="capture-card">
-          <div class="capture-stage capture-stage-desktop"><img src="img/desktop_dictation.gif" width="760" height="525" alt="Animated walkthrough of Humming desktop dictation and floating overlay." loading="lazy"></div>
-          <figcaption>
-            <p class="capture-title">Desktop Dictation Flow</p>
-            <div class="capture-foot"><span class="capture-badge">Desktop · GIF</span><a href="img/desktop_dictation.gif">Open GIF</a></div>
-          </figcaption>
-        </figure>
-        <figure class="capture-card">
-          <div class="capture-stage capture-stage-phone"><img src="img/android_dictation.gif" width="360" height="800" alt="Animated walkthrough of Humming Android 14 voice dictation." loading="lazy"></div>
-          <figcaption>
-            <p class="capture-title">Android Dictation Flow</p>
-            <div class="capture-foot"><span class="capture-badge">Android · GIF</span><a href="img/android_dictation.gif">Open GIF</a></div>
-          </figcaption>
-        </figure>
-        <figure class="capture-card">
-          <div class="capture-stage capture-stage-phone"><img src="img/ios_walkthrough.gif" width="320" height="696" alt="Animated walkthrough of Humming iPhone dictation and keyboard handoff." loading="lazy"></div>
-          <figcaption>
-            <p class="capture-title">iPhone Dictation Flow</p>
-            <div class="capture-foot"><span class="capture-badge">iPhone · GIF</span><a href="img/ios_walkthrough.gif">Open GIF</a></div>
-          </figcaption>
-        </figure>
-      </div>
-
-      <details class="tech-drawer">
-        <summary>View v3.3 Launch Poster &amp; Press Graphics</summary>
-        <div class="tech-drawer-body poster-drawer-media">
-          <picture class="shot-light"><img src="img/poster-light.png" width="1600" height="2000" loading="lazy" alt="Humming Keyboard v3.3 Launch Poster in light Archival Alabaster theme."></picture>
-          <picture class="shot-dark"><img src="img/poster.png" width="1600" height="2000" loading="lazy" alt="Humming Keyboard v3.3 Launch Poster in dark Obsidian Velour theme."></picture>
-          <p class="poster-drawer-links">
-            <a href="img/poster.png">Poster (Dark PNG)</a>
-            <a href="img/poster-light.png">Poster (Light PNG)</a>
-            <a href="img/banner.png">Banner (Dark PNG)</a>
-            <a href="img/banner-light.png">Banner (Light PNG)</a>
-            <a href="img/social-preview.png">Social Preview (1280×640)</a>
-          </p>
-        </div>
-      </details>
-    </div>
+  <section id="privacy" class="shell trust" aria-labelledby="privacy-title">
+    <div><p class="eyebrow section-kicker">04 / PRIVACY</p><h2 id="privacy-title">Offline by choice.</h2></div>
+    <div><p>Offline dictation processes audio on your device after setup. Downloading models and using optional online features needs a connection. Android’s optional online speech mode uses your device’s speech provider.</p><a href="privacy.html">Read the privacy policy <span aria-hidden="true">↗</span></a></div>
   </section>
-
-  <section id="bench" class="section" aria-labelledby="bench-title">
-    <div class="wrap">
-      <header class="section-head">
-        <p class="section-index">04 / Signal Flow &amp; Benchmarks</p>
-        <h2 id="bench-title">Measured CPU accuracy, 8.7 MB footprint, and FastAnything v3.</h2>
-      </header>
-
-      <figure class="visual-frame arch-visual">
-        <figcaption class="visual-frame-bar">
-          <span class="visual-frame-kicker">End-to-end offline signal flow</span>
-          <span class="visual-frame-meta">80 Hz HPF · Hann Sinc · Parakeet / Moonshine · FastAnything · CLI &amp; MCP</span>
-        </figcaption>
-        <div class="visual-frame-media">
-          <picture class="shot-light"><img src="img/showcase-pipeline-light.png" width="1600" height="600" loading="lazy" alt="Humming v3.3 signal-flow diagram in light theme from microphone and OS loopback through 80 Hz HPF, ONNX ASR, FastAnything core, to editor insertion, CLI, and 11-tool MCP."></picture>
-          <picture class="shot-dark"><img src="img/showcase-pipeline-dark.png" width="1600" height="600" loading="lazy" alt="Humming v3.3 signal-flow diagram in dark theme from microphone and OS loopback through 80 Hz HPF, ONNX ASR, FastAnything core, to editor insertion, CLI, and 11-tool MCP."></picture>
-        </div>
-      </figure>
-
-      <figure class="visual-frame bench-visual">
-        <figcaption class="visual-frame-bar">
-          <span class="visual-frame-kicker">WER, Installer Size &amp; WASM Speedups</span>
-          <span class="visual-frame-meta">LibriSpeech · Win x64 .exe · FastAnything WASM · v3-ab-gate.json</span>
-        </figcaption>
-        <div class="visual-frame-media">
-          <picture class="shot-light"><img src="img/showcase-benchmarks-light.png" width="1600" height="780" loading="lazy" alt="Benchmark visualization chart in light theme comparing WER accuracy, Windows installer size, FastAnything WASM speedups, and DevVocab A/B."></picture>
-          <picture class="shot-dark"><img src="img/showcase-benchmarks-dark.png" width="1600" height="780" loading="lazy" alt="Benchmark visualization chart in dark theme comparing WER accuracy, Windows installer size, FastAnything WASM speedups, and DevVocab A/B."></picture>
-        </div>
-      </figure>
-
-      <div class="speedup-strip" aria-label="FastAnything WASM benchmark speedups">
-        <article class="speedup-card">
-          <div class="speedup-head"><span class="speedup-val">289.01×</span><span class="speedup-delta">-99.7% latency</span></div>
-          <h3 class="speedup-name">BK-Tree 8k Autocorrect</h3>
-          <p class="speedup-timing">1429.92 → 4.95 µs/op</p>
-          <div class="speedup-meter" aria-hidden="true"><span class="speedup-fill speedup-fill-bktree"></span></div>
-        </article>
-        <article class="speedup-card">
-          <div class="speedup-head"><span class="speedup-val">5.86×</span><span class="speedup-delta">-82.9% latency</span></div>
-          <h3 class="speedup-name">Bangla 200-Sentence</h3>
-          <p class="speedup-timing">1437.48 → 245.15 µs/op</p>
-          <div class="speedup-meter" aria-hidden="true"><span class="speedup-fill speedup-fill-bangla"></span></div>
-        </article>
-        <article class="speedup-card">
-          <div class="speedup-head"><span class="speedup-val">1.47×</span><span class="speedup-delta">-32.2% latency</span></div>
-          <h3 class="speedup-name">10s VAD</h3>
-          <p class="speedup-timing">276.96 → 187.80 µs/op</p>
-          <div class="speedup-meter" aria-hidden="true"><span class="speedup-fill speedup-fill-vad"></span></div>
-        </article>
-      </div>
-
-      <details class="tech-drawer">
-        <summary>Inspect full 8-model CPU &amp; GPU dataset (v2/v3 JSON)</summary>
-        <div class="tech-drawer-body">
-          <p class="table-lead" id="bench-caption">CPU host: AMD EPYC 7B12 (Linux 6.6.159+, x86_64) · GPU baseline host: NVIDIA Tesla T4 (15,360 MiB VRAM, CUDA float16) · Suites: LibriSpeech test-clean (n=30), test-other (n=30), noisy_5db 4-talker babble (n=30), synthetic tech_dev_vocab (n=20)</p>
-          <div tabindex="0" role="region" aria-labelledby="bench-caption" class="table-wrap">
-            <table class="data-table">
-              <caption class="sr-only">Multi-condition ASR benchmark table</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Model &amp; Runtime</th><th scope="col" class="num">test-clean</th><th scope="col" class="num">test-other</th>
-                  <th scope="col" class="num">noisy_5db</th><th scope="col" class="num">tech_dev_vocab</th><th scope="col" class="num">Clean RTF</th><th scope="col" class="num">Peak RAM / VRAM</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr class="is-humming">
-                  <th scope="row">Humming Best<span class="row-sub">Parakeet TDT 0.6B v2 int8 · CPU</span></th>
-                  <td class="num is-best">0.31%</td><td class="num">1.51%</td><td class="num">11.23% (11.02% HPF)</td><td class="num">9.95% → 8.96%</td><td class="num">0.104</td><td class="num">1,236 MB RSS</td>
-                </tr>
-                <tr class="is-humming">
-                  <th scope="row">Humming Multi<span class="row-sub">Parakeet TDT 0.6B v3 int8 · CPU · 25 EU</span></th>
-                  <td class="num">0.62%</td><td class="num is-best">1.08%</td><td class="num">12.74% (11.88% HPF)</td><td class="num">9.95% → 8.96%</td><td class="num">0.090</td><td class="num">1,259 MB RSS</td>
-                </tr>
-                <tr class="is-humming">
-                  <th scope="row">Humming Fast (default)<span class="row-sub">Parakeet TDT-CTC 110M int8 · CPU</span></th>
-                  <td class="num">0.93%</td><td class="num">2.38%</td><td class="num">22.68% (21.81% HPF)</td><td class="num">14.93% → 13.43%</td><td class="num">0.030</td><td class="num">480 MB RSS</td>
-                </tr>
-                <tr class="is-humming">
-                  <th scope="row">Humming Lite<span class="row-sub">Moonshine v2 tiny int8 · CPU</span></th>
-                  <td class="num">3.42%</td><td class="num">9.29%</td><td class="num">60.26%</td><td class="num">17.41%</td><td class="num is-best">0.025</td><td class="num is-best">184 MB RSS</td>
-                </tr>
-                <tr>
-                  <th scope="row">faster-whisper small.en<span class="row-sub">CPU int8 baseline</span></th>
-                  <td class="num">2.02%</td><td class="num">3.24%</td><td class="num">18.79%</td><td class="num">8.96%</td><td class="num">0.336</td><td class="num">810 MB RSS</td>
-                </tr>
-                <tr>
-                  <th scope="row">faster-whisper large-v3-turbo<span class="row-sub">NVIDIA Tesla T4 · CUDA float16</span></th>
-                  <td class="num">1.09%</td><td class="num">1.73%</td><td class="num is-best">10.37%</td><td class="num is-best">5.97%</td><td class="num">0.041</td><td class="num">1,994 MB / 1,815 MB</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="bench-notes">
-            <p><strong>v3 A/B gate &amp; honest scope:</strong> On CPU alone, Humming Best (<code>0.31%</code> clean) and Humming Multi (<code>1.08%</code> test-other) outperform CUDA <code>faster-whisper large-v3-turbo</code> on both LibriSpeech splits. In <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/bench/v3-ab-gate.json">v3-ab-gate.json</a> (2026-12-18), <code>vocab.rs</code> cuts <code>tech_dev_vocab</code> by <code>-5.47%</code> on Fast (<code>16.42% → 10.95%</code>) and <code>-2.48%</code> on Best (<code>11.44% → 8.96%</code>) with <code>0.00%</code> clean/test-other regression (note: <code>v3-ab-gate.json</code> used <code>gTTS</code> fallback vs neural <code>edge-tts</code> in <code>v2.1-ab-gate.json</code>). Caveat: CUDA <code>large-v3-turbo</code> still leads on dense synthetic dev jargon (<code>5.97%</code> vs <code>8.96%</code>) and 5 dB babble (<code>10.37%</code> vs <code>11.02%</code>).</p>
-            <p class="bench-links">
-              Artifacts:<br>
-              <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/BENCHMARKS.md">docs/BENCHMARKS.md</a><br>
-              <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/bench/v3-fastanything-bench.json">v3-fastanything-bench.json</a><br>
-              <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/bench/v3-ab-gate.json">v3-ab-gate.json</a><br>
-              <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/bench/v3-colab-headless-e2e.json">v3-colab-headless-e2e.json</a><br>
-              <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/bench/v2-colab-multicondition-wer.json">v2-colab-multicondition-wer.json</a><br>
-              <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/bench/v2.1-ab-gate.json">v2.1-ab-gate.json</a>
-            </p>
-          </div>
-        </div>
-      </details>
-    </div>
-  </section>
-
-  <section id="compare" class="section section-alt" aria-labelledby="compare-title">
-    <div class="wrap">
-      <header class="section-head">
-        <p class="section-index">05 / Compare</p>
-        <h2 id="compare-title">How Humming compares honestly.</h2>
-        <p>Verified against public vendor docs and source repositories in <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/COMPETITORS.md">COMPETITORS.md</a>.</p>
-      </header>
-
-      <div tabindex="0" role="region" aria-label="Product capability comparison matrix" class="table-wrap">
-        <table class="data-table compare-table">
-          <caption class="sr-only">Capability dot-matrix comparison across offline voice and meeting tools</caption>
-          <thead>
-            <tr>
-              <th scope="col">Product</th><th scope="col">Offline Default</th><th scope="col">Mobile IME &amp; iOS</th>
-              <th scope="col">Botless Meetings</th><th scope="col">CLI &amp; Local MCP</th><th scope="col">Win Setup</th><th scope="col">Price &amp; License</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr class="is-humming">
-              <th scope="row">Humming v3.3<span class="row-sub">Win · macOS · Linux · Android · iOS</span></th>
-              <td><span class="dot-pill dot-yes">Yes · Parakeet</span></td><td><span class="dot-pill dot-yes">Yes · Android + iOS</span></td>
-              <td><span class="dot-pill dot-yes">Yes · Offline</span></td><td><span class="dot-pill dot-yes">Yes · 11-tool MCP</span></td>
-              <td class="num is-best">8.7 MB</td><td>$0 · Apache-2.0</td>
-            </tr>
-            <tr>
-              <th scope="row">Hex (Anomaly)<span class="row-sub">macOS · Win · Linux</span></th>
-              <td><span class="dot-pill dot-yes">Yes · Local Rust</span></td><td><span class="dot-pill dot-partial">Labs/Beta · In dev</span></td>
-              <td><span class="dot-pill dot-partial">Labs/Beta · macOS</span></td><td><span class="dot-pill dot-yes">Yes · CLI + /streams</span></td>
-              <td class="num">77.2 MB</td><td>$0 · MIT</td>
-            </tr>
-            <tr>
-              <th scope="row">Superwhisper<span class="row-sub">macOS · Win · iOS · Android</span></th>
-              <td><span class="dot-pill dot-yes">Yes · Local models</span></td><td><span class="dot-pill dot-partial">App · No full IME</span></td>
-              <td><span class="dot-pill dot-partial">File transcription</span></td><td><span class="dot-pill dot-no">No</span></td>
-              <td class="num">Closed</td><td>Free local / $8.49 mo</td>
-            </tr>
-            <tr>
-              <th scope="row">Wispr Flow<span class="row-sub">macOS · Win · iOS · Android</span></th>
-              <td><span class="dot-pill dot-no">No · Cloud ASR</span></td><td><span class="dot-pill dot-partial">Cloud keyboard</span></td>
-              <td><span class="dot-pill dot-partial">Cloud Notetaker</span></td><td><span class="dot-pill dot-no">No</span></td>
-              <td class="num">Closed</td><td>Free tier / $12–15 mo</td>
-            </tr>
-            <tr>
-              <th scope="row">Granola<span class="row-sub">macOS · Win · iOS · Watch</span></th>
-              <td><span class="dot-pill dot-no">No · Cloud ASR+LLM</span></td><td><span class="dot-pill dot-partial">Meetings companion</span></td>
-              <td><span class="dot-pill dot-partial">Cloud · No call bot</span></td><td><span class="dot-pill dot-partial">Cloud MCP</span></td>
-              <td class="num">171.4 MB</td><td>Freemium / Paid</td>
-            </tr>
-            <tr>
-              <th scope="row">Handy<span class="row-sub">Win · macOS · Linux</span></th>
-              <td><span class="dot-pill dot-yes">Yes · Local models</span></td><td><span class="dot-pill dot-no">No · Desktop only</span></td>
-              <td><span class="dot-pill dot-no">No</span></td><td><span class="dot-pill dot-no">No</span></td>
-              <td class="num">Open</td><td>$0 · MIT</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="compare-footnote"><strong>Where Humming still trails:</strong> Offline voice has no Bangla dictation yet (Avro Bangla is phonetic typing), desktop commits final transcripts on hotkey release with rolling overlay drafts rather than token-by-token live paste into external apps, and iOS ships as an unsigned sideload IPA.</p>
-    </div>
-  </section>
-
-  <section id="download" class="section" aria-labelledby="download-title">
-    <div class="wrap">
-      <header class="section-head">
-        <p class="section-index">06 / Download</p>
-        <h2 id="download-title">Install Humming on your device.</h2>
-        <p>Verified installers and <code>SHA256SUMS.txt</code> on <a href="https://github.com/muhib-karim/humming-keyboard/releases/latest">GitHub Releases</a>. <span class="dl-head-note" id="dl-version"></span></p>
-      </header>
-
-      <figure class="visual-frame">
-        <figcaption class="visual-frame-bar">
-          <span class="visual-frame-kicker">Multi-platform release assets</span>
-          <span class="visual-frame-meta">16 verified files · SHA-256 · Ed25519</span>
-        </figcaption>
-        <div class="visual-frame-media">
-          <picture class="shot-light"><img src="img/showcase-downloads-light.png" width="1600" height="500" loading="lazy" alt="Humming v3.3.0 multi-platform installers in light Atelier theme for Android, iPhone and iPad, Windows, macOS, and Linux."></picture>
-          <picture class="shot-dark"><img src="img/showcase-downloads-dark.png" width="1600" height="500" loading="lazy" alt="Humming v3.3.0 multi-platform installers in dark Obsidian Velour theme for Android, iPhone and iPad, Windows, macOS, and Linux."></picture>
-        </div>
-      </figure>
-
-      <div class="dl-dock">
-        <article class="dl" id="android" data-platform="android">
-          <div class="dl-head">
-            <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><use href="#ic-android"/></svg></span>
-            <div><h3>Android</h3><p class="platform-meta">Android 8.0+ · ARM64 APK</p></div>
-          </div>
-          <p class="dl-desc">Full FlorisBoard IME with offline Parakeet voice strip and Avro Bangla.</p>
-          <span class="file" data-file>Latest GitHub APK</span>
-          <a class="btn btn-primary" href="https://github.com/muhib-karim/humming-keyboard/releases/latest" data-link>Get Android APK</a>
-          <a class="dl-alt" href="https://github.com/muhib-karim/humming-keyboard/releases/latest" data-alt-link>Google Play AAB</a>
-        </article>
-        <article class="dl" id="ios" data-platform="ios">
-          <div class="dl-head">
-            <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><use href="#ic-phone"/></svg></span>
-            <div><h3>iPhone &amp; iPad</h3><p class="platform-meta">iOS 16+ · Unsigned IPA</p></div>
-          </div>
-          <p class="dl-desc">Sideload with AltStore, Sideloadly, or Xcode using Apple on-device speech.</p>
-          <span class="file" data-file>Latest iOS unsigned .ipa</span>
-          <a class="btn btn-ghost" href="https://github.com/muhib-karim/humming-keyboard/releases/latest" data-link>Get Unsigned IPA</a>
-          <a class="dl-alt" href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/IOS_SIDELOAD.md">Sideload guide</a>
-        </article>
-        <article class="dl" id="windows" data-platform="windows">
-          <div class="dl-head">
-            <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><use href="#ic-win"/></svg></span>
-            <div><h3>Windows</h3><p class="platform-meta">Win 10 / 11 · 8.7 MB x64 .exe</p></div>
-          </div>
-          <p class="dl-desc">Tauri + Rust app with native WASAPI meeting loopback, CLI, and 11-tool MCP.</p>
-          <span class="file" data-file>Latest Windows installer</span>
-          <a class="btn btn-ghost" href="https://github.com/muhib-karim/humming-keyboard/releases/latest" data-link>Get Windows .exe</a>
-          <a class="dl-alt" href="https://github.com/muhib-karim/humming-keyboard/releases/latest" data-alt-link>MSI installer</a>
-        </article>
-        <article class="dl" id="macos" data-platform="macos">
-          <div class="dl-head">
-            <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><use href="#ic-mac"/></svg></span>
-            <div><h3>macOS</h3><p class="platform-meta">macOS 11+ · Universal DMG</p></div>
-          </div>
-          <p class="dl-desc">Apple Silicon &amp; Intel bundle with CoreML option, CLI, and Smart Lock.</p>
-          <span class="file" data-file>Latest macOS .dmg</span>
-          <a class="btn btn-ghost" href="https://github.com/muhib-karim/humming-keyboard/releases/latest" data-link>Get macOS DMG</a>
-          <a class="dl-alt" href="https://github.com/muhib-karim/humming-keyboard/releases/latest" data-alt-link>Updater .app.tar.gz</a>
-        </article>
-        <article class="dl" id="linux" data-platform="linux">
-          <div class="dl-head">
-            <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><use href="#ic-term"/></svg></span>
-            <div><h3>Linux</h3><p class="platform-meta">x86-64 · AppImage / .deb</p></div>
-          </div>
-          <p class="dl-desc">PipeWire loopback capture, CLI WAV transcription, and loopback HTTP/MCP.</p>
-          <span class="file" data-file>Latest Linux AppImage</span>
-          <a class="btn btn-ghost" href="https://github.com/muhib-karim/humming-keyboard/releases/latest" data-link>Get Linux AppImage</a>
-          <a class="dl-alt" href="https://github.com/muhib-karim/humming-keyboard/releases/latest" data-alt-link>Debian / Ubuntu .deb</a>
-        </article>
-      </div>
-
-      <details class="tech-drawer">
-        <summary>Verify SHA-256 checksums &amp; Android signing certificate</summary>
-        <div class="tech-drawer-body verify-box">
-          <p>Every release asset ships with <a href="updates/SHA256SUMS.txt">SHA256SUMS.txt</a>, and Android builds are gated by CI to match the repository upload key.</p>
-          <pre class="verify-code"><code>sha256sum -c SHA256SUMS.txt --ignore-missing
-apksigner verify --print-certs Humming-*.apk</code></pre>
-          <p class="small">Android signing cert SHA-256: <code class="fingerprint">8C:8B:68:BB:E6:3A:A4:2A:85:61:59:AA:A5:B0:C9:0C:D9:54:EE:F7:8A:98:0D:39:BC:B6:69:41:75:3E:1F:C6</code></p>
-        </div>
-      </details>
-    </div>
-  </section>
-
-  <section id="privacy" class="section section-alt" aria-labelledby="privacy-title">
-    <div class="wrap">
-      <header class="section-head">
-        <p class="section-index">07 / Privacy &amp; FAQ</p>
-        <h2 id="privacy-title">Offline means on your device.</h2>
-      </header>
-      <div class="privacy-pillars">
-        <article class="privacy-card"><h3>Local Audio &amp; Core</h3><p>Speech, FastAnything Bangla, custom dictionaries, and meetings stay on your silicon with zero analytics SDKs.</p></article>
-        <article class="privacy-card"><h3>Audited Boundary</h3><p>Android CI runs <code>NetworkAuditTest</code> to reject unapproved network APIs outside opt-in downloads and BYOK cleanup.</p></article>
-        <article class="privacy-card"><h3>Loopback 127.0.0.1</h3><p>Optional HTTP, <code>/v1/process</code>, <code>/v1/streams</code>, and 11-tool MCP bind only to <code>127.0.0.1</code> with <code>local-api.json</code> Bearer auth.</p></article>
-      </div>
-      <p class="privacy-more"><a class="text-link" href="privacy.html">Read the complete privacy policy</a></p>
-    </div>
-  </section>
-
-  <section id="faq" class="section" aria-labelledby="faq-title">
-    <div class="wrap notes">
-      <header class="section-head">
-        <p class="section-index">Before you install</p>
-        <h2 id="faq-title">Common technical questions.</h2>
-      </header>
-      <div class="faq">
-        <details>
-          <summary>Do I need internet access after setup?</summary>
-          <p>No. Once an offline model (Android/Desktop) or Apple’s on-device US English recognizer (iOS) is installed, dictation, Bangla phonetic typing, CLI transcription, and meetings run offline.</p>
-        </details>
-        <details>
-          <summary>How does Smart Double-Tap Lock work?</summary>
-          <p>Hold the shortcut for push-to-talk, or double-tap to lock hands-free dictation and tap again when finished.</p>
-        </details>
-        <details>
-          <summary>How do CLI and 11-tool MCP protect my notes?</summary>
-          <p><code>humming mcp</code> communicates over stdio or opt-in <code>127.0.0.1</code> HTTP with an auto-generated Bearer token in <code>local-api.json</code>; nothing binds to LAN interfaces.</p>
-        </details>
-        <details>
-          <summary>Why do Windows or macOS show an unsigned app prompt?</summary>
-          <p>Installers are built reproducibly on GitHub Actions without commercial code-signing certs. Check <code>SHA256SUMS.txt</code> from GitHub Releases before running.</p>
-        </details>
-        <details>
-          <summary>Which speech model should I choose?</summary>
-          <p><strong>Fast</strong> (Parakeet 110M, <code>0.030</code> RTF, <code>0.93%</code> clean WER) is the default. Pick <strong>Best</strong> (0.6B v2, <code>0.31%</code> WER) for highest English accuracy, <strong>Multi</strong> (0.6B v3) for 25 EU languages, or <strong>Lite</strong> (Moonshine tiny, 184 MB RSS) for low RAM.</p>
-        </details>
-      </div>
+  <section id="faq" class="shell block faq" aria-labelledby="faq-title">
+    <div><p class="eyebrow section-kicker">05 / GOOD TO KNOW</p><h2 id="faq-title">Before you install.</h2></div>
+    <div>
+      <details><summary>Do I need an internet connection?</summary><p>Plan to go online for the initial download and speech model setup. After that, offline dictation can run without an internet connection on supported devices and languages.</p></details>
+      <details><summary>Why does my operating system show a warning?</summary><p>The macOS app is ad-hoc signed but not notarised, and the Windows installer is unsigned. Verify the checksum against the release before opening, then follow the <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/USER_GUIDE.md">setup guide</a>.</p></details>
+      <details id="bench"><summary><span id="compare">Where can I read the test results or inspect the source?</span></summary><p><a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/BENCHMARKS.md">Benchmarks and test methods</a> · <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/COMPETITIVE_VALIDATION.md">Competitive validation notes</a> · <a href="https://github.com/muhib-karim/humming-keyboard">Source on GitHub</a>.</p></details>
     </div>
   </section>
 </main>
-
-<footer class="foot" id="support">
-  <div class="wrap foot-grid">
-    <div>
-      <a class="brand" href="./"><img src="icon-192.png" alt="Humming app icon" width="28" height="28"><span>Humming</span></a>
-      <p class="muted small">Apache-2.0 open-source software by <a href="https://muhibkarim.me/">Muhib Karim</a>. Android keyboard built on FlorisBoard (Apache-2.0). NVIDIA Parakeet models (CC-BY-4.0) via sherpa-onnx.</p>
-    </div>
-    <nav aria-label="Product">
-      <p class="foot-title">Product</p>
-      <ul>
-        <li><a href="#download">Download</a></li>
-        <li><a href="#bench">Benchmarks</a></li>
-        <li><a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/USER_GUIDE.md">User guide</a></li>
-        <li><a href="https://github.com/muhib-karim/humming-keyboard/blob/main/CHANGELOG.md">Changelog</a></li>
-      </ul>
-    </nav>
-    <nav aria-label="Project">
-      <p class="foot-title">Project</p>
-      <ul>
-        <li><a href="privacy.html">Privacy policy</a></li>
-        <li><a href="https://github.com/muhib-karim/humming-keyboard">Source on GitHub</a></li>
-        <li><a href="https://github.com/muhib-karim/humming-keyboard/blob/main/SECURITY.md">Security</a></li>
-        <li><a href="https://buymeacoffee.com/muhib.karim" target="_blank" rel="noopener noreferrer">Support development</a></li>
-      </ul>
-    </nav>
-  </div>
+<footer id="support" class="footer shell">
+  <div><a class="wordmark" href="./"><img src="icon-192.png" width="32" height="32" alt="">Humming</a><p>Apache-2.0. Android keyboard based on FlorisBoard. <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/NOTICE">Attributions</a>.</p></div>
+  <nav aria-label="Footer"><a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/README.md">Docs</a><a href="https://github.com/muhib-karim/humming-keyboard/issues">Report a bug</a><a href="privacy.html">Privacy</a><a href="https://github.com/muhib-karim/humming-keyboard">GitHub</a></nav>
 </footer>
 </body>
 </html>
