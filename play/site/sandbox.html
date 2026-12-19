@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Dictation sandbox | Humming</title>
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/site.js" defer></script>
+<meta name="description" content="Try Humming’s text cleanup and Bangla typing examples in your browser. No microphone needed.">
+<link rel="canonical" href="https://muhib-karim.github.io/humming-keyboard/sandbox.html">
+</head>
+<body class="home"><a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap"><a class="brand" href="./"><img src="icon-192.png" alt="" width="28" height="28"><span>Humming</span></a><nav class="nav" aria-label="Primary"><a class="btn btn-primary btn-nav" href="./#download">Download</a></nav></div></header>
+<main id="main" tabindex="-1">
+  <section id="sample" class="section" aria-labelledby="example-title">
+    <div class="wrap">
+      <header class="section-head">
+        <p class="section-index">Interactive sandbox</p>
+        <h2 id="example-title">Try cleanup and Bangla in your browser.</h2>
+      </header>
+
+      <figure class="sandbox" id="demo">
+        <figcaption class="sandbox-head">
+          <span class="sandbox-title">Pipeline Playground</span>
+          <span class="sandbox-badge">Examples and a text-only preview</span>
+        </figcaption>
+
+        <div class="waveform-strip" id="waveform-strip" aria-label="Illustrative dictation waveform">
+          <span class="wave-status"><span class="wave-dot" aria-hidden="true"></span><span>Illustrative waveform</span></span>
+          <span class="wave-bars" aria-hidden="true">
+            <span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span>
+            <span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span>
+            <span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span>
+          </span>
+          <button type="button" class="wave-toggle" id="wave-toggle" aria-controls="waveform-strip">Pause</button>
+        </div>
+
+        <div class="tablist-scroll" role="tablist" aria-label="Humming dictation and platform modes">
+          <button type="button" role="tab" id="tab-clean" aria-selected="true" tabindex="0" data-sample="clean">Clean</button>
+          <button type="button" role="tab" id="tab-dev-vocab" aria-selected="false" tabindex="-1" data-sample="dev-vocab">Dev Vocab</button>
+          <button type="button" role="tab" id="tab-snippets" aria-selected="false" tabindex="-1" data-sample="snippets">Snippets</button>
+          <button type="button" role="tab" id="tab-lists" aria-selected="false" tabindex="-1" data-sample="lists">Lists</button>
+          <button type="button" role="tab" id="tab-voice-edit" aria-selected="false" tabindex="-1" data-sample="voice-edit">Voice Edit</button>
+          <button type="button" role="tab" id="tab-command" aria-selected="false" tabindex="-1" data-sample="command">Command Mode</button>
+          <button type="button" role="tab" id="tab-meetings" aria-selected="false" tabindex="-1" data-sample="meetings">Botless Meetings</button>
+          <button type="button" role="tab" id="tab-mcp" aria-selected="false" tabindex="-1" data-sample="mcp">CLI &amp; MCP</button>
+          <button type="button" role="tab" id="tab-whisper" aria-selected="false" tabindex="-1" data-sample="whisper">Whisper Mode</button>
+          <button type="button" role="tab" id="tab-bangla" aria-selected="false" tabindex="-1" data-sample="bangla">Bangla Phonetic</button>
+        </div>
+
+        <div class="sandbox-panel sandbox-split" id="demo-panel" role="tabpanel" aria-labelledby="tab-clean" tabindex="0">
+          <div class="example-row">
+            <div class="example-meta"><h3>Spoken / Input</h3><span class="example-chip" id="sample-meta">Deterministic Rust / Kotlin / Swift core</span></div>
+            <p id="sample-before">“Um, let’s ship at 3, no wait, 4pm, comma, and push the branch.”</p>
+          </div>
+          <div class="example-row example-result">
+            <div class="example-meta"><h3 id="sample-output-title">With Clean mode</h3><span class="example-chip">On-device</span></div>
+            <p id="sample-after">Let’s ship at 4pm, and push the branch.</p>
+          </div>
+        </div>
+
+        <div class="live-sandbox">
+          <div class="live-head">
+            <p class="live-title">Try it live (no mic, no network)</p>
+            <div class="live-modes" role="group" aria-label="Live preview mode">
+              <button type="button" data-live-mode="cleanup" aria-pressed="true">Clean + Dev Vocab</button>
+              <button type="button" data-live-mode="bangla" aria-pressed="false">Bangla Phonetic</button>
+            </div>
+          </div>
+          <label class="live-input-label" for="live-input" id="live-input-label">Type or pick a noisy transcript to run deterministic cleanup locally:</label>
+          <input class="live-input" id="live-input" type="text" value="Um, deploy cube cuddle and post gres on git hub at 3, no wait, 4pm." autocomplete="off" spellcheck="false">
+          <div class="live-presets" role="group" aria-label="Sample inputs">
+            <button type="button" data-preset-mode="cleanup" data-preset="Um, deploy cube cuddle and post gres on git hub at 3, no wait, 4pm.">Dev Vocab + Correction</button>
+            <button type="button" data-preset-mode="cleanup" data-preset="Groceries, bullet point oat milk, bullet point coffee beans.">Spoken List</button>
+            <button type="button" data-preset-mode="bangla" data-preset="ami bangla likhi, kemon acho 123?">ami bangla likhi</button>
+          </div>
+          <div class="live-output-box" aria-live="polite" aria-atomic="true">
+            <span class="live-output-label" id="live-output-label">Local Clean + Dev Vocab output</span>
+            <output class="live-output" id="live-output" for="live-input">Deploy kubectl and PostgreSQL on GitHub at 4pm.</output>
+          </div>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+</main>
+</body>
+</html>

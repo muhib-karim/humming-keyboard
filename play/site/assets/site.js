@@ -59,7 +59,9 @@
     var card = $('.dl[data-platform="' + platform + '"]');
     if (!card || !validVersion(tag) || file !== (platform === "android" ? "Humming-" : "Humming_") + tag + ext) return false;
     var link = $("[data-link]", card), label = $("[data-file]", card);
-    if (link) link.href = REPO + "v" + tag + "/" + encodeURIComponent(file);
+    var href = REPO + "v" + tag + "/" + encodeURIComponent(file);
+    if (link) link.href = href;
+    if (platform === "android") $$('[data-primary-android]').forEach(function (cta) { cta.href = href; });
     if (label) label.textContent = file;
     return true;
   }
@@ -70,7 +72,7 @@
     if (link) link.href = REPO + "v" + tag + "/" + encodeURIComponent(file);
     return true;
   }
-  var releaseVersions = {};
+  var releaseVersions = { Android: "3.2.0", Desktop: "3.2.0" };
   function showVersion(platform, v) {
     releaseVersions[platform] = v;
     var ver = $("#dl-version");

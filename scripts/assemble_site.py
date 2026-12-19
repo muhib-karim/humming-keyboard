@@ -36,6 +36,7 @@ SCREENSHOTS = [
     "ios_dictate.png", "ios_dictate_dark.png", "ios_keyboard.png", "ios_keyboard_dark.png", "ios_settings.png", "ios_walkthrough.gif",
     "desktop_home.png", "desktop_home_dark.png", "desktop_history.png", "desktop_settings.png", "desktop_settings_dark.png",
     "desktop_dictation.gif", "desktop_meetings.png", "desktop_meetings_dark.png",
+    "desktop_dictation_preview.png",  # Still from frame 72 of the walkthrough.
     # 1.7.1: the CI emulator run (android-emulator.yml), unedited apart from scaling to 540x1200.
     "emulator_settings_home.png", "emulator_keyboard.png", "emulator_typed.png", "emulator_voice_listening.png",
 ]
