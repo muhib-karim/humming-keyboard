@@ -18,19 +18,47 @@ import androidx.core.app.ServiceCompat
 /** Foreground microphone service keeping dictation alive with the screen off. */
 class DictationService : Service() {
     private var wake: PowerManager.WakeLock? = null
+
     override fun onBind(intent: Intent?): IBinder? = null
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) {
-            onStopRequested?.invoke()
-            return START_NOT_STICKY
+        when {
+            intent?.action == ACTION_STOP -> handleStopAction()
+            intent == null || !active -> abortStart()
+            else -> promoteToForeground()
         }
+        return START_NOT_STICKY
+    }
+
+    private fun handleStopAction() {
+        active = false
+        running = false
+        onStopRequested?.invoke()
+        stopSelf()
+    }
+
+    private fun abortStart() {
+        running = false
+        stopSelf()
+    }
+
+    private fun promoteToForeground() {
         val n = notification(this)
-        val type =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0
-        if (runCatching { ServiceCompat.startForeground(this, NOTIFICATION_ID, n, type) }.isFailure) {
-            Log.w("HUMMING", "dictation service could not go foreground")
+        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+        } else {
+            0
+        }
+        val started = runCatching {
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, n, type)
+        }
+        if (started.isFailure) {
+            val cause = started.exceptionOrNull()?.javaClass?.simpleName ?: "unknown"
+            Log.w("HUMMING", "dictation service could not go foreground: $cause")
+            active = false
+            running = false
             stopSelf()
-            return START_NOT_STICKY
+            return
         }
         if (wake == null) {
             val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
@@ -40,14 +68,18 @@ class DictationService : Service() {
             }
         }
         running = true
-        return START_NOT_STICKY
     }
+
     override fun onDestroy() {
         running = false
+        runCatching {
+            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        }
         runCatching { wake?.let { if (it.isHeld) it.release() } }
         wake = null
         super.onDestroy()
     }
+
     companion object {
         const val CHANNEL_ID = "humming_dictation"
         const val NOTIFICATION_ID = 4711
@@ -57,23 +89,40 @@ class DictationService : Service() {
 
         @Volatile var onStopRequested: (() -> Unit)? = null
 
+        @Volatile private var active = false
+
         @Volatile var running = false
             private set
-        fun begin(ctx: Context): Boolean = runCatching {
-            val i = Intent(ctx, DictationService::class.java)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) ctx.startForegroundService(i) else ctx.startService(i)
-            true
-        }.getOrElse {
-            Log.w("HUMMING", "dictation service not started: ${it.javaClass.simpleName}")
-            false
+
+        /**
+         * Uses [Context.startService] instead of [Context.startForegroundService] so Android never
+         * enforces a fatal 5 s foreground-promotion deadline if microphone FGS is denied (Android
+         * 14–17 while-in-use restrictions on IME windows), if dictation stops before `onStartCommand`
+         * runs, or if the main thread stalls. `onStartCommand` still promotes immediately to a
+         * microphone foreground service whenever permitted.
+         */
+        fun begin(ctx: Context): Boolean {
+            active = true
+            return runCatching {
+                ctx.startService(Intent(ctx, DictationService::class.java))
+                true
+            }.getOrElse {
+                active = false
+                running = false
+                Log.w("HUMMING", "dictation service not started: ${it.javaClass.simpleName}")
+                false
+            }
         }
+
         fun end(ctx: Context) {
-            runCatching { ctx.stopService(Intent(ctx, DictationService::class.java)) }
+            active = false
             running = false
+            runCatching { ctx.stopService(Intent(ctx, DictationService::class.java)) }
         }
+
         private fun notification(ctx: Context): Notification {
             val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && nm.getNotificationChannel(CHANNEL_ID) == null) {
+            if (nm.getNotificationChannel(CHANNEL_ID) == null) {
                 val ch = NotificationChannel(
                     CHANNEL_ID,
                     "Dictation in progress",

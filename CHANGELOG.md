@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.4.2] - 2026-12-19
+
+Fixes the Android `ForegroundServiceDidNotStartInTimeException` crash in `DictationService` reported on Android 17 (`sdk=37`). Versions: Android `3.4.2` (`versionCode 3402`), desktop / core / `humming-core-fast` `3.4.2`, iOS `3.4.2` (build `3402`).
+
+- **Dictation Foreground Service Crash Fix (`keyboard/`)**: Switched `DictationService.begin()` from `Context.startForegroundService()` to `Context.startService()` so Android never imposes a fatal 5 s `fgRequired` deadline if microphone foreground-service promotion is refused (Android 14–17 while-in-use IME restrictions), if dictation stops before `onStartCommand()` executes, or if the main thread stalls under memory pressure. `onStartCommand()` still promotes immediately to `FOREGROUND_SERVICE_TYPE_MICROPHONE` when allowed, cleanly stops on `ACTION_STOP`, null intents, rapid `begin()` → `end()`, or promotion failure, and removes the foreground notification on destroy. Removed obsolete `SDK_INT >= O` guards (`minSdk = 26`).
+- **Regression Tests (`keyboard/`)**: Added 6 Robolectric tests in `DictationServiceTest.kt` verifying `startService`-only launch, foreground microphone promotion and destroy cleanup, rapid `begin()` → `end()` abort, `ACTION_STOP` handling, background-blocked `startService()`, and null-intent restarts.
+
 ## [3.4.1] - 2026-12-19
 
 Eliminates the 60–90 second post-download BZip2 unpacking wait on Android first-run setup. Versions: Android `3.4.1` (`versionCode 3401`), desktop / core / `humming-core-fast` `3.4.1`, iOS `3.4.1` (build `3401`).
