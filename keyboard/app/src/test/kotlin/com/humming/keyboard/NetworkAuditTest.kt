@@ -17,12 +17,22 @@ class NetworkAuditTest {
         "java.net.Socket", "java.net.ServerSocket", "DatagramSocket", "SocketChannel", "okhttp", "io.ktor",
         "android.webkit", "DownloadManager", "java.net.URL", "java.net.http",
     )
-    private val allowed = setOf("ModelDownload.kt", "GifSearch.kt", "LlmCleanup.kt", "AppUpdate.kt")
+    private val allowed = setOf(
+        "ModelDownload.kt",
+        "DirectModelDownload.kt",
+        "GifSearch.kt",
+        "LlmCleanup.kt",
+        "AppUpdate.kt",
+    )
 
     private fun sources(): List<File> {
         val roots = listOf(File("src/main"), File("../lib"))
         return roots.filter { it.isDirectory }.flatMap { r ->
-            r.walkTopDown().filter { it.isFile && (it.extension == "kt" || it.extension == "java") && "/build/" !in it.path && "/test/" !in it.path }.toList()
+            r.walkTopDown().filter {
+                it.isFile && (it.extension == "kt" || it.extension == "java") &&
+                    "/build/" !in it.path &&
+                    "/test/" !in it.path
+            }.toList()
         }
     }
 
@@ -32,18 +42,29 @@ class NetworkAuditTest {
         assertTrue("found the sources (${files.size})", files.size > 200)
         val offenders = files.filter { f -> f.name !in allowed && networkApis.any { f.readText().contains(it) } }
             .map { f -> f.path + ": " + networkApis.filter { f.readText().contains(it) } }
-        assertEquals("network APIs outside ModelDownload.kt, GifSearch.kt, LlmCleanup.kt and AppUpdate.kt", emptyList<String>(), offenders)
+        assertEquals(
+            "network APIs outside model downloaders, GifSearch.kt, LlmCleanup.kt and AppUpdate.kt",
+            emptyList<String>(),
+            offenders,
+        )
     }
 
     @Test
     fun theVoicePathHasNoNetworkAtAll() {
-        val voice = listOf("HummingVoice.kt", "StreamingSession.kt", "LocalEngine.kt", "Transcriber.kt", "WavRecorder.kt",
-            "Segmenter.kt", "TextCleanup.kt", "History.kt", "DictationPipeline.kt", "DictationOutput.kt", "BluetoothMic.kt")
+        val voice =
+            listOf(
+                "HummingVoice.kt", "StreamingSession.kt", "LocalEngine.kt", "Transcriber.kt", "WavRecorder.kt",
+                "Segmenter.kt", "TextCleanup.kt", "History.kt", "DictationPipeline.kt", "DictationOutput.kt",
+                "BluetoothMic.kt",
+            )
         val found = sources().filter { it.name in voice }
         assertEquals(voice.toSet(), found.map { it.name }.toSet())
         for (f in found) {
             val t = f.readText()
-            assertTrue("${f.name} must not open network connections", networkApis.none { t.contains(it) } && !t.contains("java.net"))
+            assertTrue(
+                "${f.name} must not open network connections",
+                networkApis.none { t.contains(it) } && !t.contains("java.net"),
+            )
         }
     }
 
@@ -56,7 +77,9 @@ class NetworkAuditTest {
         assertTrue(!GifSearch.allowed(enabled = true, incognito = true, allowInIncognito = false))
         assertTrue(GifSearch.allowed(enabled = true, incognito = false, allowInIncognito = false))
         // Nothing but the sticker panel calls it.
-        val callers = sources().filter { it.name != "GifSearch.kt" && it.readText().contains("GifSearch.search") }.map { it.name }
+        val callers = sources().filter {
+            it.name != "GifSearch.kt" && it.readText().contains("GifSearch.search")
+        }.map { it.name }
         assertEquals(listOf("StickerPanel.kt"), callers)
     }
 
@@ -67,18 +90,30 @@ class NetworkAuditTest {
         assertTrue(t.contains("require(url.startsWith(\"https://\"))"))
         assertTrue("SHA-256 against SHA256SUMS.txt", t.contains("SHA256SUMS.txt") && t.contains("checksum mismatch"))
         assertTrue("signing certificate pinned", t.contains("certMatches") && t.contains("GET_SIGNING_CERTIFICATES"))
-        assertTrue("Android's installer, never a silent root trick", t.contains("PackageInstaller") && !t.contains("Runtime.getRuntime"))
+        assertTrue(
+            "Android's installer, never a silent root trick",
+            t.contains("PackageInstaller") && !t.contains("Runtime.getRuntime"),
+        )
         assertTrue("no account, key or identifier sent", !t.contains("Authorization") && !t.contains("ANDROID_ID"))
-        assertEquals("8C8B68BBE63AA42A856159AAA5B0C90CD954EEF78A980D39BCB66941753E1FC6", UpdatePolicy.RELEASE_CERT_SHA256)
+        assertEquals(
+            "8C8B68BBE63AA42A856159AAA5B0C90CD954EEF78A980D39BCB66941753E1FC6",
+            UpdatePolicy.RELEASE_CERT_SHA256,
+        )
     }
 
     @Test
     fun theDownloaderIsPinnedToChecksums() {
-        val t = sources().first { it.name == "ModelDownload.kt" }.readText()
-        assertTrue(t.contains("MessageDigest.getInstance(\"SHA-256\")") && t.contains("checksum mismatch"))
+        for (name in listOf("ModelDownload.kt", "DirectModelDownload.kt")) {
+            val t = sources().first { it.name == name }.readText()
+            assertTrue(name, t.contains("MessageDigest.getInstance(\"SHA-256\")") && t.contains("checksum mismatch"))
+        }
         for (m in VoiceModels.all) {
             assertTrue(m.url.startsWith("https://github.com/k2-fsa/sherpa-onnx/releases/download/"))
             assertEquals(64, m.sha256.length)
+            for (df in m.directFiles) {
+                assertTrue(df.url.startsWith("https://huggingface.co/csukuangfj/"))
+                assertEquals(64, df.sha256.length)
+            }
         }
     }
 }
