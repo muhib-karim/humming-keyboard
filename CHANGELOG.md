@@ -2,10 +2,17 @@
 
 ## [3.4.2] - 2026-12-19
 
-Fixes the Android `ForegroundServiceDidNotStartInTimeException` crash in `DictationService` reported on Android 17 (`sdk=37`). Versions: Android `3.4.2` (`versionCode 3402`), desktop / core / `humming-core-fast` `3.4.2`, iOS `3.4.2` (build `3402`).
+Fixes the Android `ForegroundServiceDidNotStartInTimeException` crash in `DictationService` reported on Android 17 (`sdk=37`) and eliminates initial keyboard and voice activation stalls. Versions: Android `3.4.2` (`versionCode 3402`), desktop / core / `humming-core-fast` `3.4.2`, iOS `3.4.2` (build `3402`).
 
 - **Dictation Foreground Service Crash Fix (`keyboard/`)**: Switched `DictationService.begin()` from `Context.startForegroundService()` to `Context.startService()` so Android never imposes a fatal 5 s `fgRequired` deadline if microphone foreground-service promotion is refused (Android 14–17 while-in-use IME restrictions), if dictation stops before `onStartCommand()` executes, or if the main thread stalls under memory pressure. `onStartCommand()` still promotes immediately to `FOREGROUND_SERVICE_TYPE_MICROPHONE` when allowed, cleanly stops on `ACTION_STOP`, null intents, rapid `begin()` → `end()`, or promotion failure, and removes the foreground notification on destroy. Removed obsolete `SDK_INT >= O` guards (`minSdk = 26`).
-- **Regression Tests (`keyboard/`)**: Added 6 Robolectric tests in `DictationServiceTest.kt` verifying `startService`-only launch, foreground microphone promotion and destroy cleanup, rapid `begin()` → `end()` abort, `ACTION_STOP` handling, background-blocked `startService()`, and null-intent restarts.
+- **Faster Initial Loading & Activation (`keyboard/`)**:
+  - Snapshotted `NlpManager.providers` before slow dictionary I/O in `preload()` so main-thread `runBlocking` suggestion lookups no longer freeze the UI for 1–2 s on first keyboard open.
+  - Added `DeferredSegmenter` in `StreamingSession.kt` to initialize `SileroSegmenter` (`libsherpa-onnx-jni.so` + `silero_vad.onnx`) on the background `humming-stt` thread instead of blocking the main thread on the first mic tap.
+  - Stopped `CoreLoader.shouldUnloadOnTrim()` from evicting the idle speech model on `TRIM_MEMORY_UI_HIDDEN` (level 20) whenever the keyboard hides, and made `VoiceModelPrewarmer` reloadable after genuine memory trims with a `400 ms` delay (`0 ms` right after download) at `NORM_PRIORITY - 1` without redundant `warmup()` lock stalls.
+  - Cached `ModelStore.totalRamMb()` and short-circuited `ModelDownloader.ensure()` before `ConnectivityManager` IPC when the model is already ready.
+  - Prioritized `FlorisPreferenceStore.initAndroid` on `Dispatchers.IO`, moved stale-only `cacheDir` cleanup (>30 s) off the main thread in `FlorisApplication.init()`, and moved `DefaultEmojiCompatConfig.create()` + `load()` off the main thread in `FlorisEmojiCompat` (keeping `EmojiCompat.reset()` on `Main.immediate`).
+  - Initialized Android 14+ enabled/selected IME state synchronously in `InputMethodUtils`, refreshed immediately on `Lifecycle.Event.ON_RESUME`, and lowered poll delay from `500 ms` to `200 ms`.
+- **Regression Tests (`keyboard/`)**: Added 6 Robolectric tests in `DictationServiceTest.kt`, 4 unit tests in `DeferredSegmenterTest.kt`, and `TRIM_MEMORY_UI_HIDDEN` / `CoreLoader.isLoaded()` assertions in `VoiceMemoryTest.kt`.
 
 ## [3.4.1] - 2026-12-19
 

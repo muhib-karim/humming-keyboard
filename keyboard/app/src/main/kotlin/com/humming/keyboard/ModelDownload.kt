@@ -98,11 +98,18 @@ object ModelPolicy {
 }
 object ModelStore {
     private const val OK = ".verified"
-    fun totalRamMb(ctx: Context): Long = runCatching {
-        val mi = ActivityManager.MemoryInfo()
-        ctx.getSystemService(ActivityManager::class.java).getMemoryInfo(mi)
-        mi.totalMem / 1_000_000
-    }.getOrDefault(0L)
+
+    @Volatile private var cachedRamMb: Long = -1L
+    fun totalRamMb(ctx: Context): Long {
+        if (cachedRamMb > 0L) return cachedRamMb
+        val ram = runCatching {
+            val mi = ActivityManager.MemoryInfo()
+            ctx.getSystemService(ActivityManager::class.java).getMemoryInfo(mi)
+            mi.totalMem / 1_000_000
+        }.getOrDefault(0L)
+        if (ram > 0L) cachedRamMb = ram
+        return ram
+    }
     fun current(ctx: Context): VoiceModel = VoiceModels.resolve(Prefs.voiceModel(ctx), totalRamMb(ctx))
     fun root(ctx: Context): File = File(ctx.filesDir, "models")
     fun dir(ctx: Context, m: VoiceModel): File = File(root(ctx), m.dirName)
@@ -488,9 +495,15 @@ object ModelDownloader {
             if (state.modelId == m.id || !userForced) return ModelStore.ready(app, m)
             generation.incrementAndGet()
         }
+        val ready = ModelStore.ready(app, m)
+        if (ready) {
+            if (!state.ready || state.modelId != m.id) {
+                publish(State(true, false, FULL_PCT, m.diskBytes, null, modelId = m.id, stage = "ready"))
+            }
+            return true
+        }
         val (online, unmetered) = network(app)
-        val decision = ModelPolicy.decide(ModelStore.ready(app, m), online, unmetered, Prefs.wifiOnly(app), userForced)
-        val readyNow = decision == ModelPolicy.Decision.ALREADY_THERE
+        val decision = ModelPolicy.decide(false, online, unmetered, Prefs.wifiOnly(app), userForced)
         when (decision) {
             ModelPolicy.Decision.ALREADY_THERE -> if (!state.ready || state.modelId != m.id) {
                 publish(State(true, false, FULL_PCT, m.diskBytes, null, modelId = m.id, stage = "ready"))
@@ -501,7 +514,7 @@ object ModelDownloader {
                 publish(State(false, false, 0, 0, null, waiting = "wifi", modelId = m.id))
             ModelPolicy.Decision.DOWNLOAD -> startWorker(app, m, userForced)
         }
-        return readyNow
+        return false
     }
     private fun startWorker(app: Context, m: VoiceModel, userForced: Boolean) {
         val myGen = generation.incrementAndGet()

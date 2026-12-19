@@ -1,6 +1,7 @@
 package com.humming.keyboard
 
 import android.app.Application
+import android.app.Service
 import android.content.ComponentName
 import android.content.ContextWrapper
 import android.content.Intent
@@ -136,10 +137,10 @@ class DictationServiceTest {
     @Test
     fun nullIntentAbortsWithoutStartingForeground() {
         assertTrue(DictationService.begin(app))
-        val controller = Robolectric.buildService(DictationService::class.java)
-            .create()
-            .startCommand(0, 1)
-        val shadow = shadowOf(controller.get())
+        val controller = Robolectric.buildService(DictationService::class.java).create()
+        val service = controller.get()
+        assertEquals(Service.START_NOT_STICKY, service.onStartCommand(null, 0, 1))
+        val shadow = shadowOf(service)
 
         assertTrue(shadow.isStoppedBySelf)
         assertNull(shadow.lastForegroundNotification)

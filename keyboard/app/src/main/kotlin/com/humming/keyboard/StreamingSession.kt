@@ -43,8 +43,11 @@ class StreamingSession(
         synchronized(queued) { queued.addLast(seg) }
         worker.execute { transcribeQueued() }
     }
-    private val segmenter: SpeechSegmenter = SileroSegmenter.create(app, onSegment)
-        ?: EnergySegmenter(Segmenter(minSegSec = 1.0, maxSegSec = MAX_SEG_SEC, onSegment = onSegment))
+    private val deferredSegmenter = DeferredSegmenter {
+        SileroSegmenter.create(app, onSegment)
+            ?: EnergySegmenter(Segmenter(minSegSec = 1.0, maxSegSec = MAX_SEG_SEC, onSegment = onSegment))
+    }
+    private val segmenter: SpeechSegmenter = deferredSegmenter
 
     @Volatile private var engine: LocalEngine? = null
 
@@ -62,6 +65,7 @@ class StreamingSession(
             runCatching {
                 CoreLoader.whyUnavailable(app)?.let { throw TranscriberUnavailable(it) }
                 if (!ModelStore.ready(app, model)) throw TranscriberUnavailable("the speech model is still downloading")
+                deferredSegmenter.ensureReady()
                 engine = CoreLoader.acquire(app, model)
                 acquired.set(true)
                 if (closed) releaseEngine()
@@ -194,6 +198,37 @@ interface SpeechSegmenter {
     fun feed(samples: ShortArray, n: Int)
     fun flush()
     fun release() = Unit
+}
+internal class DeferredSegmenter(private val factory: () -> SpeechSegmenter) : SpeechSegmenter {
+    @Volatile private var delegate: SpeechSegmenter? = null
+
+    @Volatile private var released = false
+
+    override val name: String get() = delegate?.name ?: "silero"
+    override val segmentsEmitted: Int get() = delegate?.segmentsEmitted ?: 0
+
+    @Synchronized
+    fun ensureReady(): SpeechSegmenter? {
+        if (released) return null
+        return delegate ?: factory().also { delegate = it }
+    }
+
+    @Synchronized
+    override fun feed(samples: ShortArray, n: Int) {
+        ensureReady()?.feed(samples, n)
+    }
+
+    @Synchronized
+    override fun flush() {
+        if (!released) delegate?.flush()
+    }
+
+    @Synchronized
+    override fun release() {
+        released = true
+        delegate?.release()
+        delegate = null
+    }
 }
 class EnergySegmenter(private val s: Segmenter) : SpeechSegmenter {
     override val name = "energy"
