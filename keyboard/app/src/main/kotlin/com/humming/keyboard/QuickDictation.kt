@@ -128,6 +128,7 @@ class QuickDictationActivity : ComponentActivity() {
     private val main = Handler(Looper.getMainLooper())
     private val sheetState = MutableStateFlow(VoiceState(open = true, phase = VoiceState.Phase.PREPARING))
     private val levelMeter = VoiceLevelMeter()
+    private var audioFocus: DictationAudioFocus.Handle? = null
     private var recorder: WavRecorder? = null
     private var session: StreamingSession? = null
     private var mutedSamplesRemaining = 0
@@ -189,11 +190,14 @@ class QuickDictationActivity : ComponentActivity() {
         val r = WavRecorder(ctx = app, onChunk = { buf, n ->
             mutedSamplesRemaining = deliverQuickChunk(s, buf, n, mutedSamplesRemaining, ::updateLevel)
         })
+        val focus = DictationAudioFocus.acquire(app)
         if (!r.start()) {
+            focus?.release()
             s.cancel()
             failSheet("Couldn't open the microphone")
             return
         }
+        audioFocus = focus
         session = s
         recorder = r
         DictationSounds.play(app, DictationSounds.Cue.START)
@@ -224,13 +228,19 @@ class QuickDictationActivity : ComponentActivity() {
     private fun finishAndCopy() {
         val r = recorder ?: return
         val s = session ?: return
+        val focus = audioFocus
         recorder = null
         session = null
+        audioFocus = null
         DictationSounds.play(this, DictationSounds.Cue.STOP)
         sheetState.update { it.copy(phase = VoiceState.Phase.FINISHING, level = 0f, levels = emptyList()) }
         Thread({
             val result = runCatching {
-                r.stop(keepAudio = false)
+                try {
+                    r.stop(keepAudio = false)
+                } finally {
+                    focus?.release()
+                }
                 s.finish()
             }
             main.post {
@@ -271,13 +281,21 @@ class QuickDictationActivity : ComponentActivity() {
     private fun stopCaptureSilently() {
         val r = recorder
         val s = session
+        val focus = audioFocus
         recorder = null
         session = null
+        audioFocus = null
         if (r != null || s != null) {
             Thread({
-                runCatching { r?.stop(keepAudio = false) }
-                runCatching { s?.cancel() }
+                try {
+                    runCatching { r?.stop(keepAudio = false) }
+                } finally {
+                    focus?.release()
+                    runCatching { s?.cancel() }
+                }
             }, "humming-quick-cancel").start()
+        } else {
+            focus?.release()
         }
     }
 

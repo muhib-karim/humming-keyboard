@@ -16,6 +16,7 @@ object Prefs {
     const val KEY_WIFI_ONLY = "model_wifi_only"
     const val KEY_VOICE_MODEL = "voice_model"
     const val KEY_BT_MIC = "bluetooth_mic"
+    const val KEY_PAUSE_MEDIA = "pause_media"
     const val KEY_INCOGNITO = "voice_incognito"
     const val KEY_LIVE_TYPING = "live_typing"
     const val KEY_ENGINE = "speech_engine"
@@ -51,6 +52,7 @@ object Prefs {
     fun wifiOnly(ctx: Context): Boolean = bool(ctx, KEY_WIFI_ONLY, true)
     fun voiceModel(ctx: Context): String = str(ctx, KEY_VOICE_MODEL, VoiceModels.FAST.id)
     fun bluetoothMic(ctx: Context): Boolean = bool(ctx, KEY_BT_MIC, true)
+    fun pauseMedia(ctx: Context): Boolean = bool(ctx, KEY_PAUSE_MEDIA, true)
     fun voiceIncognito(ctx: Context): Boolean = bool(ctx, KEY_INCOGNITO, false)
     fun dictionaryText(ctx: Context): String = str(ctx, KEY_DICTIONARY, "")
     fun liveTyping(ctx: Context): Boolean = bool(ctx, KEY_LIVE_TYPING, true)

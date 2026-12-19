@@ -209,6 +209,12 @@ fun VoiceScreen() = FlorisScreen {
                 Prefs.bluetoothMic(app),
             )
             ToggleRow(
+                "Pause media while dictating",
+                "Pauses videos and music when the microphone starts and resumes them when you stop.",
+                Prefs.KEY_PAUSE_MEDIA,
+                Prefs.pauseMedia(app),
+            )
+            ToggleRow(
                 "Voice incognito",
                 "No voice history. Keyboard incognito also turns this on and keeps nothing in the clipboard.",
                 Prefs.KEY_INCOGNITO,
