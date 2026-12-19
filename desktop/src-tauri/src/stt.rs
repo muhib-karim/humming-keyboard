@@ -1,4 +1,4 @@
-//! On-device speech-to-text through sherpa-onnx 1.13.8 (Moonshine v2 + Parakeet CTC/TDT, 16 kHz).
+//! On-device speech-to-text through sherpa-onnx 2.0.4 (Moonshine v2 + Parakeet CTC/TDT, 16 kHz).
 
 use crate::models::{dir_for, Kind, VoiceModel};
 use sherpa_onnx::{OfflineModelConfig, OfflineMoonshineModelConfig, OfflineNemoEncDecCtcModelConfig, OfflineRecognizer, OfflineRecognizerConfig, OfflineTransducerModelConfig};

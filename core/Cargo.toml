@@ -1,6 +1,6 @@
 [package]
 name = "humming-core"
-version = "3.1.0"
+version = "3.2.0"
 edition = "2021"
 description = "Humming core: VAD, whisper.cpp speech-to-text and dictation cleanup"
 license = "Apache-2.0"

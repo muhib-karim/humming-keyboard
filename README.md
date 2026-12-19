@@ -3,7 +3,7 @@
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/banner.png">
       <source media="(prefers-color-scheme: light)" srcset="docs/banner-light.png">
-      <img src="docs/banner.png" alt="Humming Keyboard v3.1 — Speak naturally. Typed on your silicon." width="100%">
+      <img src="docs/banner.png" alt="Humming Keyboard v3.2 — Speak naturally. Typed on your silicon." width="100%">
     </picture>
   </a>
 </p>
@@ -15,9 +15,9 @@
 **Offline voice typing, dual-track meetings, native CLI & 10-tool MCP — on your silicon.**
 
 <p align="center">
-  <a href="#download"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/btn-download-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/assets/brand/btn-download-light.svg"><img src="docs/assets/brand/btn-download-dark.svg" alt="Download v3.1.0" height="40"></picture></a>&nbsp;
+  <a href="#download"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/btn-download-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/assets/brand/btn-download-light.svg"><img src="docs/assets/brand/btn-download-dark.svg" alt="Download v3.2.0" height="40"></picture></a>&nbsp;
   <a href="https://muhib-karim.github.io/humming-keyboard/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/btn-site-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/assets/brand/btn-site-light.svg"><img src="docs/assets/brand/btn-site-dark.svg" alt="Live Website and Sandbox" height="40"></picture></a>&nbsp;
-  <a href="https://github.com/muhib-karim/humming-keyboard/releases/tag/v3.1.0"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/btn-releases-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/assets/brand/btn-releases-light.svg"><img src="docs/assets/brand/btn-releases-dark.svg" alt="All 16 Release Assets" height="40"></picture></a>&nbsp;
+  <a href="https://github.com/muhib-karim/humming-keyboard/releases/tag/v3.2.0"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/btn-releases-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/assets/brand/btn-releases-light.svg"><img src="docs/assets/brand/btn-releases-dark.svg" alt="All 16 Release Assets" height="40"></picture></a>&nbsp;
   <a href="#benchmarks"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/btn-benchmarks-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/assets/brand/btn-benchmarks-light.svg"><img src="docs/assets/brand/btn-benchmarks-dark.svg" alt="Benchmarks and Proof" height="40"></picture></a>
 </p>
 
@@ -33,11 +33,11 @@ After setup, speech recognition and cleanup run on your device with zero account
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/showcase-platforms-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="docs/showcase-platforms-light.png">
-    <img src="docs/showcase-platforms-dark.png" alt="Humming v3.1 across Windows, macOS, Linux, Android 14 IME, and iPhone" width="100%">
+    <img src="docs/showcase-platforms-dark.png" alt="Humming v3.2 across Windows, macOS, Linux, Android 14 IME, and iPhone" width="100%">
   </picture>
 </p>
 
-## Download v3.1.0 & Quickstart
+## Download v3.2.0 & Quickstart
 
 <a id="download"></a><a id="install"></a>
 
@@ -45,19 +45,19 @@ After setup, speech recognition and cleanup run on your device with zero account
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/showcase-downloads-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="docs/showcase-downloads-light.png">
-    <img src="docs/showcase-downloads-dark.png" alt="Humming v3.1.0 multi-platform installers for Android, iOS, Windows, macOS, and Linux" width="100%">
+    <img src="docs/showcase-downloads-dark.png" alt="Humming v3.2.0 multi-platform installers for Android, iOS, Windows, macOS, and Linux" width="100%">
   </picture>
 </p>
 
-| Platform | Direct Download (`v3.1.0`) | Alternate / Guide | First-Run Notes |
+| Platform | Direct Download (`v3.2.0`) | Alternate / Guide | First-Run Notes |
 |---|---|---|---|
-| **Android** 8.0+ (ARM64) | [`Humming-3.1.0.apk`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.1.0/Humming-3.1.0.apk) (`32.9 MB`) | [`Humming-3.1.0.aab`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.1.0/Humming-3.1.0.aab) (`37.1 MB`) | Enable Humming keyboard, grant mic, tap mic to fetch Fast (`104 MB`). |
-| **iPhone / iPad** (iOS 16+) | [`Humming_3.1.0_unsigned.ipa`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.1.0/Humming_3.1.0_unsigned.ipa) (`0.7 MB`) | [Sideload guide](docs/IOS_SIDELOAD.md) | Sideload with AltStore / Sideloadly / Xcode using Apple on-device speech. |
-| **Windows** 10/11 x64 | [`Humming_3.1.0_x64-setup.exe`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.1.0/Humming_3.1.0_x64-setup.exe) (`8.5 MB`) | [`Humming_3.1.0_x64_en-US.msi`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.1.0/Humming_3.1.0_x64_en-US.msi) (`12.0 MB`) | Native WASAPI loopback; SmartScreen → **More info** → **Run anyway**. |
-| **macOS** 11+ (Universal) | [`Humming_3.1.0_universal.dmg`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.1.0/Humming_3.1.0_universal.dmg) (`24.4 MB`) | [`Humming_3.1.0_universal.app.tar.gz`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.1.0/Humming_3.1.0_universal.app.tar.gz) (`25.0 MB`) | Drag to Applications, allow Mic & Accessibility; Open Anyway once. |
-| **Linux** x86-64 | [`Humming_3.1.0_amd64.AppImage`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.1.0/Humming_3.1.0_amd64.AppImage) (`94.2 MB`) | [`Humming_3.1.0_amd64.deb`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.1.0/Humming_3.1.0_amd64.deb) (`17.4 MB`) | `chmod +x` AppImage or `sudo apt install`; PipeWire loopback built in. |
+| **Android** 8.0+ (ARM64) | [`Humming-3.2.0.apk`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/Humming-3.2.0.apk) (`32.9 MB`) | [`Humming-3.2.0.aab`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/Humming-3.2.0.aab) (`37.1 MB`) | Enable Humming keyboard, grant mic, tap mic to fetch Fast (`104 MB`). |
+| **iPhone / iPad** (iOS 16+) | [`Humming_3.2.0_unsigned.ipa`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/Humming_3.2.0_unsigned.ipa) (`0.7 MB`) | [Sideload guide](docs/IOS_SIDELOAD.md) | Sideload with AltStore / Sideloadly / Xcode using Apple on-device speech. |
+| **Windows** 10/11 x64 | [`Humming_3.2.0_x64-setup.exe`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/Humming_3.2.0_x64-setup.exe) (`8.5 MB`) | [`Humming_3.2.0_x64_en-US.msi`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/Humming_3.2.0_x64_en-US.msi) (`12.0 MB`) | Native WASAPI loopback; SmartScreen → **More info** → **Run anyway**. |
+| **macOS** 11+ (Universal) | [`Humming_3.2.0_universal.dmg`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/Humming_3.2.0_universal.dmg) (`24.4 MB`) | [`Humming_3.2.0_universal.app.tar.gz`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/Humming_3.2.0_universal.app.tar.gz) (`25.0 MB`) | Drag to Applications, allow Mic & Accessibility; Open Anyway once. |
+| **Linux** x86-64 | [`Humming_3.2.0_amd64.AppImage`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/Humming_3.2.0_amd64.AppImage) (`94.2 MB`) | [`Humming_3.2.0_amd64.deb`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/Humming_3.2.0_amd64.deb) (`17.4 MB`) | `chmod +x` AppImage or `sudo apt install`; PipeWire loopback built in. |
 
-**Verified artifacts:** [`SHA256SUMS.txt`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.1.0/SHA256SUMS.txt) · [`v3.1.0` Release Notes (16 assets)](https://github.com/muhib-karim/humming-keyboard/releases/tag/v3.1.0) · Live feeds: [`latest.json`](https://muhib-karim.github.io/humming-keyboard/updates/latest.json) · [`android.json`](https://muhib-karim.github.io/humming-keyboard/updates/android.json)
+**Verified artifacts:** [`SHA256SUMS.txt`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/SHA256SUMS.txt) · [`v3.2.0` Release Notes (16 assets)](https://github.com/muhib-karim/humming-keyboard/releases/tag/v3.2.0) · Live feeds: [`latest.json`](https://muhib-karim.github.io/humming-keyboard/updates/latest.json) · [`android.json`](https://muhib-karim.github.io/humming-keyboard/updates/android.json)
 
 ### Quickstart & Native CLI
 
@@ -78,7 +78,7 @@ humming status                         # check local-api.json loopback server & 
 
 ```sh
 sha256sum -c SHA256SUMS.txt --ignore-missing
-apksigner verify --print-certs Humming-3.1.0.apk
+apksigner verify --print-certs Humming-3.2.0.apk
 # Signer #1 certificate SHA-256 digest:
 # 8c8b68bbe63aa42a856159aaa5b0c90cd954eef78a980d39bcb66941753e1fc6
 ```
@@ -88,20 +88,20 @@ apksigner verify --print-certs Humming-3.1.0.apk
 
 </details>
 
-## What's New in v3.1
+## What's New in v3.2
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/showcase-features-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="docs/showcase-features-light.png">
-    <img src="docs/showcase-features-dark.png" alt="Humming v3.1 capabilities: Botless Meetings, CLI and 10-tool MCP, Smart Double-Tap Lock, DevVocab, and Android Avro Bangla" width="100%">
+    <img src="docs/showcase-features-dark.png" alt="Humming v3.2 capabilities: Botless Meetings, CLI and 10-tool MCP, Smart Double-Tap Lock, DevVocab, and Android Avro Bangla" width="100%">
   </picture>
 </p>
 
-- **Smart Double-Tap Lock & Floating Overlay**: Hold `Ctrl/Cmd+Shift+Space` for push-to-talk or double-tap to lock hands-free inside the matte Atelier overlay pill (`0:12` timer, 5 Rose Garnet bars, `Ctrl/Cmd+Shift+E` Command Mode, `Ctrl/Cmd+Shift+V` re-paste).
-- **Native CLI, `/v1/streams` & 10-Tool MCP**: Run `humming transcribe`, `humming mcp` (stdio JSON-RPC 2.0, 10 tools), `humming cleanup`, `humming bangla`, and `humming status` against `local-api.json` loopback discovery (`127.0.0.1`).
-- **Botless Dual-Track Meetings Pro**: Capture mic (`[You]`) and OS loopback (`[Remote]` WASAPI/PipeWire) simultaneously with speaker filters, 10-minute **Catch Me Up**, Ask Across Meetings, and `.md`/`.json` export.
-- **FastAnything Core (`humming-core-fast`) & 3-Way Parity**: Fat-LTO Rust + WASM core delivering **289.01×** faster 8k BK-Tree autocorrect, **5.86×** faster Avro Bangla phonetic typing, **1.47×** faster VAD, and **-5.47%** Tech WER via `vocab.rs` across Rust, Kotlin, and Swift.
+- **Zero-CVE `sherpa-onnx 2.0.4` & `tauri 2.13.1` Stack**: Upgraded desktop and Android to `sherpa-onnx 2.0.4` and desktop to `tauri 2.13.1` (`gtk 0.19`, `webkit2gtk 3.1`, `glib 0.22.11`, `zip 9.9.0`), clearing all Dependabot security advisories (`0` open alerts).
+- **Cancel Autocorrect on Erase (Android + iPhone & iPad)**: Full `AutoCorrectUndo` + `AutoCorrectEngine` + `AutoCorrectSession` support on iOS alongside Android (`DevVocab` casing, 53 typo/contraction rules, single-word `spoken -> written` overrides, and re-autocorrect suppression).
+- **Smart Double-Tap Lock, CLI & 10-Tool MCP**: Hold `Ctrl/Cmd+Shift+Space` or double-tap to lock hands-free inside the matte Atelier overlay pill; run `humming transcribe`, `humming mcp` (stdio JSON-RPC 2.0, 10 tools), `/v1/streams`, `humming cleanup`, `humming bangla`, and `humming status` against `local-api.json` loopback discovery (`127.0.0.1`).
+- **Botless Dual-Track Meetings Pro & FastAnything Core**: Capture mic (`[You]`) and OS loopback (`[Remote]` WASAPI/PipeWire) simultaneously with 10-minute **Catch Me Up**, Ask Across Meetings, `.md`/`.json` export, and Fat-LTO Rust + WASM (**289.01×** BK-Tree autocorrect, **5.86×** Avro Bangla, **1.47×** VAD, **-5.47%** Tech WER).
 
 ## Walkthroughs & Screenshots
 
@@ -132,7 +132,7 @@ apksigner verify --print-certs Humming-3.1.0.apk
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/showcase-pipeline-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="docs/showcase-pipeline-light.png">
-    <img src="docs/showcase-pipeline-dark.png" alt="Humming v3.1 on-device pipeline: Capture, 80 Hz HPF + Sinc DSP, ONNX ASR, FastAnything Core, and Output" width="100%">
+    <img src="docs/showcase-pipeline-dark.png" alt="Humming v3.2 on-device pipeline: Capture, 80 Hz HPF + Sinc DSP, ONNX ASR, FastAnything Core, and Output" width="100%">
   </picture>
 </p>
 
@@ -140,7 +140,7 @@ apksigner verify --print-certs Humming-3.1.0.apk
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/showcase-benchmarks-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="docs/showcase-benchmarks-light.png">
-    <img src="docs/showcase-benchmarks-dark.png" alt="Humming v3.1 WER accuracy, 8.5 MB installer footprint, FastAnything WASM speedups, and DevVocab A/B gate" width="100%">
+    <img src="docs/showcase-benchmarks-dark.png" alt="Humming v3.2 WER accuracy, 8.5 MB installer footprint, FastAnything WASM speedups, and DevVocab A/B gate" width="100%">
   </picture>
 </p>
 
@@ -171,7 +171,7 @@ apksigner verify --print-certs Humming-3.1.0.apk
 
 | Product | Offline Default | Mobile IME & iOS | Botless Meetings | CLI, Streams & Local MCP | Win `.exe` Size | Price & License |
 |---|---|---|---|---|---:|---|
-| **Humming v3.1** | ✅ Parakeet / Apple on-device | ✅ Android IME + iOS | ✅ Dual-track `[You]`+`[Remote]` | ✅ CLI, `/v1/streams`, **10-tool MCP** | **8.5 MB** | **$0 · Apache-2.0** |
+| **Humming v3.2** | ✅ Parakeet / Apple on-device | ✅ Android IME + iOS | ✅ Dual-track `[You]`+`[Remote]` | ✅ CLI, `/v1/streams`, **10-tool MCP** | **8.5 MB** | **$0 · Apache-2.0** |
 | **Hex (Anomaly)** | ✅ Local Rust + GPU | ◐ Mobile in dev / TestFlight | ◐ Labs Meetings (macOS) | ✅ CLI, `hex mcp` stdio, `/streams` | 77.2 MB | $0 · MIT |
 | **Superwhisper** | ✅ Local models | ◐ App · No full IME | ◐ File transcription | — None | Closed | Free local / $8.49 mo |
 | **Wispr Flow** | — Cloud ASR | ◐ Cloud keyboard | ◐ Cloud Notetaker | — None | Closed | 2k/wk free / $12–15 mo |
@@ -180,7 +180,7 @@ apksigner verify --print-certs Humming-3.1.0.apk
 
 > Verified from public docs & release feeds in **[COMPETITORS.md](COMPETITORS.md)**. **Where Humming still trails:** offline Bangla voice dictation isn't available yet (Avro Bangla is phonetic typing), desktop commits final text on hotkey release with rolling overlay drafts rather than token-by-token live paste into external editors, macOS remote meeting audio requires a virtual loopback device (BlackHole), and iOS ships as an unsigned sideload IPA.
 
-## v3.1 Launch Poster
+## v3.2 Launch Poster
 
 <a id="poster"></a>
 
@@ -188,7 +188,7 @@ apksigner verify --print-certs Humming-3.1.0.apk
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/poster.png">
     <source media="(prefers-color-scheme: light)" srcset="docs/poster-light.png">
-    <img src="docs/poster.png" alt="Humming Keyboard v3.1 Launch Poster" width="100%">
+    <img src="docs/poster.png" alt="Humming Keyboard v3.2 Launch Poster" width="100%">
   </picture>
 </p>
 
@@ -222,9 +222,9 @@ CI (`.github/workflows/`): `ci.yml`, `keyboard.yml`, `android-emulator.yml`, `qu
 </details>
 
 <details>
-<summary><strong>Earlier Releases (v3.0 → v1.7) &amp; Documentation Index</strong></summary>
+<summary><strong>Earlier Releases (v3.1 → v1.7) &amp; Documentation Index</strong></summary>
 
-- **Release History ([`CHANGELOG.md`](CHANGELOG.md))**: `v3.0` introduced FastAnything (`humming-core-fast`), 3-way `DevVocab` + Bangla + Snippet parity, Dual-Track Catch Me Up, and Atelier Ink & Alabaster; `v2.0` added Dual-Track Botless Meetings, loopback MCP, live overlay drafts, and Whisper Mode; `v1.9` added Command Mode and local HTTP API; `v1.8` added VoiceEdit across 36 vectors + Parakeet Multilingual; `v1.7.x` added spoken lists, Avro Bangla QWERTY, and Android 14 CI emulator gates.
+- **Release History ([`CHANGELOG.md`](CHANGELOG.md))**: `v3.1` added `humming` CLI + `humming mcp` stdio, `/v1/streams`, 10-tool MCP, Smart Double-Tap Lock, WAV transcription, and Atelier visual showcase; `v3.0` introduced FastAnything (`humming-core-fast`), 3-way `DevVocab` + Bangla + Snippet parity, Dual-Track Catch Me Up, and Atelier Ink & Alabaster; `v2.0` added Dual-Track Botless Meetings, loopback MCP, live overlay drafts, and Whisper Mode; `v1.9` added Command Mode and local HTTP API; `v1.8` added VoiceEdit across 36 vectors + Parakeet Multilingual; `v1.7.x` added spoken lists, Avro Bangla QWERTY, and Android 14 CI emulator gates.
 - **Docs**: [User Guide](docs/USER_GUIDE.md) · [Architecture](docs/ARCHITECTURE.md) · [Benchmarks](docs/BENCHMARKS.md) · [Brand & Design](docs/BRAND.md) · [Release Readiness](docs/RELEASE_READINESS.md) · [Device Checks](docs/DEVICE_CHECKS.md) · [Static Analysis](docs/ci/STATIC_ANALYSIS.md) · [Coverage](docs/ci/COVERAGE.md) · [All Docs](docs/README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code of Conduct](CODE_OF_CONDUCT.md).
 
 </details>

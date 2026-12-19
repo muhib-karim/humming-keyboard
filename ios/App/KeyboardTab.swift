@@ -4,7 +4,9 @@ import UIKit
 
 struct KeyboardTab: View {
     @EnvironmentObject var dictation: Dictation
+    @EnvironmentObject var settings: AppSettings
     @State private var tryText = ""
+    @State private var autoCorrectSession = AutoCorrectSession()
     @State private var banglaPadExpanded = false
     @State private var banglaInput = ""
     @State private var copiedBangla: String?
@@ -50,8 +52,9 @@ struct KeyboardTab: View {
             }
             .background(Brand.paper)
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                KeyboardView(dictation: dictation.committed, showGlobe: true, onInsert: { tryText += $0 },
-                             onBackspace: { if !tryText.isEmpty { tryText.removeLast() } })
+                KeyboardView(dictation: dictation.committed, showGlobe: true, onInsert: applyPreviewInsert,
+                             onBackspace: applyPreviewBackspace,
+                             onInsertDictation: { autoCorrectSession.invalidatePending(); tryText += $0 })
             }
             .atelierNavBar("Keyboard")
         }
@@ -74,7 +77,10 @@ struct KeyboardTab: View {
                     padBtn(copied ? "Copied" : "Copy Bangla", copied ? "checkmark" : "doc.on.doc", disabled: banglaOutput.isEmpty) {
                         UIPasteboard.general.string = banglaOutput; copiedBangla = banglaOutput
                     }
-                    padBtn("Insert", "text.insert", disabled: banglaOutput.isEmpty) { tryText += banglaOutput }
+                    padBtn("Insert", "text.insert", disabled: banglaOutput.isEmpty) {
+                        autoCorrectSession.invalidatePending()
+                        tryText += banglaOutput
+                    }
                     Button(role: .destructive) { banglaInput = ""; copiedBangla = nil } label: {
                         Label("Clear", systemImage: "trash").frame(minHeight: 44)
                     }.buttonStyle(.borderless).disabled(banglaInput.isEmpty)
@@ -85,6 +91,26 @@ struct KeyboardTab: View {
             HStack(spacing: 8) { AtelierHeading(text: "Bangla Phonetic Quick Pad"); Spacer(minLength: 8); AtelierPill(text: "Avro · Offline") }
         }
         .tint(Brand.accentText).atelierCard()
+    }
+
+    private func applyPreviewInsert(_ text: String) {
+        let effect = autoCorrectSession.handleInsert(
+            text, contextBefore: tryText,
+            autoCorrectEnabled: settings.autoCorrect,
+            cancelOnEraseEnabled: settings.cancelAutoCorrectOnErase,
+            customWords: settings.customWords
+        )
+        if effect.deleteCount > 0 { tryText.removeLast(min(effect.deleteCount, tryText.count)) }
+        tryText += effect.insertText
+    }
+
+    private func applyPreviewBackspace() {
+        let effect = autoCorrectSession.handleBackspace(
+            contextBefore: tryText, hasSelection: false,
+            cancelOnEraseEnabled: settings.autoCorrect && settings.cancelAutoCorrectOnErase
+        )
+        if effect.deleteCount > 0 { tryText.removeLast(min(effect.deleteCount, tryText.count)) }
+        tryText += effect.insertText
     }
 
     private func padBtn(_ title: String, _ icon: String, disabled: Bool, action: @escaping () -> Void) -> some View {

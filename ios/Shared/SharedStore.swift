@@ -6,6 +6,18 @@ import UIKit
 enum SharedStore {
     static let groupID = "group.com.humming.ios"
     static let defaults: UserDefaults = UserDefaults(suiteName: groupID) ?? .standard
+    static var autoCorrect: Bool {
+        get { defaults.object(forKey: "auto_correct") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "auto_correct") }
+    }
+    static var cancelAutoCorrectOnErase: Bool {
+        get { defaults.object(forKey: "cancel_autocorrect_on_erase") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "cancel_autocorrect_on_erase") }
+    }
+    static var customWords: [String] {
+        get { defaults.stringArray(forKey: "custom_words") ?? [] }
+        set { defaults.set(newValue, forKey: "custom_words") }
+    }
     static var voiceEdit: Bool {
         get { defaults.object(forKey: "voice_edit") as? Bool ?? true }
         set { defaults.set(newValue, forKey: "voice_edit") }

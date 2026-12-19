@@ -55,8 +55,8 @@ kotlin {
 // Humming: on-device voice engine = sherpa-onnx (Apache-2.0) running NVIDIA Parakeet (CC-BY-4.0 weights, downloaded
 // by the app on first use). The sherpa-onnx Android library is fetched once from its GitHub release and pinned by
 // SHA-256, so a fresh clone builds with plain `./gradlew assembleRelease`.
-val sherpaVersion = "1.13.8"
-val sherpaSha256 = "633c24321e06b1fe79feafa03ea16cbc0f8a286641e2da3559bac91bdb13bd96"
+val sherpaVersion = "2.0.4"
+val sherpaSha256 = "1a0408dd0b315e20c2f7a340476c56e5581e923f44e0dc38e9f7750640905efc"
 val sherpaAar: File = file("libs/sherpa-onnx-$sherpaVersion.aar").also { aar ->
     fun sha(f: File): String = MessageDigest.getInstance("SHA-256").let { md: MessageDigest ->
         f.inputStream().use { input ->

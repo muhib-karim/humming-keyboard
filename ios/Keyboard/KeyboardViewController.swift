@@ -7,6 +7,8 @@ final class KeyboardViewController: UIInputViewController {
     private var host: UIHostingController<KeyboardView>?
     private var lastDictationInsert: String?
     private var lastDictationDocument: UUID?
+    private let autoCorrectSession = AutoCorrectSession()
+    private var isApplyingEdit = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -25,15 +27,60 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewWillAppear(_ animated: Bool) { super.viewWillAppear(animated); host?.rootView = makeView() }
 
+    override func textDidChange(_ textInput: UITextInput?) {
+        super.textDidChange(textInput)
+        guard !isApplyingEdit else { return }
+        autoCorrectSession.syncContext(textDocumentProxy.documentContextBeforeInput ?? "")
+    }
+
     private func makeView() -> KeyboardView {
         KeyboardView(
             dictation: pendingDictation(), showGlobe: needsInputModeSwitchKey, canPaste: hasFullAccess,
-            onInsert: { [weak self] s in self?.textDocumentProxy.insertText(s) },
-            onBackspace: { [weak self] in self?.textDocumentProxy.deleteBackward() },
+            onInsert: { [weak self] s in self?.applyInsert(s) },
+            onBackspace: { [weak self] in self?.applyBackspace() },
             onNextKeyboard: { [weak self] in self?.advanceToNextInputMode() },
-            onPaste: { [weak self] in if let s = UIPasteboard.general.string { self?.textDocumentProxy.insertText(s) } },
+            onPaste: { [weak self] in
+                guard let self = self, let s = UIPasteboard.general.string else { return }
+                self.autoCorrectSession.invalidatePending()
+                self.textDocumentProxy.insertText(s)
+            },
             onInsertDictation: { [weak self] s in self?.insertDictation(s) }
         )
+    }
+
+    private func applyInsert(_ s: String) {
+        let proxy = textDocumentProxy
+        if !(proxy.selectedText ?? "").isEmpty {
+            autoCorrectSession.invalidatePending()
+            isApplyingEdit = true
+            defer { isApplyingEdit = false }
+            proxy.insertText(s)
+            return
+        }
+        let before = proxy.documentContextBeforeInput ?? ""
+        let effect = autoCorrectSession.handleInsert(
+            s, contextBefore: before, documentID: proxy.documentIdentifier,
+            autoCorrectEnabled: SharedStore.autoCorrect,
+            cancelOnEraseEnabled: SharedStore.cancelAutoCorrectOnErase,
+            customWords: SharedStore.customWords
+        )
+        isApplyingEdit = true
+        defer { isApplyingEdit = false }
+        for _ in 0..<effect.deleteCount { proxy.deleteBackward() }
+        if !effect.insertText.isEmpty { proxy.insertText(effect.insertText) }
+    }
+
+    private func applyBackspace() {
+        let proxy = textDocumentProxy, before = proxy.documentContextBeforeInput ?? ""
+        let hasSelection = !(proxy.selectedText ?? "").isEmpty
+        let effect = autoCorrectSession.handleBackspace(
+            contextBefore: before, hasSelection: hasSelection, documentID: proxy.documentIdentifier,
+            cancelOnEraseEnabled: SharedStore.autoCorrect && SharedStore.cancelAutoCorrectOnErase
+        )
+        isApplyingEdit = true
+        defer { isApplyingEdit = false }
+        for _ in 0..<effect.deleteCount { proxy.deleteBackward() }
+        if !effect.insertText.isEmpty { proxy.insertText(effect.insertText) }
     }
 
     private func pendingDictation() -> String {
@@ -42,6 +89,7 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func insertDictation(_ s: String) {
+        autoCorrectSession.invalidatePending()
         let proxy = textDocumentProxy, before = proxy.documentContextBeforeInput ?? "", spoken = SharedStore.latestUtterance
         if SharedStore.voiceEdit, !spoken.isEmpty, let r = VoiceEdit.voiceCommand(text: before, utterance: spoken, truncated: true) {
             if let out = r.outcome {

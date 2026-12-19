@@ -171,7 +171,7 @@ python3() {
 }
 '''
         for step in steps:
-            if "scripts/verify_updater.py --config" not in step and 'curl -fsS "$BASE/android.json' not in step:
+            if "scripts/verify_updater.py --config" not in step and '$BASE/android.json' not in step:
                 continue
             gate = re.search(r"if: hashFiles\('([^']+)'\) != ''", step)
             self.assertIsNotNone(gate, step)
