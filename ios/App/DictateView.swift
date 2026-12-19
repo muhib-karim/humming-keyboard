@@ -19,7 +19,7 @@ struct DictateView: View {
             }
             .background(Brand.paper)
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                primaryAction.frame(maxWidth: 600).padding(.horizontal, 16).padding(.vertical, 10).frame(maxWidth: .infinity)
+                voiceDock.frame(maxWidth: 600).padding(.horizontal, 16).padding(.vertical, 10).frame(maxWidth: .infinity)
                     .background(Brand.paper).overlay(alignment: .top) { AtelierHairline(color: palette.line) }
             }
             .atelierNavBar("Humming")
@@ -36,7 +36,6 @@ struct DictateView: View {
                     .accessibilityAddTraits(.isHeader).accessibilityIdentifier("dictation-status")
             }
             Text(phaseCopy.detail).font(.subheadline).foregroundColor(palette.muted).fixedSize(horizontal: false, vertical: true)
-            if listening { MeasuredInputLevel(tint: Brand.accent, track: palette.line, takeLevel: dictation.takeMicrophoneLevel) }
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -58,14 +57,24 @@ struct DictateView: View {
         .accessibilityLabel("\(Dictation.languageName), on-device").accessibilityIdentifier("dictation-language")
     }
 
-    private var primaryAction: some View {
-        Button { dictation.toggle() } label: {
-            Label(phaseCopy.action, systemImage: phaseCopy.icon)
-                .font(.headline).fixedSize(horizontal: false, vertical: true).foregroundColor(.white)
-                .frame(maxWidth: .infinity, minHeight: 48).padding(.horizontal, 10).padding(.vertical, 4)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Brand.accentStrong))
+    private var voiceDock: some View {
+        VStack(spacing: 6) {
+            VoiceOrbView(
+                phase: dictation.phase,
+                levels: dictation.waveLevels,
+                level: dictation.currentLevel,
+                actionLabel: phaseCopy.action,
+                diameter: 112
+            ) { dictation.toggle() }
+            .accessibilityIdentifier("mic")
+
+            HStack(spacing: 8) {
+                Text(phaseCopy.action).font(.footnote.weight(.semibold)).foregroundColor(palette.muted)
+                if dictation.phase == .listening {
+                    DictationElapsedLabel(color: palette.muted)
+                }
+            }
         }
-        .buttonStyle(.plain).disabled(dictation.phase == .finishing).accessibilityIdentifier("mic")
     }
 
     private var transcriptSurface: some View {
@@ -134,17 +143,19 @@ private struct DictatePalette {
     var line: Color { highContrast ? Brand.ink.opacity(0.48) : Brand.line }
 }
 
-private struct MeasuredInputLevel: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var peak: Float?
-    let tint, track: Color
-    let takeLevel: () -> Float?
-    private let timer = Timer.publish(every: 0.12, on: .main, in: .common).autoconnect()
+private struct DictationElapsedLabel: View {
+    let color: Color
+    @State private var startedAt = Date()
+    private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+    @State private var now = Date()
+
     var body: some View {
-        if !reduceMotion {
-            GeometryReader { g in
-                if let peak { Capsule().fill(track).overlay(alignment: .leading) { Capsule().fill(tint).frame(width: g.size.width * CGFloat(peak)) } }
-            }.frame(width: 92, height: 4).accessibilityHidden(true).onReceive(timer) { _ in peak = takeLevel() }
-        }
+        let secs = max(0, Int(now.timeIntervalSince(startedAt)))
+        Text(String(format: "%d:%02d", secs / 60, secs % 60))
+            .font(.system(.caption, design: .monospaced).weight(.medium))
+            .monospacedDigit()
+            .foregroundColor(color)
+            .onReceive(timer) { now = $0 }
+            .onAppear { startedAt = Date(); now = startedAt }
     }
 }

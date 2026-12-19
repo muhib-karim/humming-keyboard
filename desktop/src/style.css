@@ -243,14 +243,27 @@ label.check { display: flex; gap: 8px; align-items: center; padding: 5px 0; }
 }
 .capture-readout .pill.recording::before { background: var(--rec); border-color: var(--rec); }
 .capture-readout .pill.error::before, .capture-readout .pill.no_model::before { border: 2px solid var(--warn); border-radius: 2px; }
-.capture-meter { display: flex; align-items: center; gap: 5px; height: 23px; }
-.capture-meter i { display: block; width: 5px; height: 22px; border-radius: 9px; background: var(--muted); transform: scaleY(var(--level, 0.13)); }
-[data-capture="recording"] .capture-meter i { background: var(--accent); transition: transform 60ms linear; }
-@media (prefers-reduced-motion: reduce) { .capture-meter i { transform: scaleY(0.13); } }
+.capture-meter { display: flex; align-items: center; gap: 4px; width: 64px; height: 26px; }
+.capture-meter i { flex: 1; display: block; height: 24px; border-radius: 999px; background: var(--muted); opacity: 0.45; transform: scaleY(var(--level, 0.13)); transform-origin: center; will-change: transform; }
+[data-capture="recording"] .capture-meter i { background: var(--accent); opacity: 0.92; }
+[data-capture="transcribing"] .capture-meter i { background: var(--accent); opacity: 0.58; }
 
 .capture-message { grid-column: 1/-1; min-height: 1.4em; margin: 0; color: var(--muted); overflow-wrap: anywhere; }
 .capture-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 #try-btn, #try-file-btn { min-height: 44px; white-space: nowrap; }
+#try-btn { display: inline-flex; align-items: center; gap: 8px; }
+#try-btn .mic-glyph { display: inline-flex; align-items: center; justify-content: center; }
+[data-capture="recording"] #try-btn {
+  animation: tryMicPulse 1.35s var(--ease-out) infinite;
+}
+@keyframes tryMicPulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 34%, transparent); }
+  50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--accent) 0%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .capture-meter i { transform: scaleY(0.13); }
+  [data-capture="recording"] #try-btn { animation: none; box-shadow: none; }
+}
 #try-file-btn { background: transparent; border-color: var(--line-strong); color: var(--muted); }
 #try-file-btn:hover:not(:disabled) { background: var(--card); color: var(--fg); }
 

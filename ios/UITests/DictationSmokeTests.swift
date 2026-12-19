@@ -92,6 +92,23 @@ final class DictationSmokeTests: XCTestCase {
     }
 
     @MainActor
+    func testKeyboardPreviewMicOpensInScopeVoicePanel() {
+        let app = launch(demo: "keyboard")
+        let keyT = app.buttons["T"]
+        XCTAssertTrue(keyT.waitForExistence(timeout: 10))
+        let mic = app.buttons["Dictate with Humming"]
+        XCTAssertTrue(mic.waitForExistence(timeout: 5))
+        mic.tap()
+
+        XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Stop"].waitForExistence(timeout: 5))
+        XCTAssertFalse(keyT.exists)
+
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(keyT.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     private func launch(demo: String) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-demo", demo]

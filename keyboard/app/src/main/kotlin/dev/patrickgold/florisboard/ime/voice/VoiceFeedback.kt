@@ -28,12 +28,23 @@ internal enum class VoiceFeedback(val label: String, val primaryAction: String, 
 /** Trailing, oldest-to-newest display of real meter values; a missing or invalid value stays silent. */
 internal object VoiceWaveform {
     const val BAR_COUNT = 21
+    const val RADIAL_BAR_COUNT = 40
 
     fun barLevel(samples: List<Float>, bar: Int, barCount: Int = BAR_COUNT): Float {
         val level = samples.getOrNull(samples.size - barCount + bar) ?: return 0f
         return if (level.isFinite()) level.coerceIn(0f, 1f) else 0f
     }
+
+    /** Newest-first radial levels for the mic orb; bar 0 is the latest captured sample. */
+    fun radialLevel(samples: List<Float>, bar: Int, barCount: Int = RADIAL_BAR_COUNT): Float {
+        val level = if (bar in 0 until barCount) samples.getOrNull(samples.size - 1 - bar) else null
+        return level?.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
+    }
 }
+
+private const val COMPACT_PANEL_HEIGHT_DP = 220f
+
+internal fun isCompactVoicePanel(heightDp: Float): Boolean = heightDp < COMPACT_PANEL_HEIGHT_DP
 
 internal fun voiceStripBlocksKeys(phase: VoiceState.Phase): Boolean = when (phase) {
     VoiceState.Phase.PREPARING, VoiceState.Phase.LISTENING, VoiceState.Phase.FINISHING -> true

@@ -870,21 +870,21 @@ class FlorisImeService : LifecycleInputMethodService() {
                                 .weight(keyboardWeight)
                                 .wrapContentHeight(),
                         ) {
-                            // Humming: voice controls sit above the standard keyboard while dictating.
+                            // Humming: voice panel replaces the keyboard (same height) while dictating.
                             val voice by dev.patrickgold.florisboard.ime.voice.HummingVoice.state.collectAsState()
-                            val themeInfo by themeManager.activeThemeInfo.collectAsState()
-                            val isNight = themeInfo.config.isNightTheme
+                            val isNight = themeManager.activeThemeInfo.collectAsState().value.config.isNightTheme
                             val density = androidx.compose.ui.platform.LocalDensity.current
-                            val fallbackHeight = dev.patrickgold.florisboard.ime.keyboard.FlorisImeSizing.imeUiHeight()
-                            var textLayoutHeightPx by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+                            val fallback = dev.patrickgold.florisboard.ime.keyboard.FlorisImeSizing.imeUiHeight()
+                            val hPx = dev.patrickgold.florisboard.ime.voice.imeHeightState(configuration.orientation)
+                            val panelH = if (hPx.intValue > 0) with(density) { hPx.intValue.toDp() } else fallback
                             if (voice.open && state.imeUiMode == ImeUiMode.TEXT) {
                                 dev.patrickgold.florisboard.ime.voice.voiceInputLayout(
                                     isNight = isNight,
-                                    height = if (textLayoutHeightPx > 0) with(density) { textLayoutHeightPx.toDp() } else fallbackHeight,
+                                    height = panelH,
                                 )
                             } else when (state.imeUiMode) {
                                 ImeUiMode.TEXT -> textInputLayout(
-                                    modifier = Modifier.onGloballyPositioned { textLayoutHeightPx = it.size.height },
+                                    modifier = Modifier.onGloballyPositioned { hPx.intValue = it.size.height },
                                 )
                                 ImeUiMode.MEDIA -> MediaInputLayout()
                                 ImeUiMode.CLIPBOARD -> ClipboardInputLayout()

@@ -95,14 +95,18 @@ const tryMeter = makeLevelMeter($("#try-meter"));
 function renderTryActions() {
   const { state } = captureStatus, btn = $<HTMLButtonElement>("#try-btn"), fileBtn = $<HTMLButtonElement>("#try-file-btn");
   const ownRec = state === "recording" && testing;
+  const label = ownRec || (tryPending && testing) ? "Stop and transcribe" : "Start talking";
+  const labelEl = btn.querySelector<HTMLElement>(".try-btn-label");
   btn.disabled = tryPending || wavPending || !(state === "ready" || state === "error" || ownRec);
-  btn.textContent = ownRec || (tryPending && testing) ? "Stop and transcribe" : "Start talking";
+  if (labelEl) labelEl.textContent = label;
+  else btn.textContent = label;
   if (fileBtn) {
     fileBtn.disabled = wavPending || tryPending || !(state === "ready" || state === "error");
     fileBtn.textContent = wavPending ? "Transcribing…" : "Transcribe WAV";
   }
+  const processing = wavPending || (state === "transcribing" && testing);
   $("#try-workspace").dataset.capture = wavPending ? "transcribing" : ownRec ? "recording" : state === "recording" ? "external" : state;
-  if (!ownRec) tryMeter.reset();
+  tryMeter.setMode(ownRec ? "recording" : processing ? "processing" : "idle");
 }
 
 function renderStatus(s: Status) {
