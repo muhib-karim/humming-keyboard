@@ -66,7 +66,7 @@ class HummingE2eTest {
 
     @Test
     fun onboardingAndSettingsPrivacyNavigation() {
-        ctx.startActivity(ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)!!.addFlags(NEW_TASK))
+        launchSettingsApp()
         val field = completeOnboardingToHome()
         assertNotNull("Settings home preview field visible", field)
         shot("03_settings_home")
@@ -158,7 +158,7 @@ class HummingE2eTest {
 
     @Test
     fun uiTypingAndDeleteKeySmoke() {
-        ctx.startActivity(ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)!!.addFlags(NEW_TASK))
+        launchSettingsApp()
         val field = completeOnboardingToHome()
         assertNotNull("Settings home preview field visible", field)
         field!!.click()
@@ -184,13 +184,24 @@ class HummingE2eTest {
         assertTrue("Delete key removed trailing character leaving 'h'", afterDelete)
     }
 
+    private fun launchSettingsApp() {
+        device.pressHome()
+        device.waitForIdle()
+        val launch = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)!!.addFlags(NEW_TASK)
+        ctx.startActivity(launch)
+        device.waitForIdle()
+    }
+
     private fun completeOnboardingToHome(): UiObject2? {
         val hint = ctx.getString(R.string.settings__preview_keyboard)
         val buttons = listOf(
             ctx.getString(R.string.setup__grant_notification_permission__btn),
             ctx.getString(R.string.setup__finish_up__finish_btn),
         )
-        val deadline = SystemClock.uptimeMillis() + SETUP_TIMEOUT
+        val now = SystemClock.uptimeMillis()
+        val relaunchAt = now + RELAUNCH_AFTER_MS
+        val deadline = now + SETUP_TIMEOUT
+        var relaunched = false
         while (SystemClock.uptimeMillis() < deadline) {
             dismissSystemDialogs()
             device.wait(Until.findObject(By.text(hint)), STEP_TIMEOUT)?.let { return it }
@@ -200,6 +211,10 @@ class HummingE2eTest {
                     shot("02_setup")
                     it.click()
                 }
+            }
+            if (!relaunched && SystemClock.uptimeMillis() >= relaunchAt) {
+                relaunched = true
+                launchSettingsApp()
             }
         }
         return null
@@ -265,6 +280,7 @@ class HummingE2eTest {
         const val SHOTS = "/data/local/tmp/humming"
         const val TIMEOUT = 20_000L
         const val STEP_TIMEOUT = 2_000L
+        const val RELAUNCH_AFTER_MS = 15_000L
         const val SETUP_TIMEOUT = 45_000L
         const val SETTLE = 1_500L
         const val SWIPE_STEPS = 40

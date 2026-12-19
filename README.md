@@ -51,11 +51,11 @@ After setup, speech recognition and cleanup run on your device with zero account
 
 | Platform | Direct Download (`v3.2.0`) | Alternate / Guide | First-Run Notes |
 |---|---|---|---|
-| **Android** 8.0+ (ARM64) | [`Humming-3.2.0.apk`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/Humming-3.2.0.apk) (`32.9 MB`) | [`Humming-3.2.0.aab`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/Humming-3.2.0.aab) (`37.1 MB`) | Enable Humming keyboard, grant mic, tap mic to fetch Fast (`104 MB`). |
-| **iPhone / iPad** (iOS 16+) | [`Humming_3.2.0_unsigned.ipa`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/Humming_3.2.0_unsigned.ipa) (`0.7 MB`) | [Sideload guide](docs/IOS_SIDELOAD.md) | Sideload with AltStore / Sideloadly / Xcode using Apple on-device speech. |
-| **Windows** 10/11 x64 | [`Humming_3.2.0_x64-setup.exe`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/Humming_3.2.0_x64-setup.exe) (`8.5 MB`) | [`Humming_3.2.0_x64_en-US.msi`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/Humming_3.2.0_x64_en-US.msi) (`12.0 MB`) | Native WASAPI loopback; SmartScreen → **More info** → **Run anyway**. |
-| **macOS** 11+ (Universal) | [`Humming_3.2.0_universal.dmg`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/Humming_3.2.0_universal.dmg) (`24.4 MB`) | [`Humming_3.2.0_universal.app.tar.gz`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/Humming_3.2.0_universal.app.tar.gz) (`25.0 MB`) | Drag to Applications, allow Mic & Accessibility; Open Anyway once. |
-| **Linux** x86-64 | [`Humming_3.2.0_amd64.AppImage`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/Humming_3.2.0_amd64.AppImage) (`94.2 MB`) | [`Humming_3.2.0_amd64.deb`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/Humming_3.2.0_amd64.deb) (`17.4 MB`) | `chmod +x` AppImage or `sudo apt install`; PipeWire loopback built in. |
+| **Android** 8.0+ (ARM64) | [`Humming-3.2.0.apk`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/Humming-3.2.0.apk) (`34.8 MB`) | [`Humming-3.2.0.aab`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/Humming-3.2.0.aab) (`39.1 MB`) | Enable Humming keyboard, grant mic, tap mic to fetch Fast (`104 MB`). |
+| **iPhone / iPad** (iOS 16+) | [`Humming_3.2.0_unsigned.ipa`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/Humming_3.2.0_unsigned.ipa) (`0.8 MB`) | [Sideload guide](docs/IOS_SIDELOAD.md) | Sideload with AltStore / Sideloadly / Xcode using Apple on-device speech. |
+| **Windows** 10/11 x64 | [`Humming_3.2.0_x64-setup.exe`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/Humming_3.2.0_x64-setup.exe) (`8.7 MB`) | [`Humming_3.2.0_x64_en-US.msi`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/Humming_3.2.0_x64_en-US.msi) (`12.3 MB`) | Native WASAPI loopback; SmartScreen → **More info** → **Run anyway**. |
+| **macOS** 11+ (Universal) | [`Humming_3.2.0_universal.dmg`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/Humming_3.2.0_universal.dmg) (`25.5 MB`) | [`Humming_3.2.0_universal.app.tar.gz`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/Humming_3.2.0_universal.app.tar.gz) (`26.1 MB`) | Drag to Applications, allow Mic & Accessibility; Open Anyway once. |
+| **Linux** x86-64 | [`Humming_3.2.0_amd64.AppImage`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/Humming_3.2.0_amd64.AppImage) (`95.3 MB`) | [`Humming_3.2.0_amd64.deb`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/Humming_3.2.0_amd64.deb) (`18.7 MB`) | `chmod +x` AppImage or `sudo apt install`; PipeWire loopback built in. |
 
 **Verified artifacts:** [`SHA256SUMS.txt`](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.2.0/SHA256SUMS.txt) · [`v3.2.0` Release Notes (16 assets)](https://github.com/muhib-karim/humming-keyboard/releases/tag/v3.2.0) · Live feeds: [`latest.json`](https://muhib-karim.github.io/humming-keyboard/updates/latest.json) · [`android.json`](https://muhib-karim.github.io/humming-keyboard/updates/android.json)
 
@@ -140,7 +140,7 @@ apksigner verify --print-certs Humming-3.2.0.apk
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/showcase-benchmarks-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="docs/showcase-benchmarks-light.png">
-    <img src="docs/showcase-benchmarks-dark.png" alt="Humming v3.2 WER accuracy, 8.5 MB installer footprint, FastAnything WASM speedups, and DevVocab A/B gate" width="100%">
+    <img src="docs/showcase-benchmarks-dark.png" alt="Humming v3.2 WER accuracy, 8.7 MB installer footprint, FastAnything WASM speedups, and DevVocab A/B gate" width="100%">
   </picture>
 </p>
 
@@ -171,7 +171,7 @@ apksigner verify --print-certs Humming-3.2.0.apk
 
 | Product | Offline Default | Mobile IME & iOS | Botless Meetings | CLI, Streams & Local MCP | Win `.exe` Size | Price & License |
 |---|---|---|---|---|---:|---|
-| **Humming v3.2** | ✅ Parakeet / Apple on-device | ✅ Android IME + iOS | ✅ Dual-track `[You]`+`[Remote]` | ✅ CLI, `/v1/streams`, **10-tool MCP** | **8.5 MB** | **$0 · Apache-2.0** |
+| **Humming v3.2** | ✅ Parakeet / Apple on-device | ✅ Android IME + iOS | ✅ Dual-track `[You]`+`[Remote]` | ✅ CLI, `/v1/streams`, **10-tool MCP** | **8.7 MB** | **$0 · Apache-2.0** |
 | **Hex (Anomaly)** | ✅ Local Rust + GPU | ◐ Mobile in dev / TestFlight | ◐ Labs Meetings (macOS) | ✅ CLI, `hex mcp` stdio, `/streams` | 77.2 MB | $0 · MIT |
 | **Superwhisper** | ✅ Local models | ◐ App · No full IME | ◐ File transcription | — None | Closed | Free local / $8.49 mo |
 | **Wispr Flow** | — Cloud ASR | ◐ Cloud keyboard | ◐ Cloud Notetaker | — None | Closed | 2k/wk free / $12–15 mo |

@@ -12,7 +12,7 @@ from _svg_atelier import (  # noqa: E402
 def stats_for(t):
     return [
         ("0.31% WER", "Parakeet 0.6B CPU", t["ok"]),
-        ("8.5 MB", "Win x64 installer", t["accent"]),
+        ("8.7 MB", "Win x64 installer", t["accent"]),
         ("0 TELEMETRY", "100% offline default", t["ink"]),
     ]
 
@@ -82,7 +82,7 @@ def render_poster(root, mode="dark"):
         cx, cy = gx + (idx % 2) * cw, gy + (idx // 2) * ch
         card_svgs += txt(cx + 30, cy + 42, kicker, MONO, 13, t["accent_ink"], "700", ls="1.2") + txt(cx + 30, cy + 80, title, SERIF, 27, t["ink"], "600")
         card_svgs += "".join(txt(cx + 30, cy + 120 + i * 28, ln, SANS, 19, t["muted"]) for i, ln in enumerate(textwrap.wrap(text_body, width=54)[:3]))
-    metrics = [("0.31% WER", "Parakeet 0.6B v2 CPU", "LibriSpeech test-clean", t["ok"]), ("8.5 MB", "Win x64 installer", "20× smaller than Granola", t["accent"]),
+    metrics = [("0.31% WER", "Parakeet 0.6B v2 CPU", "LibriSpeech test-clean", t["ok"]), ("8.7 MB", "Win x64 installer", "20× smaller than Granola", t["accent"]),
                ("289.01×", "FastAnything BK-Tree", "5.86× Avro Bangla WASM", t["ink"]), ("$0 · Apache-2.0", "No account · No telemetry", "5 platforms · SHA-256", t["ok"])]
     metric_svg = metric_strip(gx, 1684, gw, 180, metrics, t, val_size=32, sub_size=18, pad_x=28, val_y=64, sub_y=108, sub2_y=138, sub2_size=14, sw=1.5)
     body = (el_icon + txt(182, 132, "Humming", SERIF, 58, t["ink"], "700") + pill_svg

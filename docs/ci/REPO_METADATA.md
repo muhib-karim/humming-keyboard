@@ -6,12 +6,12 @@ the README.
 
 ## About (description)
 
-> Offline voice keyboard, Smart Lock dictation, botless dual-track meetings, native CLI & 10-tool MCP across Android, iOS, Windows, macOS & Linux — 0.31% WER, 8.5 MB, 0 open alerts, Apache-2.0.
+> Offline voice keyboard, Smart Lock dictation, botless dual-track meetings, native CLI & 10-tool MCP across Android, iOS, Windows, macOS & Linux — 0.31% WER, 8.7 MB, 0 open alerts, Apache-2.0.
 
 Plain text to paste:
 
 ```
-Offline voice keyboard, Smart Lock dictation, botless dual-track meetings, native CLI & 10-tool MCP across Android, iOS, Windows, macOS & Linux — 0.31% WER, 8.5 MB, 0 open alerts, Apache-2.0.
+Offline voice keyboard, Smart Lock dictation, botless dual-track meetings, native CLI & 10-tool MCP across Android, iOS, Windows, macOS & Linux — 0.31% WER, 8.7 MB, 0 open alerts, Apache-2.0.
 ```
 
 ## Website
@@ -39,7 +39,7 @@ same image for OpenGraph and Twitter cards.
 
 ```sh
 gh repo edit muhib-karim/humming-keyboard \
-  --description 'Offline voice keyboard, Smart Lock dictation, botless dual-track meetings, native CLI & 10-tool MCP across Android, iOS, Windows, macOS & Linux — 0.31% WER, 8.5 MB, Apache-2.0.' \
+  --description 'Offline voice keyboard, Smart Lock dictation, botless dual-track meetings, native CLI & 10-tool MCP across Android, iOS, Windows, macOS & Linux — 0.31% WER, 8.7 MB, 0 open alerts, Apache-2.0.' \
   --homepage "https://muhib-karim.github.io/humming-keyboard/" \
   --add-topic android-keyboard,avro-phonetic,bangla-keyboard,dictation,florisboard,ios,linux,local-first,macos,mcp-server \
   --add-topic meeting-notes,offline-speech-recognition,on-device-ai,open-source,parakeet,privacy,rust,sherpa-onnx,tauri,voice-typing

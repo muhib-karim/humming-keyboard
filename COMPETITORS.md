@@ -195,14 +195,14 @@ macOS meeting capture relies on a virtual loopback device (BlackHole/Loopback) w
 loopback and Linux uses PipeWire monitor out of the box; and offline voice beyond English + 25 European languages uses
 Android's Online mode.
 
-### Verified release binary sizes (18 December 2026)
+### Verified release binary sizes (19 December 2026)
 
-Checked directly against GitHub Releases (`muhib-karim/humming-keyboard` v3.1.0, `anomalyco/hex` v3.5.0) and Granola's
+Checked directly against GitHub Releases (`muhib-karim/humming-keyboard` v3.2.0, `anomalyco/hex` v3.5.0) and Granola's
 public `electron-builder` update feeds (`api.granola.ai/v1/check-for-update/latest-mac.yml` & `latest.yml`, v7.853.5):
 
 | Product | Windows x64 installer | macOS installer | Linux x64 `.deb` | Packaging |
 |---|---:|---:|---:|---|
-| **Humming** (v3.1.0) | **8.49 MB** (`.exe`) / 11.99 MB (`.msi`) | **24.41 MB** (universal `.dmg`) | **17.39 MB** | Tauri v2 + Rust (system webview) |
+| **Humming** (v3.2.0) | **8.66 MB** (`.exe`) / 12.26 MB (`.msi`) | **25.48 MB** (universal `.dmg`) | **18.68 MB** | Tauri v2 + Rust (system webview) |
 | **Hex by Anomaly** (v3.5.0) | 77.19 MB (`.exe`) | 33.52 MB (arm64 `.dmg`) | 35.66 MB | Rust + Rune native UI |
 | **Granola** (v7.853.5) | 171.35 MB (`.exe`) | 271.23 MB (universal `.zip`) | Not shipped | Electron (`electron-builder`) |
 | **Wispr Flow / Typeless** | Closed download | Closed download | Closed / none | Electron / native hybrid (closed) |
