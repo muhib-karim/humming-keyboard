@@ -287,7 +287,8 @@ final class KeyboardViewController: UIInputViewController {
                 if undo > 0 { updatedBefore.removeLast(min(undo, updatedBefore.count)) }
             }
             isApplyingEdit = false
-            lastDictationInsert = nil; lastDictationDocument = nil; undoDismissed = false; SharedStore.latestUtterance = ""
+            lastDictationInsert = nil; lastDictationDocument = nil; undoDismissed = false
+            SharedStore.latestDictation = ""; SharedStore.latestUtterance = ""
             refreshSuggestions(before: updatedBefore)
             host?.rootView = makeView()
             return

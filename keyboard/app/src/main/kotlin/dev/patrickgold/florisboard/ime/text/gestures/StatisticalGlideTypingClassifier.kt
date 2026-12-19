@@ -288,8 +288,8 @@ internal class StatisticalGlideTypingClassifier(
                 word: String,
                 keysByCharacter: SparseArrayCompat<GlideKey>,
             ): Pair<Int, Int>? {
-                val firstLetter = word[0]
-                val lastLetter = word[word.length - 1]
+                val firstLetter = word[0].lowercaseChar()
+                val lastLetter = word[word.length - 1].lowercaseChar()
                 val firstBaseChar = Normalizer.normalize(firstLetter.toString(), Normalizer.Form.NFD)[0]
                 val lastBaseChar = Normalizer.normalize(lastLetter.toString(), Normalizer.Form.NFD)[0]
                 return when {
@@ -446,7 +446,16 @@ internal class StatisticalGlideTypingClassifier(
          * @return An oversampled copy of the gesture.
          */
         fun resample(numPoints: Int): Gesture {
-            val interpointDistance = (getLength() / numPoints)
+            val totalLength = getLength()
+            val badLength = !totalLength.isFinite() || totalLength <= 0f
+            if (size <= 1 || numPoints <= 0 || badLength) {
+                val resampledGesture = Gesture()
+                if (size > 0) {
+                    repeat(SAMPLING_POINTS) { resampledGesture.addPoint(xs[0], ys[0]) }
+                }
+                return resampledGesture
+            }
+            val interpointDistance = totalLength / numPoints
             val resampledGesture = Gesture()
             resampledGesture.addPoint(xs[0], ys[0])
             var lastX = xs[0]
@@ -468,6 +477,7 @@ internal class StatisticalGlideTypingClassifier(
                 var dx = xs[i + 1] - xs[i]
                 var dy = ys[i + 1] - ys[i]
                 val norm = sqrt(dx.pow(2.0f) + dy.pow(2.0f))
+                if (!norm.isFinite() || norm <= 0f) continue
                 dx /= norm
                 dy /= norm
 

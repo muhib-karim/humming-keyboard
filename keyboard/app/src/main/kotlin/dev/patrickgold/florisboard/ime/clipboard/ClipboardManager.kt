@@ -171,8 +171,8 @@ class ClipboardManager(
             ioScope.launch {
                 val isDuplicate: Boolean
                 primaryClipLastFromCallbackGuard.withLock {
-                    val a = primaryClipLastFromCallback?.getItemAt(0)
-                    val b = systemPrimaryClip?.getItemAt(0)
+                    val a = primaryClipLastFromCallback?.takeIf { it.itemCount > 0 }?.getItemAt(0)
+                    val b = systemPrimaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)
                     isDuplicate = when {
                         a === b -> true
                         a == null || b == null -> false
@@ -191,7 +191,9 @@ class ClipboardManager(
                     return@launch
                 }
 
-                if (systemPrimaryClip.getItemAt(0).let { it.text == null && it.uri == null }) {
+                if (systemPrimaryClip.itemCount == 0 ||
+                    systemPrimaryClip.getItemAt(0).let { it.text == null && it.uri == null }
+                ) {
                     if (syncBehavior.shouldSyncClear) {
                         primaryClip = null
                     }
@@ -233,8 +235,12 @@ class ClipboardManager(
      */
     private fun insertOrMoveBeginning(newItem: ClipboardItem) {
         // Humming: incognito (private fields or the incognito toggle) keeps nothing in the clipboard history.
-        if (prefs.clipboard.historyEnabled.get() && !dev.patrickgold.florisboard.ime.voice.HummingVoice.keyboardIncognito) {
-            val historyElement = currentHistory.all.firstOrNull { it.type == ItemType.TEXT && it.text == newItem.text }
+        val isIncognito = dev.patrickgold.florisboard.ime.voice.HummingVoice.keyboardIncognito ||
+            dev.patrickgold.florisboard.ime.voice.HummingVoice.fieldForcesIncognito
+        if (prefs.clipboard.historyEnabled.get() && !isIncognito) {
+            val historyElement = currentHistory.all.firstOrNull { item ->
+                item.type == ItemType.TEXT && item.text == newItem.text && item.isSensitive == newItem.isSensitive
+            }
             if (historyElement != null) {
                 moveToTheBeginning(
                     oldItem = historyElement,
@@ -310,7 +316,7 @@ class ClipboardManager(
      */
     fun clearHistory() {
         ioScope.launch {
-            for (item in currentHistory.all) {
+            for (item in currentHistory.recent + currentHistory.other) {
                 item.close(appContext)
             }
             clipHistoryDao?.deleteAllUnpinned()

@@ -2,7 +2,10 @@
 
 use crate::spoken_numbers::spoken_numbers;
 
-const KEEP_DOUBLED: &[&str] = &["that", "had", "bye", "ha", "no", "yeah"];
+const KEEP_DOUBLED: &[&str] = &[
+    "had", "that", "very", "really", "so", "no", "bye", "ha", "haha", "go", "too", "more", "knock",
+    "yeah", "yes",
+];
 const DISCOURSE_OPENERS: &[&str] = &[
     "well", "so", "okay", "ok", "yes", "no", "yeah", "nope", "hey", "hi", "hello", "oh",
     "actually", "basically", "honestly", "wait", "finally", "first", "second", "third",

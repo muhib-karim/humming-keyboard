@@ -20,33 +20,14 @@ internal fun modelDownloadFeedback(
         state.running -> current.copy(
             downloadPct = state.pct,
             offline = false,
-            message = if (state.error != null) {
-                "Connection dropped, retrying… ${state.pct}%"
-            } else {
-                "Getting the voice model (one time) · ${state.pct}% of $size"
-            },
+            message = runningDownloadMessage(state, size),
         )
         state.waiting != null && !state.ready -> current.copy(
             downloadPct = -1,
             offline = false,
-            message = if (state.waiting == "wifi") {
-                "Voice runs fully offline after a one-time $size download. " +
-                    "It starts on Wi-Fi, or now from Settings › Voice."
-            } else {
-                "Voice runs fully offline after a one-time $size download. Connect to the internet once to get it."
-            },
+            message = waitingDownloadMessage(state.waiting, size),
         )
-        state.ready -> when {
-            current.downloadPct < 0 -> current.copy(offline = true)
-            current.open && current.phase == VoiceState.Phase.PREPARING ->
-                current.copy(
-                    offline = true,
-                    downloadPct = -1,
-                    phase = VoiceState.Phase.IDLE,
-                    message = "Model ready. Tap to dictate.",
-                )
-            else -> current.copy(offline = true, downloadPct = -1, message = "")
-        }
+        state.ready -> readyDownloadState(current)
         state.error != null -> current.copy(
             downloadPct = -1,
             phase = if (current.open) VoiceState.Phase.ERROR else current.phase,
@@ -54,6 +35,31 @@ internal fun modelDownloadFeedback(
         )
         else -> current
     }
+}
+
+private fun runningDownloadMessage(state: ModelDownloader.State, size: String): String = when {
+    state.error != null -> "Connection dropped, retrying… ${state.pct}%"
+    state.stage == "unpacking" -> "Unpacking voice model… ${state.pct}%"
+    state.stage == "verifying" -> "Verifying voice model… ${state.pct}%"
+    else -> "Getting the voice model (one time) · ${state.pct}% of $size"
+}
+
+private fun waitingDownloadMessage(waiting: String, size: String): String = if (waiting == "wifi") {
+    "Voice runs fully offline after a one-time $size download. " +
+        "It starts on Wi-Fi, or now from Settings › Voice."
+} else {
+    "Voice runs fully offline after a one-time $size download. Connect to the internet once to get it."
+}
+
+private fun readyDownloadState(current: VoiceState): VoiceState = when {
+    current.downloadPct < 0 -> current.copy(offline = true)
+    current.open && current.phase == VoiceState.Phase.PREPARING -> current.copy(
+        offline = true,
+        downloadPct = -1,
+        phase = VoiceState.Phase.IDLE,
+        message = "Model ready. Tap to dictate.",
+    )
+    else -> current.copy(offline = true, downloadPct = -1, message = "")
 }
 
 /** Idle local warmup is deliberately deferred and never required to start dictation. */

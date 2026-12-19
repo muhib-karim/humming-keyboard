@@ -91,14 +91,31 @@ object TextCleanup {
         "like and subscribe",
         "you",
     )
+    data class CleanupOptions(
+        val dictionary: List<String> = emptyList(),
+        val strict: Boolean = false,
+        val fillers: Boolean = true,
+        val replacements: List<Pair<String, String>> = emptyList(),
+        val clipboard: String? = null,
+    )
+
     fun apply(
         raw: String,
         dictionary: List<String> = emptyList(),
         strict: Boolean = false,
         fillers: Boolean = true,
         replacements: List<Pair<String, String>> = emptyList(),
-    ): String {
-        var t = NON_SPEECH.replace(expandSnippets(DevVocab.clean(raw, replacements)), "")
+    ): String = apply(raw, CleanupOptions(dictionary, strict, fillers, replacements))
+
+    fun apply(raw: String, options: CleanupOptions): String {
+        val dictionary = options.dictionary
+        val strict = options.strict
+        val fillers = options.fillers
+        val replacements = options.replacements
+        var t = NON_SPEECH.replace(
+            expandSnippets(DevVocab.clean(raw, replacements), clipboard = options.clipboard),
+            "",
+        )
         if (isHallucination(t)) return ""
         val strictOn = strict && fillers
         if (fillers) {

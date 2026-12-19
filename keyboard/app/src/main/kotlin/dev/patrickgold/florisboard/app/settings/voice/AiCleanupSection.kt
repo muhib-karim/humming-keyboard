@@ -46,27 +46,28 @@ internal fun aiCleanupSection() {
     var model by remember { mutableStateOf(Prefs.get(app).getString(Prefs.KEY_LLM_MODEL, "") ?: "") }
     var status by remember { mutableStateOf("") }
     aiCleanupIntro()
+    if (Prefs.engine(app) == Prefs.ENGINE_OFFLINE) {
+        Text(
+            "Currently using Offline speech engine. Switch to Online (Connected) above to run AI clean-up.",
+            fontSize = 13.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
     aiCleanupProviderRows(provider) {
         provider = it
         Prefs.set(app, Prefs.KEY_LLM_PROVIDER, it.id)
         status = ""
     }
     if (provider != LlmCleanup.Provider.OFF) {
-        OutlinedTextField(
-            value = key,
-            onValueChange = { key = it },
-            label = { Text(if (hasKey) "API key (saved; type to replace)" else "API key") },
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            modifier = Modifier.fillMaxWidth(),
-        )
+        aiCleanupKeyField(hasKey, key) { key = it }
         cleanupModelField(model, provider.defaultModel) {
             model = it
             Prefs.set(app, Prefs.KEY_LLM_MODEL, it.trim())
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(onClick = {
+        aiCleanupActions(
+            hasTypedKey = key.isNotBlank(),
+            hasSavedKey = hasKey,
+            onTest = {
                 if (key.isNotBlank()) {
                     SecretStore.put(app, LlmCleanup.KEY_SECRET, key)
                     key = ""
@@ -75,23 +76,48 @@ internal fun aiCleanupSection() {
                 status = "Testing…"
                 scope.launch {
                     status = withContext(Dispatchers.IO) {
-                        runCatching {
-                            "Works: \"" + LlmCleanup.test(
-                                app,
-                            ) + "\""
-                        }.getOrElse { "Didn't work: ${it.message}" }
+                        runCatching { "Works: \"" + LlmCleanup.test(app) + "\"" }
+                            .getOrElse { "Didn't work: ${it.message}" }
                     }
                 }
-            }, enabled = key.isNotBlank() || hasKey) { Text(if (key.isNotBlank()) "Save and test" else "Test") }
-            if (hasKey) {
-                OutlinedButton(onClick = {
-                    SecretStore.put(app, LlmCleanup.KEY_SECRET, null)
-                    hasKey = false
-                    status = "Key removed"
-                }) { Text("Remove key") }
-            }
-        }
+            },
+            onRemove = {
+                SecretStore.put(app, LlmCleanup.KEY_SECRET, null)
+                hasKey = false
+                status = "Key removed"
+            },
+        )
         cleanupStatus(status)
+    }
+}
+
+@Composable
+private fun aiCleanupKeyField(hasKey: Boolean, key: String, onKeyChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = key,
+        onValueChange = onKeyChange,
+        label = { Text(if (hasKey) "API key (saved; type to replace)" else "API key") },
+        singleLine = true,
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+private fun aiCleanupActions(
+    hasTypedKey: Boolean,
+    hasSavedKey: Boolean,
+    onTest: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Button(onClick = onTest, enabled = hasTypedKey || hasSavedKey) {
+            Text(if (hasTypedKey) "Save and test" else "Test")
+        }
+        if (hasSavedKey) {
+            OutlinedButton(onClick = onRemove) { Text("Remove key") }
+        }
     }
 }
 

@@ -228,18 +228,18 @@ impl ApiBackend for OfflineCliBackend<'_> {
     }
 }
 
-fn proxy_mcp_tool_daemon(info: &local_api::DiscoveryInfo, name: &str, args: &Value) -> Result<String, String> {
-    let parsed = daemon_post(info, &info.mcp, &json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": { "name": name, "arguments": args } }))?;
-    if let Some(err) = parsed.get("error").and_then(|e| e.get("message")).and_then(|m| m.as_str()) { return Err(err.to_string()); }
+fn proxy_mcp_tool_daemon(info: &local_api::DiscoveryInfo, name: &str, args: &Value) -> Option<Result<String, String>> {
+    let parsed = daemon_post(info, &info.mcp, &json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": { "name": name, "arguments": args } })).ok()?;
+    if let Some(err) = parsed.get("error").and_then(|e| e.get("message")).and_then(|m| m.as_str()) { return Some(Err(err.to_string())); }
     let text = parsed["result"]["content"][0]["text"].as_str().unwrap_or("").to_string();
-    if parsed["result"]["isError"].as_bool() == Some(true) { Err(text) } else { Ok(text) }
+    Some(if parsed["result"]["isError"].as_bool() == Some(true) { Err(text) } else { Ok(text) })
 }
 
 pub fn run_mcp_stdio_io<R: BufRead, W: Write>(reader: R, writer: W, dirs: &CliDirs) -> std::io::Result<()> {
     let backend = OfflineCliBackend(dirs);
     mcp::run_stdio_io(reader, writer, |name, args| {
         if let Some((info, _)) = probe_daemon(&dirs.data_dir) {
-            if let Ok(text) = proxy_mcp_tool_daemon(&info, name, args) { return Ok(text); }
+            if let Some(res) = proxy_mcp_tool_daemon(&info, name, args) { return res; }
         }
         api_dispatch::dispatch_mcp_tool(&backend, name, args)
     })

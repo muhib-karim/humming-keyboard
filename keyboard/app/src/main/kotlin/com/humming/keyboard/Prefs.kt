@@ -50,7 +50,9 @@ object Prefs {
     fun soundCues(ctx: Context): Boolean = bool(ctx, KEY_SOUND_CUES, false)
     fun accuracyMode(ctx: Context): Boolean = bool(ctx, KEY_ACCURACY, false)
     fun wifiOnly(ctx: Context): Boolean = bool(ctx, KEY_WIFI_ONLY, true)
-    fun voiceModel(ctx: Context): String = str(ctx, KEY_VOICE_MODEL, VoiceModels.FAST.id)
+    fun savedVoiceModel(ctx: Context): String? = get(ctx).getString(KEY_VOICE_MODEL, null)
+    fun voiceModel(ctx: Context): String =
+        savedVoiceModel(ctx) ?: VoiceModels.recommended(ModelStore.totalRamMb(ctx)).id
     fun bluetoothMic(ctx: Context): Boolean = bool(ctx, KEY_BT_MIC, true)
     fun pauseMedia(ctx: Context): Boolean = bool(ctx, KEY_PAUSE_MEDIA, true)
     fun voiceIncognito(ctx: Context): Boolean = bool(ctx, KEY_INCOGNITO, false)

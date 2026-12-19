@@ -54,4 +54,18 @@ class ModelPolicyTest {
         val oversized = ModelPolicy.checkDownloadLength(120L, 100L)
         assertTrue(oversized != null && oversized.contains("exceeded"))
     }
+
+    @Test
+    fun mapsStagePercentagesAndChecksStorage() {
+        assertEquals(0, ModelPolicy.stagePercent("downloading", 0, 100))
+        assertEquals(85, ModelPolicy.stagePercent("downloading", 100, 100))
+        assertEquals(85, ModelPolicy.stagePercent("verifying", 0, 100))
+        assertEquals(89, ModelPolicy.stagePercent("verifying", 100, 100))
+        assertEquals(90, ModelPolicy.stagePercent("unpacking", 0, 100))
+        assertEquals(99, ModelPolicy.stagePercent("unpacking", 100, 100))
+        assertEquals(100, ModelPolicy.stagePercent("ready", 100, 100))
+        assertTrue(ModelPolicy.hasEnoughStorage(0L, 1_000L))
+        assertTrue(ModelPolicy.hasEnoughStorage(2_000L, 1_000L))
+        assertTrue(!ModelPolicy.hasEnoughStorage(500L, 1_000L))
+    }
 }

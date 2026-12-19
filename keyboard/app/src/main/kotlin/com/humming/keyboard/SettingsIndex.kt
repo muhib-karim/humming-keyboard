@@ -30,7 +30,15 @@ object SettingsIndex {
     data class Entry(val title: String, val path: String, val screen: Screen, val keywords: String = "")
     private data class IndexedEntry(val entry: Entry, val titleLower: String, val hayLower: String)
     private val RAW_ENTRIES = """
-        Voice model (Fast / Best)|Voice|VOICE|dictation parakeet engine model download offline speech;Download on \
+        Voice model (Fast / Best / Multilingual)|Voice|VOICE|dictation parakeet ultra engine model download offline speech;\
+        Speech engine (Offline / Online Connected)|Voice|VOICE|speech engine offline online connected;\
+        Preview while speaking|Voice|VOICE|live preview transcript reduced motion;\
+        Edit by voice|Voice|VOICE|voice edit command change delete capitalize undo;\
+        Pause media while dictating|Voice|VOICE|pause video audio music youtube focus;\
+        Sound cues|Voice|VOICE|sound chime beep cue audio;\
+        Quick Settings tile|Voice|VOICE|quick settings tile offline sheet;\
+        AI clean-up|Voice|VOICE|ai llm polish openai anthropic gemini ollama;\
+        Download on \
         Wi-Fi only|Voice|VOICE|data mobile network model;Clean mode (remove um, uh)|Voice|VOICE|filler punctuation \
         dictation;Remove filler words|Voice|VOICE|filler um uh er hmm you know dictation;Accuracy mode (strict \
         clean-up)|Voice|VOICE|accuracy filler like basically you know period strict;Bluetooth headset \
