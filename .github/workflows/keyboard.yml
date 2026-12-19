@@ -43,19 +43,34 @@ jobs:
           version=14-robolectric-10818077-i7
           artifact="android-all-instrumented-$version"
           coordinate="org/robolectric/android-all-instrumented/$version"
-          url="https://repo.maven.apache.org/maven2/$coordinate"
+          url="https://maven-central.storage-download.googleapis.com/maven2/$coordinate"
           cache="$HOME/.m2/repository/$coordinate"
           mkdir -p "$cache"
           staged=$(mktemp -d "$cache/.prefetch.XXXXXX")
           trap 'rm -f -- "$staged/$artifact."{pom,jar,pom.sha512,jar.sha512}; rmdir -- "$staged"' EXIT
-          curl_args=(--proto '=https' --fail --silent --show-error --retry 4 --retry-max-time 90 --connect-timeout 15 --max-time 90)
+          curl_args=(--proto '=https' --proto-redir '=https' --location --fail --silent --show-error --retry 4 --retry-max-time 90 --connect-timeout 15 --max-time 90)
           for ext in pom jar; do
             file="$artifact.$ext"
-            curl "${curl_args[@]}" --output "$staged/$file.sha512" "$url/$file.sha512"
-            curl "${curl_args[@]}" --output "$staged/$file" "$url/$file"
-            expected=$(tr -d '\r\n' < "$staged/$file.sha512")
-            [[ $expected =~ ^[[:xdigit:]]{128}$ ]]
-            (cd "$staged" && printf '%s  %s\n' "$expected" "$file" | sha512sum --check --strict)
+            ok=0
+            for attempt in 1 2 3; do
+              rm -f -- "$staged/$file.sha512" "$staged/$file"
+              if curl "${curl_args[@]}" --output "$staged/$file.sha512" "$url/$file.sha512" \
+                && curl "${curl_args[@]}" --output "$staged/$file" "$url/$file"; then
+                expected=$(tr -d '\r\n' < "$staged/$file.sha512")
+                if [[ $expected =~ ^[[:xdigit:]]{128}$ ]] \
+                  && (cd "$staged" && printf '%s  %s\n' "$expected" "$file" | sha512sum --check --strict); then
+                  ok=1
+                  break
+                fi
+                echo "sha512 mismatch for $file (size=$(wc -c < "$staged/$file"), expected=$expected, actual=$(sha512sum "$staged/$file" | awk '{print $1}'))" >&2
+              fi
+              echo "prefetch $file attempt $attempt/3 failed; retrying..." >&2
+              sleep 5
+            done
+            if [ "$ok" != 1 ]; then
+              echo "::error::failed to prefetch and verify $file after 3 attempts" >&2
+              exit 1
+            fi
           done
           # Publish only after both checks; the resolver treats a present JAR as a cache hit.
           mv -f -- "$staged/$artifact.pom" "$cache/"

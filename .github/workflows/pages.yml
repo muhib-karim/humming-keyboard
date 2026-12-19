@@ -13,6 +13,12 @@ on:
             "docs/showcase-*.png", "docs/social-preview.png", "docs/screenshots/**", "landing/icon.png",
             ".github/workflows/pages.yml", "scripts/assemble_site.py", "scripts/check_site.py", "scripts/verify_updater.py"]
   workflow_call:
+    inputs:
+      release_tag:
+        description: "Exact release tag to mirror (defaults to latest release)"
+        required: false
+        type: string
+        default: ""
   workflow_dispatch:
 
 permissions:
@@ -43,17 +49,28 @@ jobs:
       - name: Mirror the latest release's update files to /updates/
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
           set -euo pipefail
           mkdir -p _site/updates
-          if ! gh release view --repo "$GITHUB_REPOSITORY" --json tagName > /dev/null 2>&1; then
-            echo "no release yet"; exit 0
+          if [ -n "$RELEASE_TAG" ]; then
+            echo "mirroring pinned release tag: $RELEASE_TAG"
+            gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json tagName > /dev/null
+            cd _site/updates
+            gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --clobber \
+              -p latest.json -p android.json -p SHA256SUMS.txt -p 'Humming-*.apk' \
+              -p '*.app.tar.gz' -p '*.app.tar.gz.sig' -p '*-setup.exe' -p '*-setup.exe.sig' \
+              -p '*.msi' -p '*.msi.sig' -p '*.AppImage' -p '*.AppImage.sig' -p '*.dmg'
+          else
+            if ! gh release view --repo "$GITHUB_REPOSITORY" --json tagName > /dev/null 2>&1; then
+              echo "no release yet"; exit 0
+            fi
+            cd _site/updates
+            gh release download --repo "$GITHUB_REPOSITORY" --clobber \
+              -p latest.json -p android.json -p SHA256SUMS.txt -p 'Humming-*.apk' \
+              -p '*.app.tar.gz' -p '*.app.tar.gz.sig' -p '*-setup.exe' -p '*-setup.exe.sig' \
+              -p '*.msi' -p '*.msi.sig' -p '*.AppImage' -p '*.AppImage.sig' -p '*.dmg' || true
           fi
-          cd _site/updates
-          gh release download --repo "$GITHUB_REPOSITORY" --clobber \
-            -p latest.json -p android.json -p SHA256SUMS.txt -p 'Humming-*.apk' \
-            -p '*.app.tar.gz' -p '*.app.tar.gz.sig' -p '*-setup.exe' -p '*-setup.exe.sig' \
-            -p '*.msi' -p '*.msi.sig' -p '*.AppImage' -p '*.AppImage.sig' -p '*.dmg' || true
           # Each feed is mirrored on its own: a release without a desktop build still updates Android, and vice versa.
           if [ -f latest.json ] || [ -f android.json ]; then
             sha256sum -c --ignore-missing SHA256SUMS.txt
@@ -113,10 +130,13 @@ jobs:
           # The CDN can serve the previous deployment for a while: the 1.8.0 release run read a cached 1.7.1 feed here
           # and passed. Wait until the live feed is, byte for byte, the one this run deployed ("?run=" skips the cache).
           live=$(mktemp)
-          for i in $(seq 1 15); do
-            curl -fsS "$BASE/latest.json?run=${GITHUB_RUN_ID:-0}-$i" > "$live" || true
+          for i in $(seq 1 24); do
+            curl -fsS -H "Cache-Control: no-cache" "$BASE/latest.json?run=${GITHUB_RUN_ID:-0}-$i" > "$live" || true
             if cmp -s "$live" _site/updates/latest.json; then break; fi
-            if [ "$i" = 15 ]; then echo "::error::$BASE/latest.json is not the feed this run deployed"; exit 1; fi
+            if [ "$i" = 24 ]; then
+              echo "::error::$BASE/latest.json is not the feed this run deployed (expected=$(grep -m1 '"version"' _site/updates/latest.json | tr -d ' ,' || true), live=$(grep -m1 '"version"' "$live" | tr -d ' ,' || true))"
+              exit 1
+            fi
             sleep 20
           done
           # Each bundle is fetched from this site by its file name and checked against its signature. The feed of a
@@ -129,10 +149,13 @@ jobs:
           set -euo pipefail
           BASE="${{ steps.deployment.outputs.page_url }}updates"
           live=$(mktemp)
-          for i in $(seq 1 15); do
-            curl -fsS "$BASE/android.json?run=${GITHUB_RUN_ID:-0}-$i" > "$live" || true
+          for i in $(seq 1 24); do
+            curl -fsS -H "Cache-Control: no-cache" "$BASE/android.json?run=${GITHUB_RUN_ID:-0}-$i" > "$live" || true
             if cmp -s "$live" _site/updates/android.json; then break; fi
-            if [ "$i" = 15 ]; then echo "::error::$BASE/android.json is not the feed this run deployed"; exit 1; fi
+            if [ "$i" = 24 ]; then
+              echo "::error::$BASE/android.json is not the feed this run deployed (expected=$(grep -m1 '"versionName"' _site/updates/android.json | tr -d ' ,' || true), live=$(grep -m1 '"versionName"' "$live" | tr -d ' ,' || true))"
+              exit 1
+            fi
             sleep 20
           done
           tee -a "$GITHUB_STEP_SUMMARY" < "$live"

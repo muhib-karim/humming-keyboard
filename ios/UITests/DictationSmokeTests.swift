@@ -72,6 +72,26 @@ final class DictationSmokeTests: XCTestCase {
     }
 
     @MainActor
+    func testKeyboardPreviewAutoCorrectAndCancelOnErase() {
+        let app = launch(demo: "keyboard")
+        let keyT = app.buttons["T"]
+        XCTAssertTrue(keyT.waitForExistence(timeout: 10))
+        keyT.tap()
+        app.buttons["e"].tap()
+        app.buttons["h"].tap()
+        app.buttons["space"].tap()
+
+        let output = app.staticTexts["keyboard-preview-output"]
+        assertLabel(output, "The ")
+
+        app.buttons["⌫"].tap()
+        assertLabel(output, "Teh")
+
+        app.buttons["space"].tap()
+        assertLabel(output, "Teh ")
+    }
+
+    @MainActor
     private func launch(demo: String) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-demo", demo]

@@ -15,7 +15,7 @@ in `desktop/src-tauri/Cargo.toml`, `desktop/package.json`, `core/Cargo.toml` and
 | Component | Licence | Obligation |
 |---|---|---|
 | FlorisBoard v0.5.2 (keyboard base) | Apache-2.0 | Keep `LICENSE` and the upstream copyright headers; state our changes (`NOTICE-HUMMING.md`); don't use the FlorisBoard name or logo for our product. |
-| sherpa-onnx 1.13.8 (speech runtime, downloaded at build time) | Apache-2.0 | Credit in the app (Settings > Voice, About > Open-source licences) and here. |
+| sherpa-onnx 2.0.4 (speech runtime, downloaded at build time) | Apache-2.0 | Credit in the app (Settings > Voice, About > Open-source licences) and here. |
 | ONNX Runtime (inside the sherpa-onnx AAR) | MIT | Keep its copyright notice (in the AAR's licence list and here). |
 | NVIDIA Parakeet TDT-CTC 110M, TDT 0.6B v2 and TDT 0.6B v3 (speech model weights, downloaded by the app on first use) | CC-BY-4.0 | **Attribution**: "Speech recognition model: NVIDIA Parakeet, licensed under CC-BY-4.0" shown in Settings > Voice and in this file; we distribute the ONNX export by the sherpa-onnx project unmodified (int8 quantised by them). |
 | Silero VAD (voice activity model, bundled asset) | MIT | Keep the copyright notice (below). |

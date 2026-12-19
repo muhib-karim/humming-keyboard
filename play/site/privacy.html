@@ -7,7 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Humming Keyboard: Privacy Policy</title>
-<meta name="description" content="Humming v3.1 privacy policy: what stays on your device, local CLI/MCP loopback rules, and optional network features.">
+<meta name="description" content="Humming v3.2 privacy policy: what stays on your device, local CLI/MCP loopback rules, and optional network features.">
 <link rel="canonical" href="https://muhib-karim.github.io/humming-keyboard/privacy.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Humming">
@@ -49,7 +49,7 @@
 
 <main id="main" class="prose">
   <h1>Humming Keyboard: Privacy Policy</h1>
-  <p class="muted">Effective 18 December 2026. Applies to the Humming Keyboard Android app (package <code>com.humming.keyboard</code>), the Humming desktop app and <code>humming</code> CLI, and the Humming iOS app.</p>
+  <p class="muted">Effective 19 December 2026. Applies to the Humming Keyboard Android app (package <code>com.humming.keyboard</code>), the Humming desktop app and <code>humming</code> CLI, and the Humming iOS app.</p>
 
   <h2>The short version</h2>
   <p>Humming works on your device. By default, what you type, the words it learns, your snippets, your Avro Bangla phonetic input, your clipboard, your meetings, your CLI WAV transcriptions, your usage statistics, and your voice stay on your device. There is no account, no advertising, no analytics, and no tracking. We (the developer) receive none of your data. Optional features, all off by default, only connect when you configure them: Online voice mode on Android sends audio to the phone’s own speech service; AI clean-up, Command Mode, and Meeting Synthesis send only text (never audio) to local Ollama on <code>127.0.0.1</code> or to the provider you pick (OpenAI, Anthropic, Google Gemini, or Groq) using your own API key; the optional desktop HTTP, <code>/v1/streams</code>, and 10-tool MCP server binds strictly to <code>127.0.0.1</code> with <code>local-api.json</code> Bearer auth (while <code>humming mcp</code> runs locally over stdio); and GIF search sends the words you type in its search box to Openverse. Model downloads and version checks do not send dictation content. Automatic checks for the Android APK are off by default. Desktop checks run even if automatic installation is off. One more exception: if you have turned on Android’s own device backup, Android may copy Humming’s settings and personal dictionary to your Google account. Details are under &ldquo;When the app uses the internet&rdquo; and &ldquo;Other apps and Android features&rdquo; below.</p>

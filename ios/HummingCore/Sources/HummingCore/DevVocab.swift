@@ -66,6 +66,11 @@ public enum DevVocab {
         clean(text, userEntries: userEntries, devPack: devPack, fuzzyThreshold: fuzzyThreshold, excludedLowercase: excludedLowercase)
     }
 
+    /// Canonical casing for an exact developer vocabulary term (case-insensitive).
+    public static func canonicalTerm(for word: String) -> String? {
+        index.packExact[word.lowercased()]
+    }
+
     /// Pure ASCII Soundex encoding returning 4 bytes (all zero if empty or non-ASCII).
     public static func soundexCode(_ word: String) -> [UInt8] {
         var out: [UInt8] = [0, 0, 0, 0], idx = 0, prev: UInt8 = 0

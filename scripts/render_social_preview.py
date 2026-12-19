@@ -25,7 +25,7 @@ def render_banner(root, mode="dark"):
     c_desk, el_desk, _, _ = device_frame(os.path.join(root, "docs/screenshots", desk_shot), 750, 200, t, target_w=396, pad=5, outer_r=12, inner_r=8, clip_id=f"bannerDesk_{mode}")
     c_and, el_and, _, _ = device_frame(os.path.join(root, "docs/screenshots/emulator_voice_listening.png"), 1162, 148, t, target_h=390, pad=5, outer_r=22, inner_r=17, clip_id=f"bannerAnd_{mode}")
     c_ios, el_ios, _, _ = device_frame(os.path.join(root, "docs/screenshots", ios_shot), 1356, 148, t, target_h=390, pad=5, outer_r=22, inner_r=17, clip_id=f"bannerIos_{mode}")
-    pill_svg, _ = status_pill(358, 68, "v3.1 · 5 PLATFORMS · APACHE-2.0", t, font_size=12, h=32)
+    pill_svg, _ = status_pill(358, 68, "v3.2 · 5 PLATFORMS · APACHE-2.0", t, font_size=12, h=32)
     bx, by, bw, bh = 732, 56, 822, 528
     body = (el_icon + txt(126, 96, "Humming", SERIF, 40, t["ink"], "700") + pill_svg + line(56, 132, 700, 132, t["border"])
             + txt(56, 206, "Speak naturally.", SERIF, 56, t["ink"], "600", ls="-1.2")
@@ -45,7 +45,7 @@ def render_social(root):
     c_icon, el_icon = icon_block(root, 54, 54, 56, T, "socialIcon")
     c_and, el_and, _, _ = device_frame(os.path.join(root, "docs/screenshots/emulator_voice_listening.png"), 766, 114, T, target_h=446, pad=6, outer_r=24, inner_r=18, clip_id="socialAnd")
     c_ios, el_ios, _, _ = device_frame(os.path.join(root, "docs/screenshots/ios_dictate_dark.png"), 996, 114, T, target_h=446, pad=6, outer_r=24, inner_r=18, clip_id="socialIos")
-    pill_svg, _ = status_pill(54, 130, "v3.1 · 5 PLATFORMS · APACHE-2.0", T, font_size=12.5, h=30)
+    pill_svg, _ = status_pill(54, 130, "v3.2 · 5 PLATFORMS · APACHE-2.0", T, font_size=12.5, h=30)
     bx, by, bw, bh = 748, 54, 480, 532
     body = (el_icon + txt(126, 95, "Humming", SERIF, 42, T["ink"], "700") + pill_svg
             + txt(54, 224, "Speak naturally.", SERIF, 50, T["ink"], "600", ls="-1.1")
@@ -67,7 +67,7 @@ def render_poster(root, mode="dark"):
     c_desk, el_desk, _, _ = device_frame(os.path.join(root, "docs/screenshots", desk_shot), 112, 571, t, target_w=796, pad=7, outer_r=14, inner_r=9, clip_id=f"posterDesk_{mode}")
     c_and, el_and, _, _ = device_frame(os.path.join(root, "docs/screenshots/emulator_voice_listening.png"), 936, 571, t, target_h=554, pad=7, outer_r=26, inner_r=20, clip_id=f"posterAnd_{mode}")
     c_ios, el_ios, _, _ = device_frame(os.path.join(root, "docs/screenshots", ios_shot), 1222, 571, t, target_h=554, pad=7, outer_r=26, inner_r=20, clip_id=f"posterIos_{mode}")
-    pill_svg, _ = status_pill(1176, 92, "v3.1 · 5 PLATFORMS · APACHE-2.0", t, font_size=14, h=38)
+    pill_svg, _ = status_pill(1176, 92, "v3.2 · 5 PLATFORMS · APACHE-2.0", t, font_size=14, h=38)
     chips, _ = chips_svg(80, 444, ("Android", "iOS", "Windows", "macOS", "Linux"), t, font_size=15, h=42, gap=12)
     cards = [
         ("01 · SMART LOCK & DSP", "Double-Tap Lock, 80 Hz HPF & Sinc", "Hold Ctrl/Cmd+Shift+Space or double-tap to lock hands-free. Anti-aliased sinc DSP, -54 dB Whisper Mode, and Dev Vocab."),
@@ -91,7 +91,7 @@ def render_poster(root, mode="dark"):
             + txt(80, 404, "Offline ASR, FastAnything core, dual-track meetings, native CLI & 10-tool MCP.", SANS, 23, t["muted"])
             + chips + overlay_pill_svg(972, 437, t, width=548, height=56, hint="2× Tap")
             + rect(80, 540, 1440, 616, t["backdrop"], t["border"], 1, 10) + el_desk + el_and + el_ios + card_svgs + metric_svg
-            + txt(80, 1930, "muhib-karim.github.io/humming-keyboard   ·   github.com/muhib-karim/humming-keyboard   ·   v3.1.0", MONO, 16, t["muted"]) + "</svg>\n")
+            + txt(80, 1930, "muhib-karim.github.io/humming-keyboard   ·   github.com/muhib-karim/humming-keyboard   ·   v3.2.0", MONO, 16, t["muted"]) + "</svg>\n")
     out = os.path.join(root, "docs/poster.png" if is_dark else "docs/poster-light.png")
     render_svg(svg_open(w, h, t, c_icon + c_desk + c_and + c_ios, frame_pad=28, frame_rx=8, accent_h=4, shadow_dy=10, shadow_blur=12, shadow_op=t["shadow_op"]) + body, out, w, h)
     return out, (w, h)
@@ -103,7 +103,7 @@ def render_feature_graphic(root):
     c_and, el_and, _, _ = device_frame(os.path.join(root, "docs/screenshots/emulator_voice_listening.png"), 760, 34, T, target_h=432, pad=7, outer_r=24, inner_r=18, clip_id="featAnd")
     body = (rect(18, 18, w - 36, h - 36, T["card"], T["border"], 1, 6) + rect(18, 18, 4, h - 36, T["accent_strong"], rx=2)
             + el_icon + txt(142, 95, "Humming", SERIF, 42, T["ink"], "700")
-            + txt(142, 120, "OFFLINE VOICE KEYBOARD · v3.1", MONO, 12, T["accent_ink"], "600", ls="1.4") + line(56, 150, 704, 150, T["border"])
+            + txt(142, 120, "OFFLINE VOICE KEYBOARD · v3.2", MONO, 12, T["accent_ink"], "600", ls="1.4") + line(56, 150, 704, 150, T["border"])
             + txt(56, 224, "Speak naturally.", SERIF, 52, T["ink"], "600", ls="-1.0")
             + txt(56, 284, "Stays on your phone.", SERIF, 52, T["accent"], "600", ls="-1.0")
             + txt(56, 344, "Parakeet offline ASR · Voice edit · Avro Bangla", SANS, 20, T["muted"])
@@ -119,7 +119,7 @@ def render_cta_buttons(root):
     brand_dir = os.path.join(root, "docs/assets/brand")
     os.makedirs(brand_dir, exist_ok=True)
     specs = [
-        ("btn-download", "Download v3.1.0", 160, True),
+        ("btn-download", "Download v3.2.0", 160, True),
         ("btn-site", "Live Website & Sandbox", 198, False),
         ("btn-releases", "All 16 Release Assets", 184, False),
         ("btn-benchmarks", "Benchmarks & Proof", 168, False),

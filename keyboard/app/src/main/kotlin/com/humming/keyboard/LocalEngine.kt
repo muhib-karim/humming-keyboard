@@ -23,7 +23,7 @@ interface LocalEngine : AutoCloseable {
     fun warmup(): String = "{}"
 }
 class SherpaEngine(private val model: VoiceModel, dir: File, threads: Int) : LocalEngine {
-    override val version = "sherpa-onnx 1.13.8 · ${model.dirName}"
+    override val version = "sherpa-onnx 2.0.4 · ${model.dirName}"
     private val recognizer: OfflineRecognizer
     override val loadMs: Long
 

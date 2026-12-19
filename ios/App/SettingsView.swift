@@ -32,6 +32,15 @@ struct SettingsView: View {
                 }.atelierSection()
 
                 Section {
+                    Group {
+                        Toggle("Auto-correct on Space", isOn: $settings.autoCorrect)
+                        Toggle("Cancel autocorrect on erase", isOn: $settings.cancelAutoCorrectOnErase).disabled(!settings.autoCorrect)
+                    }.tint(Brand.accentStrong)
+                } header: { AtelierHeading(text: "Keyboard", style: .subheadline) } footer: {
+                    footerText("Fixes common typos, developer terms, and single-word custom replacements when you type Space or punctuation. Press Backspace immediately after to revert to what you typed.")
+                }.atelierSection()
+
+                Section {
                     ForEach(settings.customWords, id: \.self) { Text($0).foregroundColor(Brand.ink) }
                         .onDelete { settings.customWords.remove(atOffsets: $0) }
                     HStack {
