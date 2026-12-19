@@ -576,7 +576,7 @@ private class ModelDownloadWorker(
                 ModelDownloader.State(false, !terminal, s.pct, s.bytes, msg, modelId = model.id, stage = s.stage),
             )
         }
-        if (!terminal && currentGen() == myGen) Thread.sleep(RETRY_STEP_MS * attempt)
+        if (!terminal && hooks.currentGen() == myGen) Thread.sleep(RETRY_STEP_MS * attempt)
         return terminal
     }
 }
