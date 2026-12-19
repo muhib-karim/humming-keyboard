@@ -126,6 +126,8 @@ object ModelStore {
     fun dropLegacy(ctx: Context) {
         root(ctx).listFiles()?.forEach { if (it.isFile && it.name.startsWith("ggml-")) it.delete() }
     }
+    fun download(ctx: Context, m: VoiceModel, progress: (Int, Long) -> Unit) =
+        download(ctx, m, { false }) { pct, bytes, _ -> progress(pct, bytes) }
     fun download(
         ctx: Context,
         m: VoiceModel,
