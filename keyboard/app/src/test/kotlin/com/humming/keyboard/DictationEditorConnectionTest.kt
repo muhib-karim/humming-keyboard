@@ -1,5 +1,6 @@
 package com.humming.keyboard
 
+import android.app.Application
 import android.view.inputmethod.ExtractedText
 import android.view.inputmethod.ExtractedTextRequest
 import android.view.inputmethod.InputConnectionWrapper
