@@ -205,7 +205,7 @@ def render_pipeline(root, mode, bench_fast):
 
 def render_benchmarks(root, mode, bench_wer, bench_ab, bench_fast):
     w, h, t = 1600, 780, THEMES[mode]
-    header = section_header("04 · DATA-DRIVEN BENCHMARKS", "CPU int8 accuracy, 8.5 MB footprint, and FastAnything v3.", "LIBRISPEECH · INSTALLERS · WASM", t, ky=58, ty=92, pill_y=52, rule_y=110)
+    header = section_header("04 · DATA-DRIVEN BENCHMARKS", "CPU int8 accuracy, 8.7 MB footprint, and FastAnything v3.", "LIBRISPEECH · INSTALLERS · WASM", t, ky=58, ty=92, pill_y=52, rule_y=110)
 
     pa_x, pa_y, pa_w, track_w = 52, 126, 736, 688
     panel_a = [panel_box(pa_x, pa_y, pa_w, 308, "PANEL A · CLEAN ACCURACY (WER %, LOWER IS BETTER)", "test-clean (n=30)", t)]
@@ -228,7 +228,7 @@ def render_benchmarks(root, mode, bench_wer, bench_ab, bench_fast):
     pb_x, pb_y, pb_w = 812, 126, 736
     panel_b = [panel_box(pb_x, pb_y, pb_w, 308, "PANEL B · DESKTOP INSTALLER FOOTPRINT", "Windows x64 .exe (MB)", t)]
     size_rows = [
-        ("Humming v3.2 (Win x64 .exe)", 8.5, "20× smaller vs Granola", t["ok"], True),
+        ("Humming v3.2 (Win x64 .exe)", 8.7, "20× smaller vs Granola", t["ok"], True),
         ("Hex (Anomaly v3.5.0 Win .exe)", 77.2, "", t["bar_neutral"], False),
         ("Granola (v7.853.5 Win .exe)", 171.4, "", t["bar_neutral"], False),
     ]
@@ -302,11 +302,11 @@ def render_downloads(root, mode):
     w, h, t = 1600, 500, THEMES[mode]
     header = section_header("05 · MULTI-PLATFORM RELEASES · v3.2.0", "Native installers for all five platforms.", "16 VERIFIED ASSETS · SHA-256", t, ky=60, ty=95, title_size=29, pill_y=54, rule_y=112)
     cards_data = [
-        ("Android", "ARM64", "Android 8.0+ · Signed APK", "32.9 MB", "Humming-3.2.0.apk", "Play AAB (37.1 MB)", "FlorisBoard IME + Parakeet", t["ok"]),
-        ("iPhone & iPad", "iOS 16+", "Sideload · Unsigned IPA", "0.7 MB", "Humming_3.2.0_unsigned.ipa", "AltStore / Sideloadly / Xcode", "Apple on-device + Bangla", t["accent"]),
-        ("Windows", "x64", "Windows 10 / 11 · NSIS", "8.5 MB", "Humming_3.2.0_x64-setup.exe", "MSI (12.0 MB) · Minisign", "WASAPI loopback + CLI / MCP", t["ok"]),
-        ("macOS", "Universal", "macOS 11+ · ARM + Intel", "24.4 MB", "Humming_3.2.0_universal.dmg", "Updater .tar.gz (25.0 MB)", "Apple Silicon + CoreML", t["ok"]),
-        ("Linux", "x86-64", "Debian / Ubuntu / AppImage", "17.4 MB", "Humming_3.2.0_amd64.deb", "AppImage (94.2 MB) · .sig", "PipeWire loopback + CLI", t["ok"]),
+        ("Android", "ARM64", "Android 8.0+ · Signed APK", "34.8 MB", "Humming-3.2.0.apk", "Play AAB (39.1 MB)", "FlorisBoard IME + Parakeet", t["ok"]),
+        ("iPhone & iPad", "iOS 16+", "Sideload · Unsigned IPA", "0.8 MB", "Humming_3.2.0_unsigned.ipa", "AltStore / Sideloadly / Xcode", "Apple on-device + Bangla", t["accent"]),
+        ("Windows", "x64", "Windows 10 / 11 · NSIS", "8.7 MB", "Humming_3.2.0_x64-setup.exe", "MSI (12.3 MB) · Minisign", "WASAPI loopback + CLI / MCP", t["ok"]),
+        ("macOS", "Universal", "macOS 11+ · ARM + Intel", "25.5 MB", "Humming_3.2.0_universal.dmg", "Updater .tar.gz (26.1 MB)", "Apple Silicon + CoreML", t["ok"]),
+        ("Linux", "x86-64", "Debian / Ubuntu / AppImage", "18.7 MB", "Humming_3.2.0_amd64.deb", "AppImage (95.3 MB) · .sig", "PipeWire loopback + CLI", t["ok"]),
     ]
     x0, y0, cw, ch, gap, els = 52, 138, 286, 236, 16.5, []
     for i, (name, arch, sub, size, fname, alt, note, dot_col) in enumerate(cards_data):
