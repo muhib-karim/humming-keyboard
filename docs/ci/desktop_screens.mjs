@@ -59,9 +59,9 @@ const mock = () => {
     get_settings: () => settings,
     save_settings: (a) => Object.assign(settings, a.settings),
     get_status: () => status,
-    update_status: () => ({ state: "up_to_date", current: "3.2.0", latest: null, notes: null, message: "Humming is up to date", done: 0, total: 0, last_checked: 1790000000, can_install: true }),
-    check_for_updates: () => ({ state: "up_to_date", current: "3.2.0", latest: null, notes: null, message: "Humming is up to date", done: 0, total: 0, last_checked: 1790000000, can_install: true }),
-    app_info: () => ({ version: "3.2.0", os: "linux", arch: "x86_64", provider: "auto", models_dir: "~/.local/share/humming/models", history_file: "~/.local/share/humming/history.json" }),
+    update_status: () => ({ state: "up_to_date", current: "3.3.0", latest: null, notes: null, message: "Humming is up to date", done: 0, total: 0, last_checked: 1790000000, can_install: true }),
+    check_for_updates: () => ({ state: "up_to_date", current: "3.3.0", latest: null, notes: null, message: "Humming is up to date", done: 0, total: 0, last_checked: 1790000000, can_install: true }),
+    app_info: () => ({ version: "3.3.0", os: "linux", arch: "x86_64", provider: "auto", models_dir: "~/.local/share/humming/models", history_file: "~/.local/share/humming/history.json" }),
     get_usage_stats: () => ({ total_dictations: 142, total_words: 8420, total_audio_ms: 3560000, avg_wpm: 142, time_saved_secs: 9070, median_latency_ms: 215 }),
     list_models: () => [
       { id: "fast", label: "Fast", blurb: "Parakeet 110M. Instant and very accurate. Recommended.", download_bytes: 104337827, disk_bytes: 126e6, ram_mb: 500, wer_pct: 2.7, downloaded: true, active: true },
@@ -87,6 +87,8 @@ const mock = () => {
     preview_cleanup: () => "I was thinking we could meet at 4pm.",
     transcribe_wav_bytes: () => ({ text: "Sample WAV transcript cleaned locally.", raw: "um sample wav transcript cleaned locally", audio_ms: 2100, latency_ms: 145, model: "fast" }),
     test_start: () => { status = { state: "recording", message: "Listening. Click again to stop." }; emit("status", status); },
+    stop_capture: () => { status = { state: "ready", message: "" }; emit("status", status); },
+    cancel_capture: () => { status = { state: "ready", message: "" }; emit("status", status); },
     test_stop: () => {
       status = { state: "transcribing", message: "Transcribing on this computer..." }; emit("status", status);
       setTimeout(() => {

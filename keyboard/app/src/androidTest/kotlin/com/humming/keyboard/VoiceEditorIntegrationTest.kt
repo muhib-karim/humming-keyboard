@@ -55,7 +55,7 @@ class VoiceEditorIntegrationTest {
     private val fixtureComponent = "$fixturePackage/${VoiceFixtureEditorActivity::class.java.name}"
     private var launchResult = "Activity launch was not requested"
     private val mic = By.desc(Pattern.compile("^Dictate with Humming\\..*"))
-    private val stop = By.text("Stop")
+    private val stop = By.desc("Finish dictation")
     private val insert = By.pkg(ctx.packageName).text("Insert dictation")
     private val harnessEnabled = InstrumentationRegistry.getArguments().getString("humming.editorFixture") == "true"
     private val fixtureEmulator = harnessEnabled && BuildConfig.DEBUG && Build.HARDWARE in setOf("ranchu", "goldfish")

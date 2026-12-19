@@ -307,7 +307,7 @@ mod tests {
         let text = String::from_utf8(out).unwrap();
         let lines: Vec<&str> = text.lines().collect();
         assert_eq!(lines.len(), 5, "expected 5 JSON-RPC responses, got: {text}");
-        assert_eq!(serde_json::from_str::<Value>(lines[1]).unwrap()["result"]["tools"].as_array().unwrap().len(), 10);
+        assert_eq!(serde_json::from_str::<Value>(lines[1]).unwrap()["result"]["tools"].as_array().unwrap().len(), 11);
         let status: Value = serde_json::from_str(lines[2]).unwrap();
         let sb: Value = serde_json::from_str(status["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
         assert_eq!((status["result"]["isError"].as_bool(), sb["version"].as_str(), sb["daemon"]["running"].as_bool()), (Some(false), Some(env!("CARGO_PKG_VERSION")), Some(false)));

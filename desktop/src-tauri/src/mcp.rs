@@ -17,6 +17,7 @@ pub fn tools_schema() -> Value {
         tool("humming_search_meetings", "Search notes and timestamped transcripts across all saved offline meetings.", json!({ "query": { "type": "string" }, "max_hits": { "type": "integer", "minimum": 1, "maximum": 50 } }), &["query"]),
         tool("humming_list_history", "List recent local voice dictations (filtered optionally by substring query).", json!({ "limit": { "type": "integer", "minimum": 1, "maximum": 100 }, "query": { "type": "string" } }), &[]),
         tool("humming_cleanup_text", "Clean raw dictated text with Humming's offline filler, self-correction, list, and per-app dictionary rules.", json!({ "text": { "type": "string" }, "app": { "type": "string" }, "clipboard": { "type": "string" } }), &["text"]),
+        tool("humming_process_text", "Process text through Humming's full offline cleanup pipeline with explicit app profile and filler options.", json!({ "text": { "type": "string" }, "app": { "type": "string" }, "profile": { "type": "string" }, "remove_fillers": { "type": "boolean" }, "spoken_numbers": { "type": "boolean" } }), &["text"]),
         tool("humming_transliterate_bangla", "Transliterate romanized Avro phonetic text into Bangla Unicode script.", json!({ "text": { "type": "string" } }), &["text"]),
         tool("humming_autocorrect", "Suggest fuzzy Damerau-Levenshtein spelling corrections from Humming's developer and personal dictionary.", json!({ "word": { "type": "string" }, "max_dist": { "type": "integer", "minimum": 1, "maximum": 3 }, "limit": { "type": "integer", "minimum": 1, "maximum": 20 } }), &["word"]),
         tool("humming_catchup_meeting", "Generate an offline catch-up digest over the most recent minutes of a meeting (decisions, open questions, action items, speaker breakdown).", json!({ "id": { "type": "integer" }, "window_minutes": { "type": "integer", "minimum": 0, "maximum": 240 } }), &["id"]),
@@ -85,8 +86,8 @@ mod tests {
         let (st_l, list) = dispatch(br#"{"jsonrpc":"2.0","id":3,"method":"tools/list"}"#, |_, _| unreachable!());
         let tools = list["result"]["tools"].as_array().unwrap();
         let names: Vec<&str> = tools.iter().filter_map(|t| t["name"].as_str()).collect();
-        assert_eq!((st_l, tools.len()), (200, 10));
-        for exp in ["humming_list_meetings", "humming_get_meeting", "humming_search_meetings", "humming_list_history", "humming_cleanup_text", "humming_transliterate_bangla", "humming_autocorrect", "humming_catchup_meeting", "humming_get_status", "humming_transcribe_file"] {
+        assert_eq!((st_l, tools.len()), (200, 11));
+        for exp in ["humming_list_meetings", "humming_get_meeting", "humming_search_meetings", "humming_list_history", "humming_cleanup_text", "humming_process_text", "humming_transliterate_bangla", "humming_autocorrect", "humming_catchup_meeting", "humming_get_status", "humming_transcribe_file"] {
             assert!(names.contains(&exp), "missing MCP tool {exp}");
         }
         let (st_c, call) = dispatch(br#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"humming_search_meetings","arguments":{"query":"Android"}}}"#, |n, a| Ok(format!("{n}:{}", a["query"].as_str().unwrap_or(""))));
@@ -116,7 +117,7 @@ mod tests {
         let lines: Vec<&str> = text.lines().collect();
         assert_eq!(lines.len(), 3, "notification must not emit output: {text}");
         assert_eq!(serde_json::from_str::<Value>(lines[0]).unwrap()["result"]["protocolVersion"], PROTOCOL_VERSION);
-        assert_eq!(serde_json::from_str::<Value>(lines[1]).unwrap()["result"]["tools"].as_array().unwrap().len(), 10);
+        assert_eq!(serde_json::from_str::<Value>(lines[1]).unwrap()["result"]["tools"].as_array().unwrap().len(), 11);
         let r3: Value = serde_json::from_str(lines[2]).unwrap();
         assert_eq!((r3["id"].as_i64(), r3["result"]["isError"].as_bool(), r3["result"]["content"][0]["text"].as_str()), (Some(3), Some(false), Some("ok:humming_get_status")));
     }

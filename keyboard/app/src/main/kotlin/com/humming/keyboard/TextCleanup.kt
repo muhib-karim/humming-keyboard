@@ -114,7 +114,8 @@ object TextCleanup {
         }
         t = collapseSpaces(t)
         if (fillers) t = LEADING.replace(t, "")
-        t = compactTimes(applyDictionary(removeRepeats(selfCorrect(t)), dictionary))
+        t = SpokenNumbers.apply(removeRepeats(selfCorrect(t)), protectedTerms = dictionary)
+        t = compactTimes(applyDictionary(t, dictionary))
         if (strictOn) t = DOUBLED.replace(t, "$2")
         return ListFormat.apply(VoiceCommands.retract(finish(t)))
     }

@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.sp
 import com.humming.keyboard.ModelDownloader
 import com.humming.keyboard.ModelStore
 import com.humming.keyboard.Prefs
+import com.humming.keyboard.QuickDictationTileToggle
 import com.humming.keyboard.VoiceModel
 import com.humming.keyboard.VoiceModels
 import dev.patrickgold.florisboard.lib.compose.FlorisScreen
@@ -213,6 +214,13 @@ fun VoiceScreen() = FlorisScreen {
                 Prefs.KEY_INCOGNITO,
                 Prefs.voiceIncognito(app),
             )
+            ToggleRow(
+                "Sound cues",
+                "Play soft synthesized chimes when dictation starts, stops, finishes or fails (silent on vibrate).",
+                Prefs.KEY_SOUND_CUES,
+                Prefs.soundCues(app),
+            )
+            quickTileToggleRow()
             HorizontalDivider()
             HistorySection()
             HorizontalDivider()
@@ -346,6 +354,31 @@ private fun ToggleRow(title: String, summary: String, key: String, initial: Bool
             on = it
             Prefs.set(app, key, it)
         })
+    }
+}
+
+@Composable
+private fun quickTileToggleRow() {
+    val app = LocalContext.current.applicationContext
+    var enabled by remember { mutableStateOf(QuickDictationTileToggle.isEnabled(app)) }
+    val toggle: (Boolean) -> Unit = { next ->
+        enabled = next
+        QuickDictationTileToggle.setEnabled(app, next)
+    }
+    Row(
+        Modifier.fillMaxWidth().clickable { toggle(!enabled) }.padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Quick Settings tile", fontSize = 16.sp)
+            Text(
+                "Add an offline Dictate tile to Android Quick Settings that copies dictated text to the clipboard.",
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Switch(checked = enabled, onCheckedChange = toggle)
     }
 }
 

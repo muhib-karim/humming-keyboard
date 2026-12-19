@@ -1,4 +1,4 @@
-/* Humming Keyboard — Atelier Ink & Alabaster Design System (v3.2) */
+/* Humming Keyboard — Atelier Ink & Alabaster Design System (v3.3) */
 :root {
   color-scheme: light dark;
   --bg: #FAF8F5; --surface: #FFFFFF; --card: #FFFFFF; --surface-2: #F2EFEA;
@@ -8,7 +8,7 @@
   --header-bg: rgba(250, 248, 245, 0.9);
   --accent-tint: rgba(184, 56, 92, 0.075); --ok-tint: rgba(21, 105, 63, 0.08); --warn-tint: rgba(160, 46, 79, 0.08);
   --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
-  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", "DejaVu Sans Mono", monospace;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --dur-fast: 140ms; --dur-base: 220ms;
   --radius-s: 4px; --radius-m: 6px;
@@ -145,7 +145,7 @@ section, [id] { scroll-margin-top: 5rem; }
   margin: 0 0 0.85rem; font: 500 clamp(2.4rem, 4.9vw, 4.4rem)/1.02 var(--font-display);
   letter-spacing: -0.035em; color: var(--fg);
 }
-.lede { margin: 0 auto 1.35rem; max-inline-size: 52ch; color: var(--muted); font-size: clamp(1rem, 1.25vw, 1.125rem); line-height: 1.5; }
+.lede { margin: 0 auto 1.35rem; max-inline-size: 56ch; text-wrap: balance; color: var(--muted); font-size: clamp(1rem, 1.25vw, 1.125rem); line-height: 1.5; }
 .intro-actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0.65rem 0.95rem; }
 .intro-actions .btn { min-block-size: 2.85rem; }
 .hero-stage-wrap { margin-block-start: clamp(1.5rem, 3vw, 2.25rem); }

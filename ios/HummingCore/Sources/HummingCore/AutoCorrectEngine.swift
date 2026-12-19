@@ -118,6 +118,66 @@ public enum AutoCorrectEngine {
         return nil
     }
 
+    /// Returns up to `limit` ranked suggestions for `word` with the literal typed word first,
+    /// followed by the primary auto-commit fix (if any) and prefix/dictionary matches.
+    public static func suggestions(for word: String, customWords: [String] = [], limit: Int = 3) -> [String] {
+        guard !word.isEmpty, limit > 0 else { return [] }
+        let lower = word.lowercased()
+        var results: [String] = [word]
+        var seen: Set<String> = [word]
+
+        func appendUnique(_ candidate: String?) {
+            guard results.count < limit, let raw = candidate else { return }
+            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty, !seen.contains(trimmed) else { return }
+            seen.insert(trimmed)
+            results.append(trimmed)
+        }
+
+        // 1. Primary auto-commit fix always occupies the second slot when present.
+        if let fixed = correct(word: word, customWords: customWords), fixed != word {
+            appendUnique(fixed)
+        }
+
+        // 2. Prefix matches from user dictionary words and "spoken -> written" replacements.
+        if results.count < limit {
+            for entry in customWords {
+                let trimmed = entry.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !trimmed.isEmpty else { continue }
+                if let arrowRange = trimmed.range(of: "->") {
+                    let left = trimmed[..<arrowRange.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines)
+                    let right = trimmed[arrowRange.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !right.isEmpty && (left.lowercased().hasPrefix(lower) || right.lowercased().hasPrefix(lower)) {
+                        appendUnique(right)
+                    }
+                } else if !trimmed.contains(where: { $0.isWhitespace }) && trimmed.lowercased().hasPrefix(lower) {
+                    appendUnique(trimmed)
+                }
+                if results.count >= limit { break }
+            }
+        }
+
+        // 3. Sorted unique typo targets matching prefix (deterministic ordering).
+        if results.count < limit && lower.count >= 2 {
+            let uniqueTargets = Set(typoPairs.values).sorted()
+            for target in uniqueTargets where target.lowercased().hasPrefix(lower) {
+                let cased = word.first?.isUppercase == true ? upperFirst(target) : target
+                appendUnique(cased)
+                if results.count >= limit { break }
+            }
+        }
+
+        // 4. Developer vocabulary canonical terms matching prefix.
+        if results.count < limit && lower.count >= 2 {
+            for term in DevVocab.vocabPack where term.lowercased().hasPrefix(lower) {
+                appendUnique(term)
+                if results.count >= limit { break }
+            }
+        }
+
+        return results
+    }
+
     private static func isWordChar(_ c: Character) -> Bool {
         c.isLetter || c.isNumber || c == "'" || c == "\u{2019}"
     }

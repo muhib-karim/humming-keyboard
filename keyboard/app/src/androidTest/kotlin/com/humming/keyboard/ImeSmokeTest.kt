@@ -35,7 +35,6 @@ import org.junit.runner.RunWith
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.regex.Pattern
-import kotlin.math.abs
 
 /**
  * Humming 1.7.1: the emulator smoke test (android-emulator.yml). Makes Humming the keyboard, opens Android's keyboard
@@ -148,7 +147,8 @@ class ImeSmokeTest {
         device.wait(Until.findObject(editor), TIMEOUT)?.text = originalText
         val originalEditor = editor.text(originalText)
         assertTrue("Practice editor contains the original text", device.wait(Until.hasObject(originalEditor), TIMEOUT))
-        val micBefore = device.wait(Until.findObject(By.desc(Pattern.compile("^Dictate with Humming\\..*"))), TIMEOUT)
+        val micPattern = Pattern.compile("^Dictate with Humming\\..*")
+        val micBefore = device.wait(Until.findObject(By.desc(micPattern)), TIMEOUT)
         assertNotNull("Smartbar mic visible before dictation", micBefore)
         val keyboardTopBefore = micBefore!!.visibleBounds.top
         shot("10_practice_keyboard_before_voice")
@@ -157,10 +157,12 @@ class ImeSmokeTest {
             assertInlineVoiceActive(keyboardKey, originalEditor, keyboardTopBefore)
             assertMotionScreenshots()
 
-            val cancel = device.wait(Until.findObject(By.text("Cancel")), TIMEOUT)
+            val cancel = device.wait(Until.findObject(By.desc("Cancel dictation")), TIMEOUT)
             assertNotNull("Inline Cancel visible", cancel)
             cancel!!.click()
-            assertTrue("Normal keyboard restored", device.wait(Until.hasObject(keyboardKey), TIMEOUT))
+            assertTrue("Normal Smartbar mic restored", device.wait(Until.hasObject(By.desc(micPattern)), TIMEOUT))
+            assertTrue("Voice finish button dismissed", device.wait(Until.gone(By.desc("Finish dictation")), TIMEOUT))
+            assertTrue("Keyboard keys stayed visible after cancel", device.wait(Until.hasObject(keyboardKey), TIMEOUT))
             assertTrue("Cancel preserved the edit field", device.wait(Until.hasObject(originalEditor), TIMEOUT))
             shot("12_practice_keyboard_after_cancel")
         } catch (e: AssertionError) {
@@ -177,27 +179,37 @@ class ImeSmokeTest {
         keyboardTopBefore: Int,
     ) {
         showVoiceFixture()
-        val stop = By.text("Stop")
-        val stopFound = device.wait(Until.hasObject(stop), STOP_FIRST_WAIT_MS) || run {
+        val finishDesc = By.desc("Finish dictation")
+        val finishFound = device.wait(Until.hasObject(finishDesc), STOP_FIRST_WAIT_MS) || run {
             clearA11yCache()
-            device.wait(Until.hasObject(stop), TIMEOUT)
+            device.wait(Until.hasObject(finishDesc), TIMEOUT)
         }
-        assertTrue("Inline Stop visible", stopFound)
-        assertTrue("Voice orb visible", device.wait(Until.hasObject(By.desc("Stop dictating")), TIMEOUT))
+        assertTrue("Smartbar Finish dictation button visible", finishFound)
+        val finishBtn = device.wait(Until.findObject(finishDesc), TIMEOUT)
+        assertNotNull("Finish dictation node present", finishBtn)
+        val cancelBtn = device.wait(Until.findObject(By.desc("Cancel dictation")), TIMEOUT)
+        assertNotNull("Cancel dictation node present", cancelBtn)
         assertTrue("Synthetic audio is labeled", device.wait(Until.hasObject(By.text("Test mode")), TIMEOUT))
         assertTrue(
-            "The spoken preview lives in the keyboard, not the editor",
+            "The spoken preview lives in the Smartbar, not the editor",
             device.wait(Until.hasObject(By.text(VOICE_FIXTURE_TEXT)), TIMEOUT),
         )
+        val keyNode = device.wait(Until.findObject(keyboardKey), TIMEOUT)
+        assertNotNull("Keyboard keys REMAIN VISIBLE during active voice", keyNode)
+        val keyTop = keyNode!!.visibleBounds.top
+        val finishBounds = finishBtn!!.visibleBounds
+        val cancelBounds = cancelBtn!!.visibleBounds
         assertTrue(
-            "Keyboard keys are replaced in-scope while voice is active",
-            device.wait(Until.gone(keyboardKey), TIMEOUT),
+            "Finish button stays inside Smartbar (${finishBounds.top}..${finishBounds.bottom} " +
+                "vs $keyboardTopBefore..$keyTop)",
+            finishBounds.top >= keyboardTopBefore - SCOPE_TOLERANCE_PX &&
+                finishBounds.bottom <= keyTop + SCOPE_TOLERANCE_PX,
         )
-        val listeningNode = device.wait(Until.findObject(By.text("Listening")), TIMEOUT)
-        assertNotNull("Listening label visible", listeningNode)
         assertTrue(
-            "Voice panel stays within keyboard scope (${listeningNode!!.visibleBounds.top} vs $keyboardTopBefore)",
-            listeningNode.visibleBounds.top >= keyboardTopBefore - SCOPE_TOLERANCE_PX,
+            "Cancel button stays inside Smartbar (${cancelBounds.top}..${cancelBounds.bottom} " +
+                "vs $keyboardTopBefore..$keyTop)",
+            cancelBounds.top >= keyboardTopBefore - SCOPE_TOLERANCE_PX &&
+                cancelBounds.bottom <= keyTop + SCOPE_TOLERANCE_PX,
         )
         assertTrue(
             "Voice preview did not replace the editor",
@@ -222,13 +234,18 @@ class ImeSmokeTest {
         val wereAnimatorsEnabled = ValueAnimator.areAnimatorsEnabled()
         try {
             setAnimatorScale(enabled = false)
-            val reduced = captureMeterPixels("11_inline_voice_synthetic_reduced_motion")
-            assertEquals("Reduced motion does not display meter bars", 0, reduced.size)
+            val reduced = captureDotScopeColumns("11_inline_voice_synthetic_reduced_motion")
+            assertEquals("Reduced motion draws zero animated dots", 0, reduced.size)
 
             setAnimatorScale(enabled = true)
-            val moving = captureMeterPixels("13_inline_voice_synthetic_normal_motion")
-            assertTrue("Visible meter has separated strokes of different heights: $moving", moving.size >= MIN_BARS)
-            assertTrue("Meter strokes have different heights: $moving", moving.toSet().size >= MIN_BAR_HEIGHTS)
+            val moving = captureDotScopeColumns("13_inline_voice_synthetic_normal_motion")
+            assertTrue("Visible DotScope has separated dot columns: $moving", moving.size >= MIN_BARS)
+            val distinctYs = moving.map { it.first }.toSet()
+            val distinctHeights = moving.map { it.second }.toSet()
+            assertTrue(
+                "DotScope columns vary in vertical position or height: $moving",
+                distinctYs.size >= MIN_BAR_HEIGHTS || distinctHeights.size >= MIN_BAR_HEIGHTS,
+            )
         } finally {
             if (previousScale == null) {
                 sh("settings delete $ANIMATOR_SCALE")
@@ -259,44 +276,50 @@ class ImeSmokeTest {
         assertEquals("Animator scale reached the instrumented process", enabled, ValueAnimator.areAnimatorsEnabled())
     }
 
-    private fun captureMeterPixels(name: String): List<Int> {
-        val orb = device.wait(Until.findObject(By.desc("Stop dictating")), TIMEOUT)
-            ?: error("Voice orb missing")
+    /** Captures (centerY, spanHeight) for each separated Rose Garnet dot column inside DotScope. */
+    private fun captureDotScopeColumns(name: String): List<Pair<Int, Int>> {
+        val scope = device.wait(Until.findObject(By.desc("Voice waveform")), TIMEOUT)
+            ?: error("DotScope waveform missing")
         shot(name)
         val imageFile = inst.uiAutomation.executeShellCommand("cat $SHOTS/$name.png")
         val bitmap = ParcelFileDescriptor.AutoCloseInputStream(imageFile).use(BitmapFactory::decodeStream)
             ?: error("Unable to decode $name screenshot")
         return try {
-            val bounds = orb.visibleBounds
+            val bounds = scope.visibleBounds
             val left = bounds.left.coerceIn(0, bitmap.width)
             val right = bounds.right.coerceIn(left, bitmap.width)
             val top = bounds.top.coerceIn(0, bitmap.height)
-            val bottom = (bounds.top + (bounds.height() * ORB_SCAN_FRACTION).toInt()).coerceIn(top, bitmap.height)
-            val colors = listOf(Color.parseColor("#B8385C"), Color.parseColor("#E56B8A"))
-            val heights = (left until right).map { x ->
-                (top until bottom).count { y -> matchesMeterInk(bitmap.getPixel(x, y), colors) }
+            val bottom = bounds.bottom.coerceIn(top, bitmap.height)
+            val spans = (left until right).map { x ->
+                val ys = (top until bottom).filter { y -> matchesDotInk(bitmap.getPixel(x, y)) }
+                if (ys.isEmpty()) null else ys.first() to ys.last()
             }
-            meterBarHeights(heights)
+            dotColumnStats(spans)
         } finally {
             bitmap.recycle()
         }
     }
 
-    private fun matchesMeterInk(pixel: Int, colors: List<Int>): Boolean = colors.any { ink ->
-        abs(Color.red(pixel) - Color.red(ink)) <= COLOR_TOLERANCE &&
-            abs(Color.green(pixel) - Color.green(ink)) <= COLOR_TOLERANCE &&
-            abs(Color.blue(pixel) - Color.blue(ink)) <= COLOR_TOLERANCE
+    /** Matches Rose Garnet dot ink (#B8385C light, #E56B8A dark) including anti-aliased blends. */
+    private fun matchesDotInk(pixel: Int): Boolean {
+        val r = Color.red(pixel)
+        val g = Color.green(pixel)
+        val b = Color.blue(pixel)
+        return (r - g) >= DOT_RED_GREEN_GAP && (r - b) >= DOT_RED_BLUE_GAP
     }
 
-    /** Adjacent colored columns form one bar; empty space separates bars. */
-    private fun meterBarHeights(heights: List<Int>): List<Int> = buildList {
-        var tallest = 0
-        for (height in heights + 0) {
-            if (height > 0) {
-                tallest = maxOf(tallest, height)
-            } else if (tallest > 0) {
-                add(tallest)
-                tallest = 0
+    /** Adjacent colored x-columns form one dot column; empty space separates columns. */
+    private fun dotColumnStats(spans: List<Pair<Int, Int>?>): List<Pair<Int, Int>> = buildList {
+        var minY = Int.MAX_VALUE
+        var maxY = Int.MIN_VALUE
+        for (span in spans + null) {
+            if (span != null) {
+                minY = minOf(minY, span.first)
+                maxY = maxOf(maxY, span.second)
+            } else if (minY <= maxY) {
+                add(((minY + maxY) / 2) to (maxY - minY + 1))
+                minY = Int.MAX_VALUE
+                maxY = Int.MIN_VALUE
             }
         }
     }
@@ -426,9 +449,9 @@ class ImeSmokeTest {
         const val SETTLE = 1_500L
         const val ANIMATOR_SCALE = "global animator_duration_scale"
         const val ANIMATOR_POLL = 50L
-        const val COLOR_TOLERANCE = 12
+        const val DOT_RED_GREEN_GAP = 40
+        const val DOT_RED_BLUE_GAP = 18
         const val SCOPE_TOLERANCE_PX = 16
-        const val ORB_SCAN_FRACTION = 0.18f
         const val MIN_BARS = 5
         const val MIN_BAR_HEIGHTS = 2
         const val VOICE_FIXTURE_TEXT = "Synthetic voice preview"

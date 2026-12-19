@@ -72,7 +72,7 @@
     if (link) link.href = REPO + "v" + tag + "/" + encodeURIComponent(file);
     return true;
   }
-  var releaseVersions = { Android: "3.2.0", Desktop: "3.2.0" };
+  var releaseVersions = { Android: "3.3.0", Desktop: "3.3.0" };
   function showVersion(platform, v) {
     releaseVersions[platform] = v;
     var ver = $("#dl-version");
@@ -145,8 +145,8 @@
     lists: ["“Sprint tasks, bullet point fix sinc filter, bullet point verify sha two fifty six.”", "Sprint tasks:\n• Fix sinc filter\n• Verify SHA-256", "With spoken List formatting", "Bullet & numbered voice markers"],
     "voice-edit": ["Draft: “Meet Tuesday at 9am.”\nSay: “Change Tuesday to Thursday.”", "Meet Thursday at 9am.", "With offline Voice Edit", "36 shared parity vectors across OSes"],
     command: ["Selection: “sorry for delay will send today”\nHold Ctrl/Cmd+Shift+E: “Make this a polite status update.”", "Thanks for your patience — I will send the updated build today.", "With Command Mode", "Local Ollama / BYOK / offline VoiceEdit"],
-    meetings: ["Mic [You] + WASAPI / PipeWire [Remote] → Catch Me Up (last 10m)", "[09:42 · You] Shipped Smart Double-Tap Lock.\n[09:44 · Remote] Ready for v3.2 release.", "Dual-track Botless Meetings", "Zero call bots · meetings.json local"],
-    mcp: ["$ humming transcribe call.wav --json\n$ humming mcp  (local-api.json · 127.0.0.1)", "{\"text\":\"Deploy kubectl over gRPC.\",\"rtf\":0.030}\n● 10-tool MCP ready · /v1/streams · protocol 2024-11-05", "CLI, /v1/streams & 10-Tool MCP", "10 tools · stdio + Bearer loopback"],
+    meetings: ["Mic [You] + WASAPI / PipeWire [Remote] → Catch Me Up (last 10m)", "[09:42 · You] Shipped Smart Double-Tap Lock.\n[09:44 · Remote] Ready for v3.3 release.", "Dual-track Botless Meetings", "Zero call bots · meetings.json local"],
+    mcp: ["$ humming transcribe call.wav --json\n$ humming mcp  (local-api.json · 127.0.0.1)", "{\"text\":\"Deploy kubectl over gRPC.\",\"rtf\":0.030}\n● 11-tool MCP ready · /v1/streams · protocol 2024-11-05", "CLI, /v1/streams & 11-Tool MCP", "11 tools · stdio + Bearer loopback"],
     whisper: ["Quiet speech at -30 dBFS RMS · Whisper Mode (-54 dB VAD + auto-gain)", "RMS boosted -30.00 → -21.94 dBFS · 0.31% WER with Parakeet 0.6B Best.", "With Whisper Mode + Sinc DSP", "80 Hz HPF · Hann-windowed sinc"],
     bangla: ["Type on QWERTY: “ami bangla likhi, bangladesh 123”", "আমি বাংলা লিখি, বাংলাদেশ ১২৩", "Avro-style Bangla phonetic", "humming-core-fast · 100% Kotlin/Rust parity"]
   };

@@ -22,6 +22,7 @@ object Prefs {
     const val KEY_LLM_PROVIDER = "llm_provider"
     const val KEY_LLM_MODEL = "llm_model"
     const val KEY_VOICE_EDIT = "voice_edit"
+    const val KEY_SOUND_CUES = "sound_cues"
     const val ENGINE_OFFLINE = "offline"
     const val ENGINE_ONLINE = "online"
     const val MODE_DEVICE = "device"
@@ -45,6 +46,7 @@ object Prefs {
     fun removeFillers(ctx: Context): Boolean = bool(ctx, KEY_FILLERS, true)
     fun cleanMode(ctx: Context): Boolean = bool(ctx, KEY_CLEAN, true)
     fun voiceEdit(ctx: Context): Boolean = bool(ctx, KEY_VOICE_EDIT, true)
+    fun soundCues(ctx: Context): Boolean = bool(ctx, KEY_SOUND_CUES, false)
     fun accuracyMode(ctx: Context): Boolean = bool(ctx, KEY_ACCURACY, false)
     fun wifiOnly(ctx: Context): Boolean = bool(ctx, KEY_WIFI_ONLY, true)
     fun voiceModel(ctx: Context): String = str(ctx, KEY_VOICE_MODEL, VoiceModels.FAST.id)

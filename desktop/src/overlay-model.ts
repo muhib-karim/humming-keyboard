@@ -6,6 +6,7 @@ export type OverlayStatus = { state: string; message?: string };
 
 export const HISTORY_LENGTH = 5;
 export const WAVE_BAR_COUNT = 9;
+export const DOT_SCOPE_ROWS = 7;
 export const METER_FLOOR = 0.13;
 export const METER_TIMEOUT_MS = 250;
 

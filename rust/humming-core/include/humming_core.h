@@ -61,6 +61,48 @@ size_t humming_vad_speech_ranges(
     size_t out_cap
 );
 
+/* Deterministic English spoken-number ITN (UTF-8 in/out).
+ * Writes up to out_cap bytes and returns required byte length (excluding NUL). */
+size_t humming_spoken_numbers(
+    const uint8_t *input_ptr,
+    size_t input_len,
+    uint8_t *out_ptr,
+    size_t out_cap
+);
+
+/* Spoken-number ITN with comma-separated UTF-8 protected terms (case-insensitive). */
+size_t humming_spoken_numbers_protected(
+    const uint8_t *input_ptr,
+    size_t input_len,
+    const uint8_t *protected_csv_ptr,
+    size_t protected_len,
+    uint8_t *out_ptr,
+    size_t out_cap
+);
+
+/* Fast single-pass cleanup (UTF-8 in/out).
+ * flags: bit 0 = remove_fillers, bit 1 = remove_repeats, bit 2 = spoken_numbers. */
+size_t humming_cleanup_fast(
+    const uint8_t *input_ptr,
+    size_t input_len,
+    uint32_t flags,
+    uint8_t *out_ptr,
+    size_t out_cap
+);
+
+/* Render 7-row scrolling Atelier dot-matrix waveform frame (row-major, cols * 7 floats in [0, 1]).
+ * mode: 0 = Idle, 1 = Preparing, 2 = Recording, 3 = Processing.
+ * Returns required float count (cols * 7). */
+size_t humming_dot_scope_frame(
+    const float *levels_ptr,
+    size_t levels_len,
+    size_t cols,
+    uint32_t tick,
+    uint32_t mode,
+    float *out_alphas,
+    size_t out_cap
+);
+
 #ifdef __cplusplus
 }
 #endif

@@ -19,6 +19,8 @@ data class VoiceState(
     val incognito: Boolean = false,
     val routeLabel: String = "",
     val recoveryCanInsert: Boolean = false,
+    val undoAvailable: Boolean = false,
+    val levelTick: Long = 0L,
 ) {
     enum class Phase { IDLE, PREPARING, LISTENING, FINISHING, RECOVERABLE, NO_SPEECH, ERROR }
 }

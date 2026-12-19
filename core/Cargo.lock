@@ -363,7 +363,7 @@ checksum = "62adaabb884c94955b19907d60019f4e145d091c75345379e70d1ee696f7854f"
 
 [[package]]
 name = "humming-core"
-version = "3.2.0"
+version = "3.3.0"
 dependencies = [
  "fancy-regex",
  "hound",
@@ -378,7 +378,7 @@ dependencies = [
 
 [[package]]
 name = "humming-core-fast"
-version = "3.2.0"
+version = "3.3.0"
 
 [[package]]
 name = "indexmap"

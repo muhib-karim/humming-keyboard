@@ -114,7 +114,7 @@ fn headless_dual_track_meeting_and_mcp_http_e2e() {
 
     let mcp_url = format!("{base}/mcp");
     assert_eq!(post_json(&mcp_url, tok, &json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}))["result"]["protocolVersion"], mcp::PROTOCOL_VERSION);
-    assert_eq!(post_json(&mcp_url, tok, &json!({"jsonrpc":"2.0","id":2,"method":"tools/list"}))["result"]["tools"].as_array().unwrap().len(), 10);
+    assert_eq!(post_json(&mcp_url, tok, &json!({"jsonrpc":"2.0","id":2,"method":"tools/list"}))["result"]["tools"].as_array().unwrap().len(), 11);
     let status_rpc = post_json(&mcp_url, tok, &json!({"jsonrpc":"2.0","id":20,"method":"tools/call","params":{"name":"humming_get_status","arguments":{}}}));
     let sj: Value = serde_json::from_str(status_rpc["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
     assert_eq!((status_rpc["result"]["isError"].as_bool(), sj["model"].as_str(), sj["provider"].as_str()), (Some(false), Some("fast"), Some("cpu")));

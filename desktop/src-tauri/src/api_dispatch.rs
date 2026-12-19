@@ -29,6 +29,57 @@ pub fn cleanup_with_context(raw: &str, s: &Settings, app: Option<&str>, clipboar
     llm::polish_dictation(&cleaned, s, app).trim_end().to_string()
 }
 
+fn parse_app_profile(raw: &str) -> Option<text_cleanup::AppProfile> {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "default" | "none" => Some(text_cleanup::AppProfile::Default),
+        "code" => Some(text_cleanup::AppProfile::Code),
+        "terminal" | "shell" => Some(text_cleanup::AppProfile::Terminal),
+        "chat" | "casual" => Some(text_cleanup::AppProfile::Chat),
+        "formal" | "email" => Some(text_cleanup::AppProfile::Formal),
+        _ => None,
+    }
+}
+
+fn app_profile_name(profile: text_cleanup::AppProfile) -> &'static str {
+    match profile {
+        text_cleanup::AppProfile::Default => "default",
+        text_cleanup::AppProfile::Code => "code",
+        text_cleanup::AppProfile::Terminal => "terminal",
+        text_cleanup::AppProfile::Chat => "chat",
+        text_cleanup::AppProfile::Formal => "formal",
+    }
+}
+
+pub fn process_text_value(parsed: &Value, settings: &Settings) -> Result<Value, String> {
+    let input = parsed["text"].as_str().ok_or_else(|| "JSON body must include text string".to_string())?;
+    let app = parsed["app"].as_str().map(str::trim).filter(|s| !s.is_empty());
+    let resolved_profile = match parsed["profile"].as_str().map(str::trim).filter(|s| !s.is_empty()) {
+        Some(raw) => parse_app_profile(raw).ok_or_else(|| format!("unknown profile: {raw}"))?,
+        None if app.is_some() && settings.auto_app_profiles => settings.resolve_app_profile(app),
+        None if app.is_some() => text_cleanup::detect_app_profile(app),
+        None => text_cleanup::AppProfile::Default,
+    };
+    let mut s = settings.clone();
+    s.trailing_space = false;
+    s.auto_app_profiles = false;
+    if let Some(rf) = parsed["remove_fillers"].as_bool() { s.remove_fillers = rf; }
+    if resolved_profile == text_cleanup::AppProfile::Code { s.dev_vocab_pack = true; }
+    let want_spoken = parsed["spoken_numbers"].as_bool().unwrap_or(false);
+    let protected: Vec<&str> = s.dictionary.iter().map(|d| d.written.as_str()).collect();
+    let prepared = if want_spoken {
+        humming_core_fast::spoken_numbers::spoken_numbers(input, &protected)
+    } else {
+        input.to_string()
+    };
+    let (date_str, time_str) = text_cleanup::format_utc_date_time(crate::now_ms() / 1000);
+    let mut out = crate::finalize_text_with_context(&prepared, &s, app, &date_str, &time_str, None);
+    if resolved_profile != text_cleanup::AppProfile::Default {
+        out = text_cleanup::apply_app_profile(&out, resolved_profile);
+    }
+    let changed = out != input;
+    Ok(json!({ "text": out, "profile": app_profile_name(resolved_profile), "changed": changed }))
+}
+
 fn to_pretty_json<T: serde::Serialize>(v: &T) -> Result<String, String> { serde_json::to_string_pretty(v).map_err(|e| e.to_string()) }
 fn req_str<'a>(args: &'a Value, key: &str) -> Result<&'a str, String> { args[key].as_str().ok_or_else(|| format!("missing {key} string")) }
 fn req_id(args: &Value) -> Result<u64, String> { args["id"].as_u64().ok_or_else(|| "missing integer id".to_string()) }
@@ -63,6 +114,7 @@ pub fn dispatch_mcp_tool<B: ApiBackend>(backend: &B, name: &str, args: &Value) -
             to_pretty_json(&rows)
         }
         "humming_cleanup_text" => Ok(cleanup_with_context(req_str(args, "text")?, &backend.settings(), args["app"].as_str(), args["clipboard"].as_str())),
+        "humming_process_text" => to_pretty_json(&process_text_value(args, &backend.settings())?),
         "humming_transliterate_bangla" => Ok(humming_core_fast::bangla::transliterate(req_str(args, "text")?)),
         "humming_autocorrect" => {
             let (word, max_dist, limit) = (req_str(args, "word")?, args["max_dist"].as_u64().unwrap_or(2) as usize, args["limit"].as_u64().unwrap_or(5) as usize);
@@ -96,6 +148,7 @@ pub fn dispatch_http<B: ApiBackend>(backend: &B, token: &str, req: HttpRequest) 
             let text = cleanup_with_context(body["text"].as_str().unwrap_or(""), &backend.settings(), body["app"].as_str(), body["clipboard"].as_str());
             HttpResponse::json(200, &json!({ "text": text }))
         }
+        ("POST", "/v1/process") => local_api::handle_process(&req.body, |v| process_text_value(v, &backend.settings())),
         ("POST", "/v1/bangla") => local_api::handle_bangla(&req.body),
         ("POST", "/v1/autocorrect") => local_api::handle_autocorrect(&req.body, &dict_terms(backend.settings())),
         ("POST", "/v1/transcribe") => {
@@ -140,5 +193,30 @@ pub fn dispatch_http<B: ApiBackend>(backend: &B, token: &str, req: HttpRequest) 
         }
         ("GET", _) => HttpResponse::err(404, "not found"),
         _ => HttpResponse::err(405, "method not allowed"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn process_text_applies_cleanup_profile_and_flags() {
+        let s = Settings::default();
+        let basic = process_text_value(&json!({ "text": "um so i think we should ship it" }), &s).unwrap();
+        assert_eq!((basic["profile"].as_str(), basic["changed"].as_bool()), (Some("default"), Some(true)));
+        assert!(basic["text"].as_str().unwrap().contains("I think") && !basic["text"].as_str().unwrap().to_lowercase().starts_with("um"));
+
+        let keep_fillers = process_text_value(&json!({ "text": "um so i think", "remove_fillers": false, "spoken_numbers": true }), &s).unwrap();
+        assert!(keep_fillers["text"].as_str().unwrap().to_lowercase().starts_with("um"));
+
+        let term = process_text_value(&json!({ "text": "run git status", "profile": "terminal" }), &s).unwrap();
+        assert_eq!((term["text"].as_str(), term["profile"].as_str(), term["changed"].as_bool()), (Some("run git status"), Some("terminal"), Some(false)));
+
+        let chat = process_text_value(&json!({ "text": "sounds good to me", "app": "Slack" }), &s).unwrap();
+        assert_eq!((chat["text"].as_str(), chat["profile"].as_str(), chat["changed"].as_bool()), (Some("Sounds good to me"), Some("chat"), Some(true)));
+
+        assert!(process_text_value(&json!({}), &s).is_err());
+        assert!(process_text_value(&json!({ "text": "hi", "profile": "unknown" }), &s).is_err());
     }
 }

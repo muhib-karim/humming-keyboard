@@ -31,6 +31,7 @@ internal object VoiceMeterPreview {
             levels = levels,
             startedAt = SystemClock.elapsedRealtime() - ELAPSED_MS,
             clean = clean,
+            levelTick = levels.size.toLong(),
         )
     }
 }

@@ -1,10 +1,10 @@
 ---
-version: "3.0"
+version: "3.1"
 name: Humming Keyboard — Atelier Ink & Alabaster Design System
 aesthetic: Quiet editorial hardware craft (Anthropic archival warmth × Apple restraint × Teenage Engineering telemetry) — warm Alabaster paper & Obsidian Velour canvases, 1px architectural hairlines, native serif display headings paired with crisp system sans and tabular monospace telemetry, and restrained Rose Garnet accents.
 ---
 
-# Humming Keyboard — Design System (`DESIGN.md` v3.0)
+# Humming Keyboard — Design System (`DESIGN.md` v3.1)
 
 Grounded in `docs/BRAND.md`. Applies a single unified Atelier Ink & Alabaster design language across **GitHub Pages (`play/site/`)**, **Desktop (`desktop/`)**, **Floating Voice Overlay (`desktop/overlay.html`)**, **Android IME & Voice Strip (`keyboard/`)**, and **iOS App & Keyboard (`ios/`)**.
 
@@ -51,14 +51,17 @@ Strict token discipline across light and dark modes. Zero raw hex overrides in c
 | Body | `--font-sans` | `0.95rem`–`1.05rem` | `0` | `400` | Calm technical copy, max `62ch` measure |
 | Telemetry / Tables / `kbd` | `--font-mono` | `0.8125rem` (`tabular-nums`) | `0` | `500` | WER%, RTF, ms latency, SHA-256 checksums, shortcuts |
 
-## 3. Motion Craft
+## 3. Motion Craft & Design References
 - Primary UI easing: `cubic-bezier(0.16, 1, 0.3, 1)`; micro hover/press `140ms`, view transitions `220ms`, calm staggered reveals `40–60ms` (never linear walls of motion).
-- Respect `@media (prefers-reduced-motion: reduce)` across Web, Desktop, Overlay, Android (`ValueAnimator.areAnimatorsEnabled()`), and iOS.
+- Respect `@media (prefers-reduced-motion: reduce)` across Web, Desktop, Overlay, Android (`ValueAnimator.areAnimatorsEnabled()`), and iOS (`accessibilityReduceMotion`).
+- **Design Studio Rule 6 live references adapted:**
+  - `orbui.dev` — explicit semantic voice state machine (`idle`, `preparing`, `listening`, `processing`, `error`) driving distinct amplitude/breath/sweep cues.
+  - `transitions.dev` — compositor-friendly eased suggestion-strip morph (`220ms` cubic-bezier) and strict reduced-motion halt with zero layout shift.
 
 ## 4. Platform Surface Contracts
 
 1. **GitHub Pages Site (`play/site/`):** Editorial container (`max-width: 1160px`), sticky translucent header with `System / Light / Dark` theme switcher (`localStorage` + `prefers-color-scheme`), asymmetric Hero Split (editorial display headline + live interactive pipeline playground + try-it-live client preview), Platform Showcase Gallery (real unedited Android/Desktop/iOS captures), tabular Benchmarks from `docs/bench/`, honest Competitor Comparison, multi-platform Downloads hydrated independently from `/updates/{latest,android}.json`, Privacy & Security proof, FAQ.
 2. **Desktop Shell (`desktop/`):** Fixed `196px` navigation rail with `System / Light / Dark` toggle in the footer, `1px solid var(--line)` hairline structure, `680px` single-column inspector views (`1020px` wide Meetings split workspace), editorial serif page headers, monospace `kbd` shortcut caps, speaker-filterable Meeting Notepad with one-click Catch-up digest, and offline Avro Bangla phonetic utility.
-3. **Floating Voice Overlay (`desktop/overlay.html`):** Matte pill (`var(--surface)`, `1px solid var(--line)`, radius `999px` / `14px`), live recording dot (`var(--rec)`), mode tag (`Dictate` / `Whisper` / `Command`), 5 measured amplitude bars (`var(--accent)`), tabular elapsed timer, optional 2-line rolling draft (`bdi dir="auto"`). Zero outer glow aura.
-4. **Android IME & Voice Strip (`keyboard/`):** 5 curated themes (`Humming Light`, `Humming Dark`, `Humming AMOLED`, `Humming Atelier Light`, `Humming Obsidian Dark`) + matching Atelier Voice Strip (`HummingVoice.kt` / `VoicePanel.kt`), all verified by `HummingThemeTest` and `ThemeContrastTest` (>= 4.5:1 WCAG AA).
-5. **iOS App & Keyboard Extension (`ios/`):** `Brand` tokens in `SharedStore.swift` matching Archival Alabaster / Obsidian Velour / Rose Garnet across `DictateView`, `SettingsView`, `KeyboardTab`, and `KeyboardView`.
+3. **Floating Voice Overlay (`desktop/overlay.html`):** Matte pill (`var(--surface)`, `1px solid var(--line)`, radius `999px` / `14px`), live recording dot (`var(--rec)`), mode tag (`Dictate` / `Whisper` / `Command`), `Locked` pill + clickable `✕`/`✓` actions when locked, **7-row scrolling Atelier Rose Garnet dot-matrix waveform** (`<canvas id="scope">` in `dot-scope.ts`), tabular elapsed timer, optional 2-line rolling draft (`bdi dir="auto"`). Zero outer glow aura.
+4. **Android IME & Suggestion-Strip Dot-Matrix Voice Bar (`keyboard/`):** 5 curated themes (`Humming Light`, `Humming Dark`, `Humming AMOLED`, `Humming Atelier Light`, `Humming Obsidian Dark`), all verified by `HummingThemeTest` and `ThemeContrastTest` (>= 4.5:1 WCAG AA). Dictation morphs **strictly inside the `Smartbar` suggestion strip** while keeping keyboard keys stationary and visible: hairline capsule well with live status/draft + 7-row Rose Garnet dot-matrix scope (`VoiceDotScope.kt`), `✕` cancel, and `✓` finish/spinner circle in the mic slot.
+5. **iOS App & Keyboard Extension (`ios/`):** `Brand` tokens in `SharedStore.swift` matching Archival Alabaster / Obsidian Velour / Rose Garnet across `DictateView`, `SettingsView`, `KeyboardTab`, and `KeyboardView`, sharing the same **7-row scrolling Atelier dot-matrix waveform** (`DotScopeView.swift`) inside the `40pt` top suggestion strip (keys always visible) and `DictateView` bottom capsule dock.

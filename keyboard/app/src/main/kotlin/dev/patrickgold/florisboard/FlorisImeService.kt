@@ -331,6 +331,7 @@ class FlorisImeService : LifecycleInputMethodService() {
     private var inputViewSize by mutableStateOf(IntSize.Zero)
     private val inputFeedbackController by lazy { InputFeedbackController.new(this) }
     private var isWindowShown: Boolean = false
+    private var keepingScreenOn: Boolean = false
     private var isFullscreenUiMode by mutableStateOf(false)
     private var isExtractUiShown by mutableStateOf(false)
     private var resourcesContext by mutableStateOf(this as Context)
@@ -361,6 +362,9 @@ class FlorisImeService : LifecycleInputMethodService() {
         }
         prefs.physicalKeyboard.showOnScreenKeyboard.asFlow().collectIn(lifecycleScope) {
             updateInputViewShown()
+        }
+        dev.patrickgold.florisboard.ime.voice.HummingVoice.state.collectIn(lifecycleScope) { voice ->
+            updateKeepScreenOn(voice.phase)
         }
         @Suppress("DEPRECATION") // We do not retrieve the wallpaper but only listen to changes
         registerReceiver(wallpaperChangeReceiver, IntentFilter(Intent.ACTION_WALLPAPER_CHANGED))
@@ -411,7 +415,23 @@ class FlorisImeService : LifecycleInputMethodService() {
         if (com.humming.keyboard.CoreLoader.shouldUnloadOnTrim(level)) com.humming.keyboard.CoreLoader.releaseIfIdle()
     }
 
+    private fun updateKeepScreenOn(phase: dev.patrickgold.florisboard.ime.voice.VoiceState.Phase) {
+        val active = phase == dev.patrickgold.florisboard.ime.voice.VoiceState.Phase.PREPARING ||
+            phase == dev.patrickgold.florisboard.ime.voice.VoiceState.Phase.LISTENING ||
+            phase == dev.patrickgold.florisboard.ime.voice.VoiceState.Phase.FINISHING
+        if (active == keepingScreenOn) return
+        val w = window?.window ?: return
+        keepingScreenOn = active
+        if (active) {
+            w.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+
     override fun onDestroy() {
+        keepingScreenOn = false
+        window?.window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         dev.patrickgold.florisboard.ime.voice.HummingVoice.onImeDestroyed()
         super.onDestroy()
         unregisterReceiver(wallpaperChangeReceiver)
@@ -870,26 +890,15 @@ class FlorisImeService : LifecycleInputMethodService() {
                                 .weight(keyboardWeight)
                                 .wrapContentHeight(),
                         ) {
-                            // Humming: voice panel replaces the keyboard (same height) while dictating.
+                            // Humming: keys stay visible during dictation (voice morphs inside the Smartbar strip).
                             val voice by dev.patrickgold.florisboard.ime.voice.HummingVoice.state.collectAsState()
                             val isNight = themeManager.activeThemeInfo.collectAsState().value.config.isNightTheme
-                            val density = androidx.compose.ui.platform.LocalDensity.current
-                            val fallback = dev.patrickgold.florisboard.ime.keyboard.FlorisImeSizing.imeUiHeight()
-                            val hPx = dev.patrickgold.florisboard.ime.voice.imeHeightState(configuration.orientation)
-                            val panelH = if (hPx.intValue > 0) with(density) { hPx.intValue.toDp() } else fallback
-                            if (voice.open && state.imeUiMode == ImeUiMode.TEXT) {
-                                dev.patrickgold.florisboard.ime.voice.voiceInputLayout(
-                                    isNight = isNight,
-                                    height = panelH,
-                                )
-                            } else when (state.imeUiMode) {
-                                ImeUiMode.TEXT -> textInputLayout(
-                                    modifier = Modifier.onGloballyPositioned { hPx.intValue = it.size.height },
-                                )
+                            when (state.imeUiMode) {
+                                ImeUiMode.TEXT -> textInputLayout()
                                 ImeUiMode.MEDIA -> MediaInputLayout()
                                 ImeUiMode.CLIPBOARD -> ClipboardInputLayout()
                             }
-                            // Humming: long-press mic menu (Humming offline / Gboard voice), over the keys.
+                            // Humming: long-press / slide mic menu (Humming offline / Gboard voice), over the keys.
                             val voiceMenu by dev.patrickgold.florisboard.ime.voice.HummingVoice.menu.collectAsState()
                             if (voiceMenu && !voice.open && state.imeUiMode == ImeUiMode.TEXT) {
                                 dev.patrickgold.florisboard.ime.voice.VoiceEngineMenu(
