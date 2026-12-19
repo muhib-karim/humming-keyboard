@@ -67,5 +67,9 @@ class ModelPolicyTest {
         assertTrue(ModelPolicy.hasEnoughStorage(0L, 1_000L))
         assertTrue(ModelPolicy.hasEnoughStorage(2_000L, 1_000L))
         assertTrue(!ModelPolicy.hasEnoughStorage(500L, 1_000L))
+        assertEquals(0, ModelPolicy.directStagePercent("downloading", 0, 100))
+        assertEquals(98, ModelPolicy.directStagePercent("downloading", 100, 100))
+        assertEquals(99, ModelPolicy.directStagePercent("verifying", 100, 100))
+        assertEquals(100, ModelPolicy.directStagePercent("ready", 100, 100))
     }
 }

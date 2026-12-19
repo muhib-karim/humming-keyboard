@@ -89,4 +89,16 @@ class VoiceModelsTest {
         assertEquals("best", VoiceModels.recommended(7_600L, java.util.Locale("bn", "BD")).id)
         assertEquals("multi", VoiceModels.recommended(7_600L, java.util.Locale.GERMANY).id)
     }
+
+    @Test
+    fun directFilesMatchModelFilesAndDiskBytes() {
+        assertTrue(VoiceModels.FAST.directFiles.isEmpty())
+        assertEquals(VoiceModels.FAST.downloadBytes, VoiceModels.FAST.transferBytes)
+        for (m in listOf(VoiceModels.BEST, VoiceModels.MULTI)) {
+            assertEquals(m.files, m.directFiles.map { it.name })
+            assertEquals(m.diskBytes, m.directFiles.sumOf { it.bytes })
+            assertEquals(m.diskBytes, m.transferBytes)
+            assertTrue(m.directFiles.all { it.sha256.length == 64 && it.url.startsWith("https://huggingface.co/") })
+        }
+    }
 }

@@ -34,6 +34,7 @@ class ModelStoreTest {
     private val ctx: Context = RuntimeEnvironment.getApplication()
     private lateinit var server: ServerSocket
     private val requests: MutableList<String?> = java.util.Collections.synchronizedList(mutableListOf())
+    private val pathResponses: MutableMap<String, Pair<Int, ByteArray>> = java.util.concurrent.ConcurrentHashMap()
 
     @Volatile private var honourRange = true
     private val archive = tarBz2(
@@ -59,18 +60,30 @@ class ModelStoreTest {
 
     @After fun stopServer() = server.close()
 
-    /** One GET for the archive: honours "Range: bytes=N-" with a 206 unless [honourRange] is off. */
+    /** One GET for archive or direct file path; honours "Range: bytes=N-" with 206 unless [honourRange] is off. */
     private fun serve(request: java.io.BufferedReader, out: java.io.OutputStream) {
-        val range = generateSequence { request.readLine() }
-            .takeWhile { it.isNotEmpty() }
+        val headerLines = generateSequence { request.readLine() }.takeWhile { it.isNotEmpty() }.toList()
+        val path = headerLines.firstOrNull()?.split(' ')?.getOrNull(1) ?: "/m.tar.bz2"
+        val range = headerLines
             .lastOrNull { it.startsWith("Range:", ignoreCase = true) }
             ?.substringAfter(':')?.trim()
         requests += range
-        val from = range?.takeIf { honourRange }?.removePrefix("bytes=")?.removeSuffix("-")?.toInt() ?: 0
-        val body = archive.copyOfRange(from, archive.size)
+        val custom = pathResponses[path]
+        if (custom != null && custom.first != 200) {
+            val head = "HTTP/1.1 ${custom.first} Error\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+            out.write(head.toByteArray(Charsets.ISO_8859_1))
+            out.flush()
+            return
+        }
+        val payload = custom?.second ?: archive
+        val parsedRange = range?.takeIf { honourRange }?.removePrefix("bytes=")?.split('-')
+        val from = parsedRange?.getOrNull(0)?.toIntOrNull() ?: 0
+        val toExclusive = parsedRange?.getOrNull(1)?.toIntOrNull()?.plus(1)?.coerceAtMost(payload.size) ?: payload.size
+        val body = payload.copyOfRange(from.coerceAtMost(payload.size), toExclusive)
+        val isPartial = range != null && honourRange && (from > 0 || toExclusive < payload.size)
         val head = buildString {
-            append(if (from > 0) "HTTP/1.1 206 Partial Content\r\n" else "HTTP/1.1 200 OK\r\n")
-            if (from > 0) append("Content-Range: bytes $from-${archive.size - 1}/${archive.size}\r\n")
+            append(if (isPartial) "HTTP/1.1 206 Partial Content\r\n" else "HTTP/1.1 200 OK\r\n")
+            if (isPartial) append("Content-Range: bytes $from-${toExclusive - 1}/${payload.size}\r\n")
             append("Content-Length: ${body.size}\r\nConnection: close\r\n\r\n")
         }
         out.write(head.toByteArray(Charsets.ISO_8859_1))
@@ -175,6 +188,55 @@ class ModelStoreTest {
         assertFalse(ModelStore.dir(ctx, m).exists())
         assertFalse(part(m).exists())
         assertEquals(0L, ModelStore.bytesOnDisk(ctx, m))
+    }
+
+    @Test fun directFilesDownloadInParallelAndVerifyWithoutUnpacking() {
+        val encoder = ByteArray(16_384) { (it * 7 % 251).toByte() }
+        val tokens = "a 0\nb 1\n".toByteArray()
+        pathResponses["/encoder.bin"] = 200 to encoder
+        pathResponses["/tokens.txt"] = 200 to tokens
+        val base = "http://127.0.0.1:${server.localPort}"
+        val m = model().copy(
+            directFiles = listOf(
+                ModelFile("model.int8.onnx", "$base/encoder.bin", encoder.size.toLong(), sha256(encoder)),
+                ModelFile("tokens.txt", "$base/tokens.txt", tokens.size.toLong(), sha256(tokens)),
+            ),
+            diskBytes = (encoder.size + tokens.size).toLong(),
+        )
+        val prevMin = DirectModelOps.parallelMinBytes
+        DirectModelOps.parallelMinBytes = 1024L
+        try {
+            val stages = mutableListOf<String>()
+            val progress = mutableListOf<Int>()
+            ModelStore.download(ctx, m) { pct, _, stage ->
+                progress += pct
+                stages += stage
+            }
+            assertTrue(ModelStore.ready(ctx, m))
+            assertFalse("direct download skips unpacking", "unpacking" in stages)
+            assertEquals(100, progress.last())
+            assertTrue("progress never goes back", progress.zipWithNext().all { (a, b) -> b >= a })
+            assertTrue("used parallel ranged requests", requests.count { it != null && it.contains("-") } >= 4)
+            assertFalse(File(ModelStore.root(ctx), "${m.dirName}.staging").exists())
+            assertEquals(encoder.toList(), File(ModelStore.dir(ctx, m), "model.int8.onnx").readBytes().toList())
+            assertEquals("a 0\nb 1\n", File(ModelStore.dir(ctx, m), "tokens.txt").readText())
+        } finally {
+            DirectModelOps.parallelMinBytes = prevMin
+        }
+    }
+
+    @Test fun directFilesFallsBackToArchiveWhenDirectHostFails() {
+        val base = "http://127.0.0.1:${server.localPort}"
+        pathResponses["/fail-encoder.bin"] = 503 to ByteArray(0)
+        val m = model().copy(
+            directFiles = listOf(
+                ModelFile("model.int8.onnx", "$base/fail-encoder.bin", 4096L, "0".repeat(64)),
+                ModelFile("tokens.txt", "$base/tokens.txt", 8L, "0".repeat(64)),
+            ),
+        )
+        ModelStore.download(ctx, m) { _, _ -> }
+        assertTrue(ModelStore.ready(ctx, m))
+        assertEquals("a 0\nb 1\n", File(ModelStore.dir(ctx, m), "tokens.txt").readText())
     }
 
     @Test fun legacyWhisperFilesAreDroppedAndNothingElse() {

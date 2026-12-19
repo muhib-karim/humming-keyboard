@@ -211,7 +211,7 @@ object HummingVoice {
             }
             val previous = _state.value
             if (previous.phase == VoiceState.Phase.RECOVERABLE) return@post
-            _state.update { modelDownloadFeedback(it, st, m.downloadBytes) }
+            _state.update { modelDownloadFeedback(it, st, m.transferBytes) }
             if (!st.running && st.ready && previous.downloadPct >= 0) prewarmer.schedule()
         }
     }
@@ -503,7 +503,7 @@ object HummingVoice {
                 fail("Another voice model is downloading. Wait for it to finish, then retry.")
             }
             else -> {
-                val size = VoiceModels.formatBytes(model.downloadBytes)
+                val size = VoiceModels.formatBytes(model.transferBytes)
                 val msg = when (status.stage) {
                     "unpacking" -> "Unpacking voice model… ${status.pct}%"
                     "verifying" -> "Verifying voice model… ${status.pct}%"

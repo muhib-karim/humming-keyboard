@@ -2,6 +2,9 @@ package com.humming.keyboard
 
 import java.util.Locale
 
+/** Immutable direct raw file descriptor used to skip on-device archive unpacking. */
+data class ModelFile(val name: String, val url: String, val bytes: Long, val sha256: String)
+
 /** On-device Parakeet speech models and device-RAM policy (VoiceModelsTest). */
 data class VoiceModel(
     val id: String,
@@ -17,11 +20,28 @@ data class VoiceModel(
     val minRamMb: Int,
     val kind: Kind,
     val werPct: Double,
+    val directFiles: List<ModelFile> = emptyList(),
 ) {
     enum class Kind { NEMO_CTC, NEMO_TRANSDUCER }
+
+    val transferBytes: Long
+        get() = if (directFiles.isNotEmpty()) directFiles.sumOf { it.bytes } else downloadBytes
 }
 object VoiceModels {
     private const val REL = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/"
+    private const val HF = "https://huggingface.co/csukuangfj/"
+    private const val BEST_HF =
+        HF + "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8/resolve/1ab9323565ddb038682214b292f588070a538ce2/"
+    private const val MULTI_HF =
+        HF + "sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8/resolve/402e1190ce85b9793118ee223db21fb0d12f52db/"
+    private const val BEST_ENC_BYTES = 652_184_296L
+    private const val BEST_DEC_BYTES = 7_257_753L
+    private const val BEST_JOIN_BYTES = 1_739_080L
+    private const val BEST_TOK_BYTES = 9_384L
+    private const val MULTI_ENC_BYTES = 652_282_345L
+    private const val MULTI_DEC_BYTES = 11_845_274L
+    private const val MULTI_JOIN_BYTES = 6_355_277L
+    private const val MULTI_TOK_BYTES = 93_939L
     private val TRANSDUCER_FILES = listOf("encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt")
     val FAST = VoiceModel(
         id = "fast",
@@ -52,6 +72,32 @@ object VoiceModels {
         minRamMb = 5_500,
         kind = VoiceModel.Kind.NEMO_TRANSDUCER,
         werPct = 1.8,
+        directFiles = listOf(
+            ModelFile(
+                "encoder.int8.onnx",
+                BEST_HF + "encoder.int8.onnx",
+                BEST_ENC_BYTES,
+                "a32b12d17bbbc309d0686fbbcc2987b5e9b8333a7da83fa6b089f0a2acd651ab",
+            ),
+            ModelFile(
+                "decoder.int8.onnx",
+                BEST_HF + "decoder.int8.onnx",
+                BEST_DEC_BYTES,
+                "b6bb64963457237b900e496ee9994b59294526439fbcc1fecf705b31a15c6b4e",
+            ),
+            ModelFile(
+                "joiner.int8.onnx",
+                BEST_HF + "joiner.int8.onnx",
+                BEST_JOIN_BYTES,
+                "7946164367946e7f9f29a122407c3252b680dbae9a51343eb2488d057c3c43d2",
+            ),
+            ModelFile(
+                "tokens.txt",
+                BEST_HF + "tokens.txt",
+                BEST_TOK_BYTES,
+                "ec182b70dd42113aff6c5372c75cac58c952443eb22322f57bbd7f53977d497d",
+            ),
+        ),
     )
     val MULTI = VoiceModel(
         id = "multi",
@@ -68,6 +114,32 @@ object VoiceModels {
         minRamMb = 5_500,
         kind = VoiceModel.Kind.NEMO_TRANSDUCER,
         werPct = 2.0,
+        directFiles = listOf(
+            ModelFile(
+                "encoder.int8.onnx",
+                MULTI_HF + "encoder.int8.onnx",
+                MULTI_ENC_BYTES,
+                "b43072e1b721f18a3df03fcfeb763ff7c4debdf29843598a3aba2f703e2780a3",
+            ),
+            ModelFile(
+                "decoder.int8.onnx",
+                MULTI_HF + "decoder.int8.onnx",
+                MULTI_DEC_BYTES,
+                "1fab98fe6c12aded87d2da66272cc9e148d0a0044ce3850a12fe56302ec4a922",
+            ),
+            ModelFile(
+                "joiner.int8.onnx",
+                MULTI_HF + "joiner.int8.onnx",
+                MULTI_JOIN_BYTES,
+                "8a71aaccfdba3d451775507a889afd2257d2e754463fd81095a8c8f290f924c2",
+            ),
+            ModelFile(
+                "tokens.txt",
+                MULTI_HF + "tokens.txt",
+                MULTI_TOK_BYTES,
+                "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d",
+            ),
+        ),
     )
     val all: List<VoiceModel> = listOf(FAST, BEST, MULTI)
     private val byIdMap = all.associateBy { it.id }
