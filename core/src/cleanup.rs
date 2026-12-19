@@ -5,11 +5,15 @@ use once_cell::sync::Lazy;
 use regex::{Captures, Regex};
 use std::borrow::Cow;
 
+fn default_true() -> bool { true }
+
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[cfg_attr(feature = "ffi", derive(uniffi::Record))]
 pub struct CleanupOpts {
     pub remove_fillers: bool, pub capitalize: bool, pub fix_spacing: bool, pub commands: bool,
     pub ensure_final_punctuation: bool, pub remove_repeats: bool, pub self_corrections: bool,
+    #[serde(default = "default_true")]
+    pub spoken_numbers: bool,
     pub dictionary: Vec<DictionaryEntry>,
 }
 
@@ -21,7 +25,8 @@ impl Default for CleanupOpts {
     fn default() -> Self {
         Self {
             remove_fillers: true, capitalize: true, fix_spacing: true, commands: true,
-            ensure_final_punctuation: true, remove_repeats: true, self_corrections: true, dictionary: Vec::new(),
+            ensure_final_punctuation: true, remove_repeats: true, self_corrections: true,
+            spoken_numbers: true, dictionary: Vec::new(),
         }
     }
 }
@@ -31,7 +36,8 @@ impl CleanupOpts {
     pub fn none() -> Self {
         Self {
             remove_fillers: false, capitalize: false, fix_spacing: false, commands: false,
-            ensure_final_punctuation: false, remove_repeats: false, self_corrections: false, dictionary: Vec::new(),
+            ensure_final_punctuation: false, remove_repeats: false, self_corrections: false,
+            spoken_numbers: false, dictionary: Vec::new(),
         }
     }
 }
@@ -43,16 +49,12 @@ macro_rules! lazy_re {
 
 lazy_re! {
     COMMANDS => r"(?i)\b(new paragraph|new line|question mark|exclamation (?:mark|point)|full stop|period|comma|semicolon|colon)\b",
-    FILLERS => r"(?i)\b(?:u+m+|u+h+m*|e+r+m+|e+r+|h+m+|m+h*m+)\b[,.]?",
     YOU_KNOW => r"(?i)(^|[,.!?;:]|\n)\s*you know,",
     SPACES_AROUND_NL => r"[ \t]*\n[ \t]*",
     PUNCT_AFTER_NL => r"\n[ \t]*[,.;:!?]+",
     PUNCT_BEFORE_NL => r",+\n",
     PUNCT_RUN => r"[,.;:!?](?:[ \t]*[,.;:!?])+",
-    SPACE_BEFORE_PUNCT => r"[ \t]+([,.;:!?])",
-    NO_SPACE_AFTER_PUNCT => r"([,;:!?])([A-Za-z0-9])",
     NO_SPACE_AFTER_PERIOD => r"\.([A-Za-z])",
-    MULTI_SPACE => r"[ \t]{2,}",
     LEADING_PUNCT => r"(^|\n)[ \t]*[,.;:]+[ \t]*",
     SELF_CORRECT_STRONG => r"(?i)\b[\w'’$%:.\-]+,?\s+(?:sorry,?\s+i\s+mean|i\s+mean|scratch\s+that)\s*,?\s+",
     SELF_CORRECT_WEAK => r"(\$?\b[\w'’$%:.\-]+),\s+(?:no|wait|no wait|actually|sorry|or rather),\s+([\w'’$%:.\-]+)",
@@ -94,11 +96,20 @@ pub fn cleanup(text: &str, opts: &CleanupOpts) -> String {
     }
     if opts.remove_fillers {
         apply_re(&FILLER_IN_COMMAS, &mut s, "$1 $2");
-        apply_re(&FILLERS, &mut s, "");
+        s = humming_core_fast::cleanup_fast::remove_fillers_fast(&s);
         apply_re(&YOU_KNOW, &mut s, "$1");
         for _ in 0..3 { apply_re(&LEADING_DISCOURSE, &mut s, "$1"); }
     }
     if opts.self_corrections { s = apply_self_corrections(&s); }
+    if opts.spoken_numbers {
+        let protected: Vec<&str> = opts
+            .dictionary
+            .iter()
+            .flat_map(|e| [e.written.trim(), e.spoken.trim()])
+            .filter(|t| !t.is_empty())
+            .collect();
+        s = humming_core_fast::spoken_numbers::spoken_numbers(&s, &protected);
+    }
     if opts.remove_repeats { s = remove_repeats(&s); }
     if opts.fix_spacing || opts.commands || opts.remove_fillers {
         apply_re(&PUNCT_AFTER_NL, &mut s, "\n"); apply_re(&SPACES_AROUND_NL, &mut s, "\n"); apply_re(&PUNCT_BEFORE_NL, &mut s, "\n");
@@ -109,8 +120,8 @@ pub fn cleanup(text: &str, opts: &CleanupOpts) -> String {
         apply_re(&LEADING_PUNCT, &mut s, "$1");
     }
     if opts.fix_spacing {
-        apply_re(&SPACE_BEFORE_PUNCT, &mut s, "$1"); apply_re(&NO_SPACE_AFTER_PUNCT, &mut s, "$1 $2");
-        apply_re(&NO_SPACE_AFTER_PERIOD, &mut s, ". $1"); apply_re(&MULTI_SPACE, &mut s, " ");
+        s = humming_core_fast::cleanup_fast::normalize_spacing_fast(&s);
+        apply_re(&NO_SPACE_AFTER_PERIOD, &mut s, ". $1");
     }
     s = s.trim_matches([' ', '\t']).to_string();
     if opts.capitalize {
@@ -187,21 +198,7 @@ pub fn format_spoken_list(text: &str) -> Option<String> {
 }
 
 pub fn remove_repeats(text: &str) -> String {
-    const KEEP_DOUBLED: &[&str] = &["that", "had", "bye", "ha", "no", "yeah"];
-    let core = |t: &str| t.trim_end_matches([',', '.', ';', ':', '!', '?']).to_lowercase();
-    text.split('\n').map(|line| {
-        let mut toks: Vec<&str> = Vec::new();
-        for t in line.split_whitespace() {
-            if let Some(prev) = toks.last().copied() {
-                let (pc, cc) = (core(prev), core(t));
-                if pc == cc && !cc.is_empty() && cc.chars().all(|ch| ch.is_alphabetic() || ch == '\'' || ch == '’')
-                    && !KEEP_DOUBLED.contains(&cc.as_str()) && !prev.trim_end_matches(',').ends_with(['.', '!', '?'])
-                { *toks.last_mut().expect("non-empty") = t; continue; }
-            }
-            toks.push(t);
-        }
-        toks.join(" ")
-    }).collect::<Vec<_>>().join("\n")
+    humming_core_fast::cleanup_fast::remove_repeats_fast(text)
 }
 
 fn phrase_regex(phrase: &str) -> Option<Regex> {
@@ -326,8 +323,25 @@ mod tests {
             ("For the trip we need first, passports, second, chargers, and finally, sunscreen.", "For the trip we need:\n- Passports\n- Chargers\n- Sunscreen"),
             ("Tell him I'll be there in ten minutes, uh, fifteen minutes.", "Tell him I'll be there in fifteen minutes."),
         ];
-        let exact = set.iter().filter(|(inp, want)| c(inp) == *want).count();
+        let rule_only = CleanupOpts { spoken_numbers: false, ..CleanupOpts::default() };
+        let exact = set.iter().filter(|(inp, want)| cleanup(inp, &rule_only) == *want).count();
         assert!(exact >= 16, "clean set exact {exact}/20");
+    }
+    #[test] fn spoken_numbers_enabled_by_default_and_togglable() {
+        assert!(CleanupOpts::default().spoken_numbers);
+        assert!(!CleanupOpts::none().spoken_numbers);
+        assert_eq!(c("Can you uh pick up the kids at three thirty? Actually, no, four o'clock."), "Can you pick up the kids at 4 o'clock?");
+        assert_eq!(c("Tell him I'll be there in ten minutes, uh, fifteen minutes."), "Tell him I'll be there in 15 minutes.");
+        assert_eq!(c("twenty twenty six"), "2026.");
+        assert_eq!(c("fifteen thousand"), "15,000.");
+        assert_eq!(c("seven fifteen pm"), "7:15 PM.");
+        assert_eq!(c("five five five one two three four five six seven"), "555-123-4567.");
+        assert_eq!(cleanup("twenty five dogs", &CleanupOpts { spoken_numbers: false, ..CleanupOpts::default() }), "Twenty five dogs.");
+        let opts = CleanupOpts {
+            dictionary: vec![DictionaryEntry { spoken: "five guys".into(), written: "Five Guys".into() }],
+            ..CleanupOpts::default()
+        };
+        assert_eq!(cleanup("five guys", &opts), "Five Guys.");
     }
     #[test] fn a_second_in_prose_is_not_a_list() {
         assert_eq!(format_spoken_list("First, give me a second, then we can go."), None);

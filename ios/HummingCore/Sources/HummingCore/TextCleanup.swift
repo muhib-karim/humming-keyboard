@@ -106,16 +106,20 @@ public enum TextCleanup {
     }
 
     public static func apply(_ raw: String, dictionary: [String] = [], strict: Bool = false, fillers: Bool = true,
-                             replacements: [(String, String)] = [], devVocab: Bool = false, locale: String = "en") -> String {
+                             replacements: [(String, String)] = [], devVocab: Bool = false, locale: String = "en",
+                             protectedTerms: [String] = []) -> String {
         guard isEnglishLocale(locale) else { return trim(applyUserVocab(raw, dictionary, replacements)) }
-        return ListFormat.apply(retractSentences(prepare(raw, dictionary: dictionary, strict: strict, fillers: fillers, replacements: replacements, devVocab: devVocab)))
+        let terms = mergeProtectedTerms(dictionary: dictionary, extra: protectedTerms)
+        return ListFormat.apply(retractSentences(prepare(raw, dictionary: dictionary, strict: strict, fillers: fillers, replacements: replacements, devVocab: devVocab, protectedTerms: terms)))
     }
 
     public static func appendChunk(_ raw: String, to transcript: inout String, clean: Bool = true,
                                    dictionary: [String] = [], strict: Bool = false, fillers: Bool = true,
-                                   replacements: [(String, String)] = [], devVocab: Bool = false, locale: String = "en") -> String {
+                                   replacements: [(String, String)] = [], devVocab: Bool = false, locale: String = "en",
+                                   protectedTerms: [String] = []) -> String {
         let english = isEnglishLocale(locale), englishClean = clean && english
-        let chunk = englishClean ? prepare(raw, dictionary: dictionary, strict: strict, fillers: fillers, replacements: replacements, devVocab: devVocab) : applyUserVocab(raw, dictionary, replacements)
+        let terms = mergeProtectedTerms(dictionary: dictionary, extra: protectedTerms)
+        let chunk = englishClean ? prepare(raw, dictionary: dictionary, strict: strict, fillers: fillers, replacements: replacements, devVocab: devVocab, protectedTerms: terms) : applyUserVocab(raw, dictionary, replacements)
         if !chunk.isEmpty {
             let prev = englishClean ? ListFormat.apply(transcript) : transcript
             let next = englishClean ? ListFormat.apply(chunk) : chunk
@@ -127,8 +131,20 @@ public enum TextCleanup {
         return englishClean ? ListFormat.apply(transcript) : transcript
     }
 
+    private static func mergeProtectedTerms(dictionary: [String], extra: [String]) -> [String] {
+        guard !extra.isEmpty else { return dictionary }
+        guard !dictionary.isEmpty else { return extra }
+        var seen = Set(dictionary.map { $0.lowercased() })
+        var out = dictionary
+        for term in extra where seen.insert(term.lowercased()).inserted {
+            out.append(term)
+        }
+        return out
+    }
+
     private static func prepare(_ raw: String, dictionary: [String], strict: Bool, fillers: Bool,
-                                replacements: [(String, String)], devVocab: Bool = false) -> String {
+                                replacements: [(String, String)], devVocab: Bool = false,
+                                protectedTerms: [String] = []) -> String {
         var t = sub(replacePhrases(raw, replacements), nonSpeech, "")
         if isHallucination(t) { return "" }
         let strictOn = strict && fillers
@@ -142,7 +158,9 @@ public enum TextCleanup {
             let excluded = replacements.flatMap { [$0.0.lowercased(), $0.1.lowercased()] }
             t = DevVocab.clean(t, userEntries: dictionary.map { DictionaryEntry(written: $0) }, devPack: true, excludedLowercase: excluded)
         }
-        t = compactTimes(applyDictionary(t, terms: dictionary))
+        t = applyDictionary(t, terms: dictionary)
+        t = SpokenNumbers.apply(t, protectedTerms: protectedTerms)
+        t = compactTimes(t)
         return finish(strictOn ? sub(t, doubled, "$2") : t)
     }
 

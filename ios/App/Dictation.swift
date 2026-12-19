@@ -17,6 +17,7 @@ final class Dictation: ObservableObject {
     @Published var partial = ""
     @Published var waveLevels: [Float] = Array(repeating: 0, count: VoiceWaveBuffer.barCount)
     @Published var currentLevel: Float = 0
+    @Published var levelTick: Int = 0
 
     private var transcript = ""
     weak var settings: AppSettings?
@@ -132,12 +133,14 @@ final class Dictation: ObservableObject {
         waveBuffer.reset()
         waveLevels = waveBuffer.samples
         currentLevel = 0
+        levelTick = 0
         levelTimer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
             guard let self = self else { return }
             guard let next = self.takeMicrophoneLevel() else { return }
             self.waveBuffer.push(next)
             self.waveLevels = self.waveBuffer.samples
             self.currentLevel = self.waveBuffer.current
+            self.levelTick = self.levelTick == Int.max ? 1 : self.levelTick + 1
         }
     }
 
@@ -202,7 +205,7 @@ final class Dictation: ObservableObject {
 
     private func releaseMicrophone() {
         levelTimer?.invalidate(); levelTimer = nil
-        waveBuffer.reset(); waveLevels = waveBuffer.samples; currentLevel = 0
+        waveBuffer.reset(); waveLevels = waveBuffer.samples; currentLevel = 0; levelTick = 0
         if hasTap { engine.stop(); engine.inputNode.removeTap(onBus: 0); hasTap = false }
         let previous = withLock(lock) { let r = request; request = nil; return r }
         _ = takeMicrophoneLevel(); previous?.endAudio()
@@ -224,9 +227,9 @@ final class Dictation: ObservableObject {
         self.committed = committed; transcript = committed; self.partial = partial; session.end()
         if listening {
             _ = session.prepare(); _ = session.nextChunk()
-            waveLevels = VoiceWaveBuffer.demoSamples(); currentLevel = 0.62
+            waveLevels = VoiceWaveBuffer.demoSamples(); currentLevel = 0.62; levelTick = 0
         } else {
-            waveBuffer.reset(); waveLevels = waveBuffer.samples; currentLevel = 0
+            waveBuffer.reset(); waveLevels = waveBuffer.samples; currentLevel = 0; levelTick = 0
         }
     }
     func demoDelayedFinal() { demo(committed: "", partial: "Meet at four", listening: true); demoFinalOnStop = "Meet at 4pm on Friday." }

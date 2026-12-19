@@ -221,6 +221,17 @@ pub fn handle_autocorrect(body: &[u8], extra_terms: &[String]) -> HttpResponse {
     HttpResponse::json(200, &json!({ "suggestions": autocorrect_words(word, max_dist, limit, extra_terms) }))
 }
 
+pub fn handle_process<F>(body: &[u8], process: F) -> HttpResponse
+where
+    F: FnOnce(&Value) -> Result<Value, String>,
+{
+    let Ok(parsed) = serde_json::from_slice::<Value>(body) else { return HttpResponse::err(400, "invalid JSON"); };
+    match process(&parsed) {
+        Ok(val) => HttpResponse::json(200, &val),
+        Err(msg) => HttpResponse::err(400, msg),
+    }
+}
+
 fn downmix(raw: &[u8], width: usize, ch: usize, decode: impl Fn(&[u8]) -> f32) -> Vec<f32> {
     raw.chunks_exact(width * ch).map(|f| f.chunks_exact(width).map(&decode).sum::<f32>() / ch as f32).collect()
 }
@@ -381,6 +392,18 @@ mod tests {
         assert_eq!((a.status, serde_json::from_str::<Value>(&a.body).unwrap()["suggestions"][0].as_str()), (200, Some("keyboard")));
         let custom = handle_autocorrect(br#"{"word":"anthropik","max_dist":2,"limit":3}"#, &["Anthropic".into()]);
         assert_eq!((custom.status, serde_json::from_str::<Value>(&custom.body).unwrap()["suggestions"][0].as_str(), handle_autocorrect(b"{bad", &[]).status), (200, Some("anthropic"), 400));
+    }
+
+    #[test]
+    fn process_handler_validates_json_and_forwards_payload() {
+        assert_eq!(handle_process(b"{bad", |_| Ok(json!({}))).status, 400);
+        assert_eq!(handle_process(br#"{}"#, |_| Err("JSON body must include text string".into())).status, 400);
+        let ok = handle_process(br#"{"text":"um hi","profile":"chat"}"#, |v| {
+            assert_eq!((v["text"].as_str(), v["profile"].as_str()), (Some("um hi"), Some("chat")));
+            Ok(json!({ "text": "Hi", "profile": "chat", "changed": true }))
+        });
+        let body: Value = serde_json::from_str(&ok.body).unwrap();
+        assert_eq!((ok.status, body["text"].as_str(), body["profile"].as_str(), body["changed"].as_bool()), (200, Some("Hi"), Some("chat"), Some(true)));
     }
 
     #[test]

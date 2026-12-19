@@ -632,6 +632,10 @@ private val ENUM_DISPLAY_ENTRIES = mapOf<Pair<KClass<*>, String>, @Composable ()
                 label = "Show subtype picker"
             )
             entry(
+                key = SwipeAction.START_DICTATION,
+                label = stringRes(R.string.enum__swipe_action__start_dictation),
+            )
+            entry(
                 key = SwipeAction.SWITCH_TO_PREV_SUBTYPE,
                 label = stringRes(R.string.enum__swipe_action__switch_to_prev_subtype),
             )

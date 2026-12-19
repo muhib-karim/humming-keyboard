@@ -35,7 +35,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use stt::SherpaEngine;
 use tauri::image::Image;
-use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
+use tauri::menu::{CheckMenuItem, IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
@@ -267,9 +267,9 @@ pub fn finalize_text_with_context(raw: &str, s: &Settings, app: Option<&str>, da
 
 fn contains_clipboard_var(text: &str) -> bool { text.as_bytes().windows(11).any(|w| w.eq_ignore_ascii_case(b"{clipboard}")) }
 
-fn show_overlay(app: &AppHandle) {
+fn show_overlay(app: &AppHandle, locked: bool) {
     let Some(w) = app.get_webview_window("overlay") else { return };
-    let _ = w.set_ignore_cursor_events(true);
+    let _ = w.set_ignore_cursor_events(!locked);
     if let Ok(Some(m)) = w.primary_monitor() {
         let sc = m.scale_factor();
         let (ww, wh) = ((360.0 * sc) as i32, (88.0 * sc) as i32);
@@ -278,7 +278,12 @@ fn show_overlay(app: &AppHandle) {
     let _ = w.show();
 }
 
-fn hide_overlay(app: &AppHandle) { if let Some(w) = app.get_webview_window("overlay") { let _ = w.hide(); } }
+fn hide_overlay(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("overlay") {
+        let _ = w.set_ignore_cursor_events(true);
+        let _ = w.hide();
+    }
+}
 
 fn show_main(app: &AppHandle, tab: Option<&str>) {
     if let Some(w) = app.get_webview_window("main") {
@@ -337,7 +342,7 @@ fn start_dictation(app: &AppHandle, to_focused_app: bool, command_mode: bool, lo
     };
     capture_status(app, capture_id, "recording", rec_msg);
     if s.audio_feedback { audio::play_cue(true); }
-    if s.show_overlay && to_focused_app { show_overlay(app); }
+    if s.show_overlay && to_focused_app { show_overlay(app, locked); }
     if s.live_preview && s.show_overlay && to_focused_app && !command_mode {
         let stop_flag = Arc::new(AtomicBool::new(false));
         if let Ok(mut g) = state.preview_stop.lock() { *g = Some(stop_flag.clone()); }
@@ -474,6 +479,22 @@ fn stop_dictation(app: &AppHandle) {
         let _ = app.emit_to("main", "dictation", DictationEvent { entry: view_entry, to_focused_app, error });
         state.busy.store(false, Ordering::SeqCst);
     });
+}
+
+fn cancel_dictation(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    let Ok(_transition) = state.capture_transition.lock() else { return };
+    if state.busy.load(Ordering::SeqCst) { return; }
+    state.reset_smart();
+    let capture_id = state.preview_capture.swap(0, Ordering::SeqCst);
+    state.stop_preview();
+    state.command_mode.store(false, Ordering::SeqCst);
+    if let Ok(mut slot) = state.capture_context.lock() {
+        if let Some(ctx) = slot.take() { ctx.retire_selection(); }
+    }
+    let _ = state.recorder.stop();
+    hide_overlay(app);
+    if capture_id != 0 { capture_status(app, capture_id, "ready", ""); } else { set_status(app, "ready", ""); }
 }
 
 fn on_hotkey(app: &AppHandle, pressed: bool, command_mode: bool) {
@@ -621,6 +642,7 @@ fn save_settings(app: AppHandle, state: State<'_, AppState>, settings: Settings)
     new.save(&state.settings_path)?;
     if let Ok(mut g) = state.settings.lock() { *g = new.clone(); }
     if new.mode != old.mode { state.reset_smart(); }
+    if new.model != old.model { refresh_tray_menu(&app); }
     if engine_key(&new) != engine_key(&old) { load_engine(&app); }
     if (new.local_api_enabled, new.local_api_port, &new.local_api_token) != (old.local_api_enabled, old.local_api_port, &old.local_api_token) {
         sync_local_api(&app)?;
@@ -641,14 +663,14 @@ fn download_model(app: AppHandle, state: State<'_, AppState>, id: String) -> Res
     std::thread::spawn(move || {
         if quick {
             match fetch_model(&app, &dir, &models::LITE) {
-                Ok(_) => { let _ = app.emit("model-downloaded", models::LITE.id.to_string()); load_engine(&app); }
+                Ok(_) => { refresh_tray_menu(&app); let _ = app.emit("model-downloaded", models::LITE.id.to_string()); load_engine(&app); }
                 Err(e) => { let _ = app.emit("model-error", e); }
             }
         }
         let r = fetch_model(&app, &dir, info);
         app.state::<AppState>().downloading.store(false, Ordering::SeqCst);
         match r {
-            Ok(_) => { let _ = app.emit("model-downloaded", id); load_engine(&app); }
+            Ok(_) => { refresh_tray_menu(&app); let _ = app.emit("model-downloaded", id); load_engine(&app); }
             Err(e) => { let _ = app.emit("model-error", e.clone()); set_status(&app, "error", e); }
         }
     });
@@ -660,6 +682,7 @@ fn delete_model(app: AppHandle, state: State<'_, AppState>, id: String) -> Resul
     let active = state.settings_snap().model == id;
     if active { if let Ok(mut g) = state.engine.lock() { *g = None; } }
     models::remove(&state.models_dir, info)?;
+    refresh_tray_menu(&app);
     if active { load_engine(&app); }
     Ok(())
 }
@@ -685,6 +708,8 @@ async fn transcribe_wav_bytes(app: AppHandle, bytes: Vec<u8>, clean: Option<bool
 #[tauri::command] fn copy_text(text: String) -> Result<(), String> { insert::copy(&text) }
 #[tauri::command] fn test_start(app: AppHandle) -> Result<(), String> { start_dictation(&app, false, false, false) }
 #[tauri::command] fn test_stop(app: AppHandle) { stop_dictation(&app); }
+#[tauri::command] fn stop_capture(app: AppHandle) { stop_dictation(&app); }
+#[tauri::command] fn cancel_capture(app: AppHandle) { cancel_dictation(&app); }
 #[tauri::command] fn preview_cleanup(state: State<'_, AppState>, text: String) -> String { finalize_text(&text, &state.settings_snap()) }
 #[tauri::command]
 async fn test_llm(state: State<'_, AppState>) -> Result<String, String> {
@@ -811,6 +836,66 @@ fn app_info(state: State<'_, AppState>) -> Value {
 #[tauri::command] fn update_status(app: AppHandle) -> updater::UpdateStatus { updater::status(&app) }
 #[tauri::command] async fn check_for_updates(app: AppHandle, install: bool) -> Result<updater::UpdateStatus, String> { Ok(updater::run_once(app, install).await) }
 
+fn build_tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
+    let (active_model, downloaded_models) = app.try_state::<AppState>()
+        .map(|st| {
+            let active = st.settings_snap().model;
+            let list: Vec<&'static models::VoiceModel> = models::CATALOG
+                .iter()
+                .filter(|m| models::is_downloaded(&st.models_dir, m))
+                .collect();
+            (active, list)
+        })
+        .unwrap_or_else(|| (String::new(), Vec::new()));
+
+    let model_menu = if downloaded_models.is_empty() {
+        let empty = MenuItem::with_id(app, "model:none", "No models downloaded", false, None::<&str>)?;
+        Submenu::with_id_and_items(app, "speech_model", "Speech model", true, &[&empty])?
+    } else {
+        let mut items = Vec::with_capacity(downloaded_models.len());
+        for m in downloaded_models {
+            items.push(CheckMenuItem::with_id(app, format!("model:{}", m.id), m.label, true, m.id == active_model, None::<&str>)?);
+        }
+        let refs: Vec<&dyn IsMenuItem<tauri::Wry>> = items.iter().map(|i| i as &dyn IsMenuItem<tauri::Wry>).collect();
+        Submenu::with_id_and_items(app, "speech_model", "Speech model", true, &refs)?
+    };
+
+    let (open, meetings_item, copy_last, history_item, settings_item, sep, quit) = (
+        MenuItem::with_id(app, "open", "Open Humming", true, None::<&str>)?,
+        MenuItem::with_id(app, "meetings", "Meeting Notepad", true, None::<&str>)?,
+        MenuItem::with_id(app, "copy_last", "Copy last dictation", true, None::<&str>)?,
+        MenuItem::with_id(app, "history", "History", true, None::<&str>)?,
+        MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?,
+        PredefinedMenuItem::separator(app)?,
+        MenuItem::with_id(app, "quit", "Quit Humming", true, None::<&str>)?,
+    );
+    Menu::with_items(app, &[&open, &meetings_item, &model_menu, &copy_last, &history_item, &settings_item, &sep, &quit])
+}
+
+fn refresh_tray_menu(app: &AppHandle) {
+    if let Some(tray) = app.tray_by_id("main") {
+        if let Ok(menu) = build_tray_menu(app) { let _ = tray.set_menu(Some(menu)); }
+    }
+}
+
+fn switch_model(app: &AppHandle, model_id: &str) {
+    let Some(info) = models::find(model_id) else { return };
+    let Some(state) = app.try_state::<AppState>() else { return };
+    if !models::is_downloaded(&state.models_dir, info) { return; }
+    let mut s = state.settings_snap();
+    if s.model == info.id { refresh_tray_menu(app); return; }
+    s.model = info.id.to_string();
+    let s = s.sanitized();
+    if let Err(e) = s.save(&state.settings_path) {
+        set_status(app, "error", format!("Could not save model choice: {e}"));
+        return;
+    }
+    if let Ok(mut g) = state.settings.lock() { *g = s.clone(); }
+    refresh_tray_menu(app);
+    let _ = app.emit_to("main", "settings-updated", s);
+    load_engine(app);
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app, None)))
@@ -846,25 +931,23 @@ pub fn run() {
                 last_insert: Mutex::new(voice_edit::LastInsert::default()), local_api: Mutex::new(None), streams: Arc::new(local_api::StreamStore::default()),
                 smart_trigger: Mutex::new(SmartTriggerState::default()), last_used_epoch_ms: AtomicU64::new(now_ms()), engine_load_lock: Mutex::new(()),
             });
-            let (open, meetings_item, copy_last, history_item, settings_item, sep, quit) = (
-                MenuItem::with_id(app, "open", "Open Humming", true, None::<&str>)?,
-                MenuItem::with_id(app, "meetings", "Meeting Notepad", true, None::<&str>)?,
-                MenuItem::with_id(app, "copy_last", "Copy last dictation", true, None::<&str>)?,
-                MenuItem::with_id(app, "history", "History", true, None::<&str>)?,
-                MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?,
-                PredefinedMenuItem::separator(app)?,
-                MenuItem::with_id(app, "quit", "Quit Humming", true, None::<&str>)?,
-            );
-            let menu = Menu::with_items(app, &[&open, &meetings_item, &copy_last, &history_item, &settings_item, &sep, &quit])?;
+            let menu = build_tray_menu(&handle)?;
             TrayIconBuilder::with_id("main").icon(Image::from_bytes(TRAY_IDLE)?).tooltip("Humming").menu(&menu).show_menu_on_left_click(false)
-                .on_menu_event(|app, event| match event.id.as_ref() {
-                    "open" => show_main(app, Some("home")),
-                    "meetings" => show_main(app, Some("meetings")),
-                    "copy_last" => if let Some(t) = app.state::<AppState>().last_dictation_text() { let _ = insert::copy(&t); },
-                    "history" => show_main(app, Some("history")),
-                    "settings" => show_main(app, Some("settings")),
-                    "quit" => app.exit(0),
-                    _ => {}
+                .on_menu_event(|app, event| {
+                    let id = event.id.as_ref();
+                    if let Some(model_id) = id.strip_prefix("model:") {
+                        if model_id != "none" { switch_model(app, model_id); }
+                        return;
+                    }
+                    match id {
+                        "open" => show_main(app, Some("home")),
+                        "meetings" => show_main(app, Some("meetings")),
+                        "copy_last" => if let Some(t) = app.state::<AppState>().last_dictation_text() { let _ = insert::copy(&t); },
+                        "history" => show_main(app, Some("history")),
+                        "settings" => show_main(app, Some("settings")),
+                        "quit" => app.exit(0),
+                        _ => {}
+                    }
                 })
                 .on_tray_icon_event(|tray, event| {
                     if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = event { show_main(tray.app_handle(), None); }
@@ -884,7 +967,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_settings, save_settings, get_status, list_models, download_model, delete_model, list_input_devices, list_loopback_devices,
             get_usage_stats, get_history, delete_history, clear_history, export_history_markdown, export_history_json, transcribe_wav_bytes,
-            dictation_copy_offer, copy_unconfirmed_dictation, dismiss_dictation_copy_offer, copy_text, test_start, test_stop, preview_cleanup,
+            dictation_copy_offer, copy_unconfirmed_dictation, dismiss_dictation_copy_offer, copy_text, test_start, test_stop, stop_capture, cancel_capture, preview_cleanup,
             test_llm, regenerate_api_token, list_meetings, active_meeting_id, start_meeting, stop_meeting, update_meeting_notes,
             synthesize_meeting, export_meeting_markdown, export_meeting_json, catchup_meeting, suggest_meeting_title, delete_meeting,
             ask_meetings, transliterate_bangla, autocorrect_suggest, app_info, update_status, check_for_updates

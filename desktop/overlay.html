@@ -16,8 +16,12 @@
           <span id="mode" class="mode" hidden>Dictate</span>
           <span id="lock-badge" class="lock-badge" hidden>Locked</span>
         </div>
-        <div id="meter" class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <canvas id="scope" class="dot-scope" width="132" height="28" aria-hidden="true"></canvas>
         <span id="timer" class="timer" aria-hidden="true" hidden>0:00</span>
+        <div id="lock-controls" class="lock-controls" hidden>
+          <button type="button" id="btn-cancel" class="icon-btn cancel" aria-label="Cancel dictation" title="Cancel"><svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+          <button type="button" id="btn-finish" class="icon-btn finish" aria-label="Finish and insert" title="Finish"><svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 8.4l3.1 3.1 6.5-6.8"/></svg></button>
+        </div>
       </div>
       <div id="detail" class="detail" hidden><span class="detail-text"><bdi id="detail-text" dir="auto"></bdi></span></div>
     </main>

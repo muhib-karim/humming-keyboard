@@ -64,3 +64,38 @@ pub fn wasm_vad_speech_ranges(
     }
     out
 }
+
+#[wasm_bindgen]
+pub fn spoken_numbers(text: &str, protected_csv: &str) -> String {
+    let terms: Vec<&str> = protected_csv.split(',').map(str::trim).filter(|s| !s.is_empty()).collect();
+    crate::spoken_numbers::spoken_numbers(text, &terms)
+}
+
+/// `flags`: bit 0 = remove_fillers, bit 1 = remove_repeats, bit 2 = spoken_numbers.
+#[wasm_bindgen]
+pub fn cleanup_fast(text: &str, flags: u32) -> String {
+    crate::cleanup_fast::fast_cleanup_pass(
+        text,
+        (flags & 1) != 0,
+        (flags & 2) != 0,
+        (flags & 4) != 0,
+        &[],
+    )
+}
+
+/// Returns `cols * 7` row-major alpha values in `[0.0, 1.0]`.
+#[wasm_bindgen]
+pub fn dot_scope_frame(levels: &[f32], cols: usize, tick: u32, mode: u32) -> Vec<f32> {
+    let Some(needed) = cols.checked_mul(crate::dot_scope::DOT_SCOPE_ROWS) else {
+        return Vec::new();
+    };
+    let mut out = vec![0.0f32; needed];
+    crate::dot_scope::dot_scope_frame(
+        levels,
+        cols,
+        tick,
+        crate::dot_scope::DotScopeMode::from_u32(mode),
+        &mut out,
+    );
+    out
+}

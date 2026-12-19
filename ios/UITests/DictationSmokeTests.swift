@@ -92,7 +92,7 @@ final class DictationSmokeTests: XCTestCase {
     }
 
     @MainActor
-    func testKeyboardPreviewMicOpensInScopeVoicePanel() {
+    func testKeyboardPreviewMicMorphsSuggestionStripKeepingKeysVisible() {
         let app = launch(demo: "keyboard")
         let keyT = app.buttons["T"]
         XCTAssertTrue(keyT.waitForExistence(timeout: 10))
@@ -100,12 +100,13 @@ final class DictationSmokeTests: XCTestCase {
         XCTAssertTrue(mic.waitForExistence(timeout: 5))
         mic.tap()
 
-        XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Stop"].waitForExistence(timeout: 5))
-        XCTAssertFalse(keyT.exists)
+        XCTAssertTrue(app.buttons["Cancel dictation"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Finish dictation"].waitForExistence(timeout: 5))
+        XCTAssertTrue(keyT.exists)
 
-        app.buttons["Cancel"].tap()
-        XCTAssertTrue(keyT.waitForExistence(timeout: 5))
+        app.buttons["Cancel dictation"].tap()
+        XCTAssertTrue(mic.waitForExistence(timeout: 5))
+        XCTAssertTrue(keyT.exists)
     }
 
     @MainActor

@@ -273,6 +273,10 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             SwipeAction.UNDO -> TextKeyData.UNDO
             SwipeAction.SHOW_INPUT_METHOD_PICKER -> TextKeyData.SYSTEM_INPUT_METHOD_PICKER
             SwipeAction.SHOW_SUBTYPE_PICKER -> TextKeyData.SHOW_SUBTYPE_PICKER
+            SwipeAction.START_DICTATION -> {
+                dev.patrickgold.florisboard.ime.voice.HummingVoice.toggle(appContext)
+                null
+            }
             SwipeAction.SWITCH_TO_CLIPBOARD_CONTEXT -> TextKeyData.IME_UI_MODE_CLIPBOARD
             SwipeAction.SWITCH_TO_MEDIA_CONTEXT -> TextKeyData.IME_UI_MODE_MEDIA
             SwipeAction.SWITCH_TO_PREV_SUBTYPE -> TextKeyData.IME_PREV_SUBTYPE
@@ -287,6 +291,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
     }
 
     fun commitCandidate(candidate: SuggestionCandidate): Boolean {
+        dev.patrickgold.florisboard.ime.voice.HummingVoice.clearUndoChip()
         scope.launch {
             candidate.sourceProvider?.notifySuggestionAccepted(subtypeManager.activeSubtype, candidate)
         }
@@ -297,6 +302,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
     }
 
     fun commitGesture(word: String) {
+        dev.patrickgold.florisboard.ime.voice.HummingVoice.clearUndoChip()
         editorInstance.commitGesture(fixCase(word))
     }
 
@@ -792,11 +798,26 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
                 prefs.keyboard.oneHandedMode.set(OneHandedMode.END)
                 toggleOneHandedMode()
             }
-            KeyCode.DELETE -> handleBackwardDelete(OperationUnit.CHARACTERS)
-            KeyCode.DELETE_WORD -> handleBackwardDelete(OperationUnit.WORDS)
-            KeyCode.ENTER -> handleEnter()
-            KeyCode.FORWARD_DELETE -> handleForwardDelete(OperationUnit.CHARACTERS)
-            KeyCode.FORWARD_DELETE_WORD -> handleForwardDelete(OperationUnit.WORDS)
+            KeyCode.DELETE -> {
+                dev.patrickgold.florisboard.ime.voice.HummingVoice.clearUndoChip()
+                handleBackwardDelete(OperationUnit.CHARACTERS)
+            }
+            KeyCode.DELETE_WORD -> {
+                dev.patrickgold.florisboard.ime.voice.HummingVoice.clearUndoChip()
+                handleBackwardDelete(OperationUnit.WORDS)
+            }
+            KeyCode.ENTER -> {
+                dev.patrickgold.florisboard.ime.voice.HummingVoice.clearUndoChip()
+                handleEnter()
+            }
+            KeyCode.FORWARD_DELETE -> {
+                dev.patrickgold.florisboard.ime.voice.HummingVoice.clearUndoChip()
+                handleForwardDelete(OperationUnit.CHARACTERS)
+            }
+            KeyCode.FORWARD_DELETE_WORD -> {
+                dev.patrickgold.florisboard.ime.voice.HummingVoice.clearUndoChip()
+                handleForwardDelete(OperationUnit.WORDS)
+            }
             KeyCode.IME_SHOW_UI -> FlorisImeService.showUi()
             KeyCode.IME_HIDE_UI -> FlorisImeService.hideUi()
             KeyCode.IME_PREV_SUBTYPE -> subtypeManager.switchToPrevSubtype()
@@ -813,7 +834,10 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             KeyCode.REDO -> editorInstance.performRedo()
             KeyCode.SETTINGS -> FlorisImeService.launchSettings()
             KeyCode.SHIFT -> handleShiftUp(data)
-            KeyCode.SPACE -> handleSpace(data)
+            KeyCode.SPACE -> {
+                dev.patrickgold.florisboard.ime.voice.HummingVoice.clearUndoChip()
+                handleSpace(data)
+            }
             KeyCode.SYSTEM_INPUT_METHOD_PICKER -> InputMethodUtils.showImePicker(appContext)
             KeyCode.SHOW_SUBTYPE_PICKER -> {
                 appContext.keyboardManager.value.activeState.isSubtypeSelectionVisible = true
@@ -840,6 +864,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             KeyCode.VIEW_SYMBOLS -> activeState.keyboardMode = KeyboardMode.SYMBOLS
             KeyCode.VIEW_SYMBOLS2 -> activeState.keyboardMode = KeyboardMode.SYMBOLS2
             else -> {
+                dev.patrickgold.florisboard.ime.voice.HummingVoice.clearUndoChip()
                 if (activeState.imeUiMode == ImeUiMode.MEDIA) {
                     nlpManager.getAutoCommitCandidate()?.let { commitCandidate(it) }
                     editorInstance.commitText(data.asString(isForDisplay = false))

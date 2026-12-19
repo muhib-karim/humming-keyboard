@@ -1,0 +1,14 @@
+{
+  "suite": "humming-v3.3-fastanything",
+  "host": "Google Colab CPU (x86_64 Linux), rustc 1.100.1, --release",
+  "methodology": "Single-thread release microbenchmarks (500-10000 iters after warmup). cleanup_fast_no_itn_us runs filler removal + comma-pair stripping + stutter repeat deduplication + spacing normalization; spoken_numbers_itn_us runs full English ITN including dates, times, currency, and phone numbers; dot_scope_32x7_frame_us computes one full 32x7 Atelier dot-matrix waveform frame (434k+ FPS headroom).",
+  "bangla_sentence_us": 1.26,
+  "bktree_8k_suggest_us": 1.53,
+  "cleanup_fast_no_itn_us": 18.06,
+  "cleanup_fast_with_itn_us": 35.83,
+  "dot_scope_32x7_frame_us": 2.3,
+  "spoken_numbers_itn_us": 15.17,
+  "vad_10s_16khz_us": 297.01,
+  "sample_fast_out": "I think we should ship 25 copies by November 22nd at 7:15 PM for $15,000, you know, and like verify the I checksum.",
+  "sample_itn_out": "Meet on November 22nd at 7:15 PM for $15,000 or call 555-123-4567"
+}

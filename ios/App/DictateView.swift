@@ -7,6 +7,7 @@ struct DictateView: View {
     @EnvironmentObject var dictation: Dictation
     @EnvironmentObject var settings: AppSettings
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var copiedText: String?
 
     private var palette: DictatePalette { DictatePalette(highContrast: contrast == .increased) }
@@ -58,23 +59,67 @@ struct DictateView: View {
     }
 
     private var voiceDock: some View {
-        VStack(spacing: 6) {
-            VoiceOrbView(
-                phase: dictation.phase,
-                levels: dictation.waveLevels,
-                level: dictation.currentLevel,
-                actionLabel: phaseCopy.action,
-                diameter: 112
-            ) { dictation.toggle() }
-            .accessibilityIdentifier("mic")
+        let active = dictation.phase == .preparing || dictation.phase == .listening || dictation.phase == .finishing
+        return HStack(spacing: 10) {
+            if active {
+                Button { dictation.cancelCurrent() } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(Brand.ink)
+                        .frame(width: 34, height: 34)
+                        .background(Circle().fill(Brand.line))
+                        .frame(width: 44, height: 44)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Cancel dictation")
+            }
 
-            HStack(spacing: 8) {
-                Text(phaseCopy.action).font(.footnote.weight(.semibold)).foregroundColor(palette.muted)
+            HStack(spacing: 10) {
                 if dictation.phase == .listening {
                     DictationElapsedLabel(color: palette.muted)
+                } else {
+                    Text(phaseCopy.capsuleHint)
+                        .font(.system(.caption, design: .monospaced).weight(.medium))
+                        .foregroundColor(palette.muted)
+                        .lineLimit(1)
                 }
+                Spacer(minLength: 4)
+                DotScopeView(phase: dictation.phase, levels: dictation.waveLevels, tick: dictation.levelTick)
+                    .frame(minWidth: 72, maxWidth: .infinity, minHeight: 32, maxHeight: 32)
             }
+            .padding(.horizontal, 14)
+            .frame(height: 44)
+            .frame(maxWidth: .infinity)
+            .background {
+                Capsule()
+                    .fill(Brand.surface)
+                    .overlay { Capsule().strokeBorder(palette.line, lineWidth: 1) }
+            }
+
+            Button { dictation.toggle() } label: {
+                Group {
+                    if dictation.phase == .finishing || dictation.phase == .preparing {
+                        ProgressView()
+                            .progressViewStyle(.circular)
+                            .tint(.white)
+                            .scaleEffect(0.85)
+                    } else {
+                        Image(systemName: phaseCopy.icon)
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundColor(.white)
+                    }
+                }
+                .frame(width: 44, height: 44)
+                .background(Circle().fill(Brand.accentStrong))
+                .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .disabled(dictation.phase == .finishing)
+            .accessibilityLabel(phaseCopy.action)
+            .accessibilityIdentifier("mic")
         }
+        .animation(reduceMotion ? nil : .timingCurve(0.16, 1, 0.3, 1, duration: 0.22), value: dictation.phase)
     }
 
     private var transcriptSurface: some View {
@@ -112,13 +157,13 @@ struct DictateView: View {
         }
     }
 
-    private var phaseCopy: (title: String, detail: String, action: String, icon: String) {
+    private var phaseCopy: (title: String, detail: String, action: String, icon: String, capsuleHint: String) {
         switch dictation.phase {
-        case .idle: return ("Ready to dictate", "Tap Start to turn speech into text on this device.", "Start dictation", "mic.fill")
-        case .preparing: return ("Checking access", "Humming is checking speech and microphone permissions.", "Cancel", "xmark")
-        case .listening: return ("Listening", "Tap Stop when you’re done. Your words stay on this device.", "Stop dictation", "stop.fill")
-        case .finishing: return ("Microphone off", "Finishing the last words on this device.", "Finishing dictation", "hourglass")
-        case .unavailable(let message): return ("Dictation unavailable", message, "Try again", "arrow.clockwise")
+        case .idle: return ("Ready to dictate", "Tap Start to turn speech into text on this device.", "Start dictation", "mic.fill", "Ready")
+        case .preparing: return ("Checking access", "Humming is checking speech and microphone permissions.", "Cancel", "xmark", "Starting")
+        case .listening: return ("Listening", "Tap Stop when you’re done. Your words stay on this device.", "Stop dictation", "checkmark", "Listening")
+        case .finishing: return ("Microphone off", "Finishing the last words on this device.", "Finishing dictation", "hourglass", "Finishing")
+        case .unavailable(let message): return ("Dictation unavailable", message, "Try again", "arrow.clockwise", "Unavailable")
         }
     }
 }

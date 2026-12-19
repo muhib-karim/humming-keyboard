@@ -71,6 +71,28 @@
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
+        <!-- Humming: opt-in Quick Settings tile (disabled by default; toggled in Settings > Voice) -->
+        <service
+            android:name="com.humming.keyboard.QuickDictationTile"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@android:drawable/ic_btn_speak_now"
+            android:label="Humming Dictate"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- Humming: translucent offline dictation sheet launched from the Quick Settings tile -->
+        <activity
+            android:name="com.humming.keyboard.QuickDictationActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <!-- Humming 1.6: outcome of an in-app update install session (AppUpdate.kt) -->
         <receiver
             android:name="com.humming.keyboard.UpdateInstallReceiver"

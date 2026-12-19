@@ -30,6 +30,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,7 +41,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
+import dev.patrickgold.florisboard.editorInstance
 import dev.patrickgold.florisboard.ime.nlp.ClipboardSuggestionCandidate
+import dev.patrickgold.florisboard.ime.nlp.EmojiSuggestionCandidate
+import dev.patrickgold.florisboard.ime.nlp.LiteralWordCandidate
 import dev.patrickgold.florisboard.ime.nlp.SuggestionCandidate
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
 import dev.patrickgold.florisboard.keyboardManager
@@ -66,9 +70,13 @@ fun CandidatesRow(modifier: Modifier = Modifier) {
     val keyboardManager by context.keyboardManager()
     val nlpManager by context.nlpManager()
     val subtypeManager by context.subtypeManager()
+    val editorInstance by context.editorInstance()
 
     val displayMode by prefs.suggestion.displayMode.observeAsState()
     val candidates by nlpManager.activeCandidatesFlow.collectAsState()
+    val content by editorInstance.activeContentFlow.collectAsState()
+    val wordToken = content.composingText.ifBlank { content.currentWordText }
+    val stabilizer = remember { SteadyStrip.Stabilizer() }
 
     SnyggRow(
         elementName = FlorisImeUi.SmartbarCandidatesRow.elementName,
@@ -99,9 +107,21 @@ fun CandidatesRow(modifier: Modifier = Modifier) {
                     }
             }
             val list = when (displayMode) {
-                CandidatesDisplayMode.CLASSIC -> candidates.subList(0, 3.coerceAtMost(candidates.size))
-                else -> candidates
+                CandidatesDisplayMode.CLASSIC -> stabilizer.update(wordToken, candidates) { candidate ->
+                    SteadyStrip.Slot(
+                        key = candidate.text.toString(),
+                        isLiteral = candidate is LiteralWordCandidate,
+                        isAutoCommit = candidate.isEligibleForAutoCommit,
+                        isEmoji = candidate is EmojiSuggestionCandidate ||
+                            SteadyStrip.looksLikeEmoji(candidate.text.toString()),
+                    )
+                }
+                else -> {
+                    stabilizer.reset()
+                    candidates
+                }
             }
+            val currentList by rememberUpdatedState(list)
             for ((n, candidate) in list.withIndex()) {
                 if (n > 0) {
                     SnyggSpacer(
@@ -117,13 +137,11 @@ fun CandidatesRow(modifier: Modifier = Modifier) {
                     candidate = candidate,
                     displayMode = displayMode,
                     onClick = {
-                        // Can't use candidate directly
-                        keyboardManager.commitCandidate(candidates[n])
+                        currentList.getOrNull(n)?.let { keyboardManager.commitCandidate(it) }
                     },
                     onLongPress = {
-                        // Can't use candidate directly
-                        val candidateItem = candidates[n]
-                        if (candidateItem.isEligibleForUserRemoval) {
+                        val candidateItem = currentList.getOrNull(n)
+                        if (candidateItem != null && candidateItem.isEligibleForUserRemoval) {
                             nlpManager.removeSuggestion(subtypeManager.activeSubtype, candidateItem)
                         } else {
                             false
@@ -132,6 +150,8 @@ fun CandidatesRow(modifier: Modifier = Modifier) {
                     longPressDelay = prefs.keyboard.longPressDelay.get().toLong(),
                 )
             }
+        } else {
+            stabilizer.reset()
         }
     }
 }

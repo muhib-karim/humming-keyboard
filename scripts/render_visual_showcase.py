@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render Atelier Ink & Alabaster v3.2 visual showcase graphics (dark + light).
+"""Render Atelier Ink & Alabaster v3.3 visual showcase graphics (dark + light).
 
 Outputs under docs/:
   - docs/showcase-platforms-{dark,light}.png   (1600x920)
@@ -43,7 +43,7 @@ def render_platforms(root, mode):
     c_home, el_home, hw, _ = device_frame(shot("desktop_home_dark.png" if is_dark else "desktop_home.png"), 52, 168, t, target_w=816, pad=6, outer_r=12, inner_r=8, clip_id=f"home_{mode}")
     c_and, el_and, _, _ = device_frame(shot("emulator_voice_listening.png"), 919, 168, t, target_h=640, pad=6, outer_r=26, inner_r=20, clip_id=f"and_{mode}")
     c_ios, el_ios, _, _ = device_frame(shot("ios_dictate_dark.png" if is_dark else "ios_dictate.png"), 1250, 168, t, target_h=640, pad=6, outer_r=26, inner_r=20, clip_id=f"ios_{mode}")
-    header = section_header("01 · MULTI-PLATFORM WORKSPACE", "Five platforms. One quiet craft.", "REAL v3.2 CAPTURES · ZERO MOCKUPS", t, ky=62, ty=98, title_size=30, pill_y=56, rule_y=118)
+    header = section_header("01 · MULTI-PLATFORM WORKSPACE", "Five platforms. One quiet craft.", "REAL v3.3 CAPTURES · ZERO MOCKUPS", t, ky=62, ty=98, title_size=30, pill_y=56, rule_y=118)
     cols = line(896, 134, 896, 822, t["border"]) + line(1234, 134, 1234, 822, t["border"]) + "".join(
         txt(x1, 152, k, MONO, 12, t["accent_ink"], "700", ls="1.0") + txt(x2, 152, sub, SANS, sz, t["muted"], anchor="end")
         for x1, k, x2, sub, sz in (
@@ -54,7 +54,7 @@ def render_platforms(root, mode):
     )
     footer = (
         rect(52, 838, 1496, 44, t["card"], t["border"], 1, 4)
-        + txt(72, 865, "v3.2.0 · Windows · macOS · Linux · Android 8+ · iPhone & iPad · Apache-2.0", MONO, 13, t["ink"], "600")
+        + txt(72, 865, "v3.3.0 · Windows · macOS · Linux · Android 8+ · iPhone & iPad · Apache-2.0", MONO, 13, t["ink"], "600")
         + f'  <circle cx="1296" cy="860" r="4" fill="{t["ok"]}"/>\n'
         + txt(1310, 865, "100% On-Device by Default", MONO, 13, t["ok"], "600")
     )
@@ -69,7 +69,7 @@ def render_features(root, mode):
     w, h, t, is_dark = 1600, 880, THEMES[mode], mode == "dark"
     meetings_src = os.path.join(root, "docs/screenshots", "desktop_meetings_dark.png" if is_dark else "desktop_meetings.png")
     typed_src = os.path.join(root, "docs/screenshots/emulator_typed.png")
-    header = section_header("02 · STUDIO CAPABILITIES · v3.2", "Built for meetings, terminals, and multilingual typing.", "ON-DEVICE BY DEFAULT · ZERO CLOUD BOTS", t)
+    header = section_header("02 · STUDIO CAPABILITIES · v3.3", "Built for meetings, terminals, and multilingual typing.", "ON-DEVICE BY DEFAULT · ZERO CLOUD BOTS", t)
     cw, ch = 736, 350
     c1x, c1y, c2x, c2y, c3x, c3y, c4x, c4y = 52, 130, 812, 130, 52, 504, 812, 504
 
@@ -160,7 +160,7 @@ def render_pipeline(root, mode, bench_fast):
         ("[02]", "DSP", "80 Hz HPF + Sinc", "wave", ["80 Hz rumble cut", "Hann sinc resample"], "Zero-alloc frames", False),
         ("[03]", "ONNX ASR", "Parakeet CPU int8", "cpu", ["0.31% Best · 0.030 Fast", "Moonshine 184 MB Lite"], "sherpa-onnx", True),
         ("[04]", "FastAnything", "humming-core-fast", "bolt", ["DevVocab · Snippets", "BK-Tree + Avro Bangla"], "Rust + WASM parity", True),
-        ("[05]", "Output", "App · CLI · MCP", "term", ["Types at cursor", "10-tool MCP · /v1/streams"], "127.0.0.1 loopback", False),
+        ("[05]", "Output", "App · CLI · MCP", "term", ["Types at cursor", "11-tool MCP · /v1/process"], "127.0.0.1 loopback", False),
     ]
     header = section_header("03 · ON-DEVICE SIGNAL FLOW", "Microphone to clean text — entirely on your silicon.", "ZERO CLOUD ROUND-TRIP", t, rule_y=114)
     x0, y0, cw, ch, gap, nodes = 52, 136, 272, 248, 34, []
@@ -228,7 +228,7 @@ def render_benchmarks(root, mode, bench_wer, bench_ab, bench_fast):
     pb_x, pb_y, pb_w = 812, 126, 736
     panel_b = [panel_box(pb_x, pb_y, pb_w, 308, "PANEL B · DESKTOP INSTALLER FOOTPRINT", "Windows x64 .exe (MB)", t)]
     size_rows = [
-        ("Humming v3.2 (Win x64 .exe)", 8.7, "20× smaller vs Granola", t["ok"], True),
+        ("Humming v3.3 (Win x64 .exe)", 8.7, "20× smaller vs Granola", t["ok"], True),
         ("Hex (Anomaly v3.5.0 Win .exe)", 77.2, "", t["bar_neutral"], False),
         ("Granola (v7.853.5 Win .exe)", 171.4, "", t["bar_neutral"], False),
     ]
@@ -300,13 +300,13 @@ def render_benchmarks(root, mode, bench_wer, bench_ab, bench_fast):
 
 def render_downloads(root, mode):
     w, h, t = 1600, 500, THEMES[mode]
-    header = section_header("05 · MULTI-PLATFORM RELEASES · v3.2.0", "Native installers for all five platforms.", "16 VERIFIED ASSETS · SHA-256", t, ky=60, ty=95, title_size=29, pill_y=54, rule_y=112)
+    header = section_header("05 · MULTI-PLATFORM RELEASES · v3.3.0", "Native installers for all five platforms.", "16 VERIFIED ASSETS · SHA-256", t, ky=60, ty=95, title_size=29, pill_y=54, rule_y=112)
     cards_data = [
-        ("Android", "ARM64", "Android 8.0+ · Signed APK", "34.8 MB", "Humming-3.2.0.apk", "Play AAB (39.1 MB)", "FlorisBoard IME + Parakeet", t["ok"]),
-        ("iPhone & iPad", "iOS 16+", "Sideload · Unsigned IPA", "0.8 MB", "Humming_3.2.0_unsigned.ipa", "AltStore / Sideloadly / Xcode", "Apple on-device + Bangla", t["accent"]),
-        ("Windows", "x64", "Windows 10 / 11 · NSIS", "8.7 MB", "Humming_3.2.0_x64-setup.exe", "MSI (12.3 MB) · Minisign", "WASAPI loopback + CLI / MCP", t["ok"]),
-        ("macOS", "Universal", "macOS 11+ · ARM + Intel", "25.5 MB", "Humming_3.2.0_universal.dmg", "Updater .tar.gz (26.1 MB)", "Apple Silicon + CoreML", t["ok"]),
-        ("Linux", "x86-64", "Debian / Ubuntu / AppImage", "18.7 MB", "Humming_3.2.0_amd64.deb", "AppImage (95.3 MB) · .sig", "PipeWire loopback + CLI", t["ok"]),
+        ("Android", "ARM64", "Android 8.0+ · Signed APK", "~34.8 MB", "Humming-3.3.0.apk", "Play AAB (~39.1 MB)", "Dot-Matrix Strip + Parakeet", t["ok"]),
+        ("iPhone & iPad", "iOS 16+", "Sideload · Unsigned IPA", "~0.8 MB", "Humming_3.3.0_unsigned.ipa", "AltStore / Sideloadly / Xcode", "Dot-Matrix Strip + Bangla", t["accent"]),
+        ("Windows", "x64", "Windows 10 / 11 · NSIS", "~8.7 MB", "Humming_3.3.0_x64-setup.exe", "MSI (~12.3 MB) · Minisign", "WASAPI + Ctrl+K + 11-tool MCP", t["ok"]),
+        ("macOS", "Universal", "macOS 11+ · ARM + Intel", "~25.5 MB", "Humming_3.3.0_universal.dmg", "Updater .tar.gz (~26.1 MB)", "Apple Silicon + CoreML", t["ok"]),
+        ("Linux", "x86-64", "Debian / Ubuntu / AppImage", "~18.7 MB", "Humming_3.3.0_amd64.deb", "AppImage (~95.3 MB) · .sig", "PipeWire + Ctrl+K + CLI", t["ok"]),
     ]
     x0, y0, cw, ch, gap, els = 52, 138, 286, 236, 16.5, []
     for i, (name, arch, sub, size, fname, alt, note, dot_col) in enumerate(cards_data):
@@ -334,7 +334,7 @@ def render_downloads(root, mode):
         rect(52, 396, 1496, 56, t["card"], t["border_strong"], 1, 6)
         + f'  <circle cx="76" cy="424" r="4" fill="{t["ok"]}"/>\n'
         + txt(90, 428.5, "SHA256SUMS.txt  ·  Ed25519 Tauri Minisign  ·  Android Cert 8C:8B:68:BB…3E:1F:C6  ·  Apache-2.0 · Zero Telemetry", MONO, 12, t["ok"], "600")
-        + txt(1524, 428.5, "releases/tag/v3.2.0", MONO, 12, t["accent_ink"], "700", "end")
+        + txt(1524, 428.5, "releases/tag/v3.3.0", MONO, 12, t["accent_ink"], "700", "end")
     )
     out = os.path.join(root, f"docs/showcase-downloads-{mode}.png")
     render_svg(svg_open(w, h, t) + header + "".join(els) + footer + "</svg>\n", out, w, h)
@@ -343,7 +343,7 @@ def render_downloads(root, mode):
 
 def main():
     default_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    ap = argparse.ArgumentParser(description="Render v3.2 visual showcase PNGs in dark & light themes.")
+    ap = argparse.ArgumentParser(description="Render v3.3 visual showcase PNGs in dark & light themes.")
     ap.add_argument("root", nargs="?", default=default_root, help="Repository root (default: auto-detected)")
     args = ap.parse_args()
     bench_wer = load_json(os.path.join(args.root, "docs/bench/v2-colab-multicondition-wer.json"))

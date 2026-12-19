@@ -2,7 +2,10 @@ use std::{slice, str};
 
 use crate::autocorrect::AutocorrectEngine;
 use crate::bangla::transliterate;
+use crate::cleanup_fast::fast_cleanup_pass;
 use crate::command::classify_command;
+use crate::dot_scope::{dot_scope_frame, DotScopeMode, DOT_SCOPE_ROWS};
+use crate::spoken_numbers::spoken_numbers;
 use crate::vad::{speech_ranges, VadParams};
 
 #[repr(C)]
@@ -92,4 +95,66 @@ pub unsafe extern "C" fn humming_vad_speech_ranges(
         }
     }
     ranges.len()
+}
+
+/// # Safety
+/// Caller must pass valid UTF-8 input slice and writable `out_ptr` of capacity `out_cap`.
+#[no_mangle]
+pub unsafe extern "C" fn humming_spoken_numbers(
+    input_ptr: *const u8, input_len: usize, out_ptr: *mut u8, out_cap: usize,
+) -> usize {
+    write_bytes(spoken_numbers(read_utf8(input_ptr, input_len), &[]).as_bytes(), out_ptr, out_cap)
+}
+
+/// # Safety
+/// Caller must pass valid UTF-8 input and comma-separated protected terms slices, and writable `out_ptr`.
+#[no_mangle]
+pub unsafe extern "C" fn humming_spoken_numbers_protected(
+    input_ptr: *const u8, input_len: usize,
+    protected_csv_ptr: *const u8, protected_len: usize,
+    out_ptr: *mut u8, out_cap: usize,
+) -> usize {
+    let csv = read_utf8(protected_csv_ptr, protected_len);
+    let terms: Vec<&str> = csv.split(',').map(str::trim).filter(|s| !s.is_empty()).collect();
+    write_bytes(spoken_numbers(read_utf8(input_ptr, input_len), &terms).as_bytes(), out_ptr, out_cap)
+}
+
+/// # Safety
+/// Caller must pass valid UTF-8 input slice and writable `out_ptr` of capacity `out_cap`.
+/// `flags`: bit 0 = remove_fillers, bit 1 = remove_repeats, bit 2 = spoken_numbers.
+#[no_mangle]
+pub unsafe extern "C" fn humming_cleanup_fast(
+    input_ptr: *const u8, input_len: usize, flags: u32, out_ptr: *mut u8, out_cap: usize,
+) -> usize {
+    let out = fast_cleanup_pass(
+        read_utf8(input_ptr, input_len),
+        (flags & 1) != 0,
+        (flags & 2) != 0,
+        (flags & 4) != 0,
+        &[],
+    );
+    write_bytes(out.as_bytes(), out_ptr, out_cap)
+}
+
+/// # Safety
+/// Caller must pass either null `levels_ptr` or valid slice of length `levels_len`,
+/// and either null `out_alphas` (to query required length) or writable buffer of capacity `out_cap`.
+/// Returns required element count (`cols * 7`).
+#[no_mangle]
+pub unsafe extern "C" fn humming_dot_scope_frame(
+    levels_ptr: *const f32, levels_len: usize, cols: usize, tick: u32, mode: u32,
+    out_alphas: *mut f32, out_cap: usize,
+) -> usize {
+    let Some(needed) = cols.checked_mul(DOT_SCOPE_ROWS) else { return 0 };
+    if needed == 0 || out_alphas.is_null() || out_cap < needed {
+        return needed;
+    }
+    let levels = if levels_ptr.is_null() || levels_len == 0 {
+        &[]
+    } else {
+        slice::from_raw_parts(levels_ptr, levels_len)
+    };
+    let out = slice::from_raw_parts_mut(out_alphas, needed);
+    dot_scope_frame(levels, cols, tick, DotScopeMode::from_u32(mode), out);
+    needed
 }

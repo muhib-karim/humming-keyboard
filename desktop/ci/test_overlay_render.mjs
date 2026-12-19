@@ -5,6 +5,8 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { banglaTransliterateJs } from "../src/humming-core-bridge.ts";
+import { dotScopeAlpha } from "../src/dot-scope.ts";
+import { rankPaletteItems } from "../src/quick-palette.ts";
 import {
   catchupDigestFallback,
   filterSegmentsBySpeaker,
@@ -12,6 +14,7 @@ import {
   suggestMeetingTitle,
 } from "../src/meeting-helpers.ts";
 import {
+  DOT_SCOPE_ROWS,
   METER_FLOOR,
   WAVE_BAR_COUNT,
   describeCapture,
@@ -166,6 +169,55 @@ test("meeting helpers filter speakers, detect generic titles, suggest titles, an
   assert.ok(catchup.includes("I will send the Android latency report by Friday"));
 });
 
+test("dotScopeAlpha handles idle, newest-on-right scrolling wave, NaN/Inf clamping, processing sweep, and bounds", () => {
+  assert.equal(DOT_SCOPE_ROWS, 7);
+  const cols = 16;
+  const silent = new Array(cols).fill(0);
+  assert.equal(dotScopeAlpha(8, cols, 0, silent, 1.0, "idle", 0, 0.5), 0);
+  assert.equal(dotScopeAlpha(8, cols, 2, [1, 1, 1], 1.0, "idle", 4, 1.0), 0);
+
+  const pulseRight = [...new Array(cols - 1).fill(0), 1];
+  const tickPeak = (Math.PI / 2) / 0.55 - (cols - 1);
+  const leftOuter = dotScopeAlpha(0, cols, 2, pulseRight, tickPeak, "recording", 0, 0);
+  const rightOuter = dotScopeAlpha(cols - 1, cols, 2, pulseRight, tickPeak, "recording", 0, 0);
+  assert.ok(rightOuter > leftOuter, `expected newest right dot ${rightOuter} > oldest left dot ${leftOuter}`);
+
+  for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, -5, 99]) {
+    const a = dotScopeAlpha(cols - 1, cols, 0, [bad], bad, "recording", bad, bad);
+    assert.ok(Number.isFinite(a) && a >= 0 && a <= 1, `bad alpha ${a} for input ${bad}`);
+    const p = dotScopeAlpha(4, cols, 0, [bad], bad, "processing", bad, bad);
+    assert.ok(Number.isFinite(p) && p >= 0 && p <= 1, `bad processing alpha ${p} for input ${bad}`);
+  }
+
+  const nearSweep = dotScopeAlpha(8, cols, 0, silent, 0, "processing", 8, 0.8);
+  const farSweep = dotScopeAlpha(0, cols, 0, silent, 0, "processing", 8, 0.8);
+  assert.ok(nearSweep > farSweep, `expected sweep center ${nearSweep} > edge ${farSweep}`);
+  assert.ok(nearSweep <= 1 && farSweep >= 0);
+
+  const shortHist = [0.95];
+  assert.ok(dotScopeAlpha(cols - 1, cols, 2, shortHist, tickPeak, "recording", 0, 0) > dotScopeAlpha(0, cols, 2, shortHist, tickPeak, "recording", 0, 0));
+});
+
+test("rankPaletteItems handles empty query, exact/alias/accent-insensitive matching, and deterministic sorting", () => {
+  const items = [
+    { id: "tab:home", label: "Dictation", category: "Tab", aliases: ["home", "mic"] },
+    { id: "action:cafe", label: "Café Mode", category: "Action", aliases: ["résumé", "espresso"] },
+    { id: "setting:whisper", label: "Whisper / quiet-speech mode", category: "Setting", keywords: ["VAD", "soft"], aliases: ["quiet"] },
+    { id: "model:fast", label: "Model: Fast", category: "Model", keywords: ["English"], aliases: ["parakeet"] },
+    { id: "action:whisper", label: "Toggle Whisper Mode", category: "Action", aliases: ["whisper"] },
+  ];
+
+  assert.deepEqual(rankPaletteItems("", items).map((i) => i.id), items.map((i) => i.id));
+  assert.deepEqual(rankPaletteItems("   ", items).length, items.length);
+  assert.equal(rankPaletteItems("Dictation", items)[0].id, "tab:home");
+  assert.equal(rankPaletteItems("parakeet", items)[0].id, "model:fast");
+  assert.equal(rankPaletteItems("cafe", items)[0].id, "action:cafe");
+  assert.equal(rankPaletteItems("resume", items)[0].id, "action:cafe");
+  assert.equal(rankPaletteItems("whisper", items)[0].id, "action:whisper");
+  assert.equal(rankPaletteItems("quiet vad", items)[0].id, "setting:whisper");
+  assert.deepEqual(rankPaletteItems("zzzz-nonexistent", items), []);
+});
+
 test("desktop HTML and CSS preserve smoke contracts and DESIGN.md v3.0 Atelier tokens", () => {
   const indexHtml = fs.readFileSync(path.join(desktopDir, "index.html"), "utf8");
   const overlayHtml = fs.readFileSync(path.join(desktopDir, "overlay.html"), "utf8");
@@ -174,12 +226,16 @@ test("desktop HTML and CSS preserve smoke contracts and DESIGN.md v3.0 Atelier t
 
   for (const id of [
     "version", "paths", "status-pill", "model-list", "try-btn",
-    "tab-home", "try-workspace", "try-meter", "dictation-recovery",
+    "tab-home", "try-workspace", "try-scope", "quick-palette", "palette-trigger", "dictation-recovery",
     "theme-switcher", "mtg-speaker-filter", "mtg-catchup", "mtg-download-json",
     "mtg-autotitle", "bangla-in", "bangla-out", "bangla-copy",
   ]) {
     assert.ok(indexHtml.includes(`id="${id}"`), `Missing #${id} in index.html`);
   }
+  assert.ok(overlayHtml.includes('<canvas id="scope"'), "Expected <canvas id=\"scope\" in overlay.html");
+  assert.ok(overlayHtml.includes('id="btn-cancel"'), "Expected #btn-cancel in overlay.html");
+  assert.ok(overlayHtml.includes('id="btn-finish"'), "Expected #btn-finish in overlay.html");
+  assert.ok(indexHtml.includes("POST /v1/process") && indexHtml.includes("11 MCP tools"), "Expected /v1/process and 11 MCP tools in index.html");
   assert.ok(indexHtml.includes('class="tab active"'), "Expected #tab-home.active");
   assert.ok(indexHtml.includes('class="model') || styleCss.includes(".model"), "Expected .model contract");
   assert.ok(indexHtml.includes('name="color-scheme"'), "Expected color-scheme meta in index.html");

@@ -30,12 +30,35 @@ mod vector_tests {
     #[derive(serde::Deserialize)]
     struct BanglaVec { input: String, expected: String }
 
+    #[derive(serde::Deserialize)]
+    struct SpokenNumberVec {
+        input: String,
+        expected: String,
+        #[serde(default)]
+        protected_terms: Vec<String>,
+    }
+
     #[test]
     fn shared_bangla_vectors_match_fast_core() {
         let rows: Vec<BanglaVec> = serde_json::from_str(include_str!("../testdata/bangla_vectors.json")).unwrap();
         assert!(rows.len() >= 30);
         for row in rows {
             assert_eq!(humming_core_fast::bangla::transliterate(&row.input), row.expected, "bangla mismatch for {:?}", row.input);
+        }
+    }
+
+    #[test]
+    fn shared_spoken_numbers_vectors_match_fast_core() {
+        let rows: Vec<SpokenNumberVec> = serde_json::from_str(include_str!("../testdata/spoken_numbers_vectors.json")).unwrap();
+        assert!(rows.len() >= 40);
+        for row in rows {
+            let refs: Vec<&str> = row.protected_terms.iter().map(String::as_str).collect();
+            assert_eq!(
+                humming_core_fast::spoken_numbers::spoken_numbers(&row.input, &refs),
+                row.expected,
+                "spoken_numbers mismatch for {:?}",
+                row.input
+            );
         }
     }
 }

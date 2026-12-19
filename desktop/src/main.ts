@@ -1,9 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { describeCapture } from "./overlay-model";
-import { makeLevelMeter } from "./level-meter";
+import { makeDotScope } from "./dot-scope";
+import { mountQuickPalette, type PaletteItem } from "./quick-palette";
+import { playSoundCue } from "./sound-cues";
 import { banglaTransliterateJs } from "./humming-core-bridge";
-import { initTheme } from "./theme";
+import { applyTheme, initTheme, saveTheme, type ThemePreference } from "./theme";
 import { catchupDigestFallback, filterSegmentsBySpeaker, isGenericMeetingTitle, suggestMeetingTitle, type SpeakerFilter } from "./meeting-helpers";
 
 initTheme();
@@ -67,11 +69,11 @@ function bindDelegate(containerSel: string, handler: (target: HTMLElement) => un
   });
 }
 
-let settings: Settings, history: Entry[] = [], meetings: Meeting[] = [];
+let settings: Settings, history: Entry[] = [], meetings: Meeting[] = [], modelsCache: Model[] = [];
 let selectedMeetingId: number | null = null, recordingMeetingId: number | null = null;
 let speakerFilter: SpeakerFilter = "all", liveCatchup: { meetingId: number; text: string } | null = null;
 let downloading: string | null = null, downloadError = "", lastPackError = "";
-let testing = false, tryPending = false, wavPending = false;
+let testing = false, tryPending = false, wavPending = false, bootCompleted = false;
 let captureStatus: Status = { state: "loading", message: "Starting Humming…" };
 
 async function loadStats() {
@@ -91,7 +93,7 @@ function show(tab: string) {
 }
 $$<HTMLButtonElement>("nav.side button[data-tab]").forEach((b) => b.addEventListener("click", () => show(b.dataset.tab!)));
 
-const tryMeter = makeLevelMeter($("#try-meter"));
+const tryScope = makeDotScope($<HTMLCanvasElement>("#try-scope"));
 function renderTryActions() {
   const { state } = captureStatus, btn = $<HTMLButtonElement>("#try-btn"), fileBtn = $<HTMLButtonElement>("#try-file-btn");
   const ownRec = state === "recording" && testing;
@@ -106,11 +108,19 @@ function renderTryActions() {
   }
   const processing = wavPending || (state === "transcribing" && testing);
   $("#try-workspace").dataset.capture = wavPending ? "transcribing" : ownRec ? "recording" : state === "recording" ? "external" : state;
-  tryMeter.setMode(ownRec ? "recording" : processing ? "processing" : "idle");
+  tryScope.setMode(ownRec ? "recording" : processing ? "processing" : "idle");
 }
 
 function renderStatus(s: Status) {
+  const prevState = captureStatus.state;
   captureStatus = s;
+  if (bootCompleted && prevState !== s.state && settings?.audio_feedback) {
+    if (s.state === "recording") playSoundCue("start", true);
+    else if (s.state === "transcribing") playSoundCue("stop", true);
+    else if (prevState === "transcribing" && s.state === "ready") playSoundCue("done", true);
+    else if (prevState === "recording" && s.state === "ready") playSoundCue("cancel", true);
+    else if (s.state === "error") playSoundCue("error", true);
+  }
   const label = s.state === "no_model" ? "Setup needed" : describeCapture(s, "dictate").label, pill = $("#status-pill");
   if (pill.textContent !== label) pill.textContent = label;
   pill.className = `pill ${s.state}`;
@@ -191,6 +201,7 @@ packDownload.addEventListener("click", () => void startPackDownload("fast"));
 
 async function loadModels() {
   const models = await invoke<Model[]>("list_models");
+  modelsCache = models;
   renderSpeechPack(models);
   $("#model-list").innerHTML = models.map((m) => `
     <div class="model ${m.active ? "active" : ""}">
@@ -602,6 +613,124 @@ onClick("#api-copy-curl", async () => {
 });
 onClick("#api-regen", async () => { try { settings = await invoke<Settings>("regenerate_api_token"); fillSettings(); } catch (e) { alert(String(e)); } });
 
+// ---------------- quick palette (Ctrl/Cmd+K) ----------------
+const paletteKbd = document.getElementById("palette-kbd");
+if (paletteKbd) paletteKbd.textContent = isMac ? "⌘K" : "Ctrl+K";
+
+let highlightTimer: number | undefined;
+let highlightedEl: HTMLElement | null = null;
+const settingTargets = new Map<string, HTMLElement>();
+
+function highlightTarget(el: HTMLElement) {
+  if (highlightTimer !== undefined) window.clearTimeout(highlightTimer);
+  highlightedEl?.classList.remove("palette-highlight");
+  highlightedEl = el;
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  el.classList.add("palette-highlight");
+  el.querySelector<HTMLElement>("input, select, button")?.focus({ preventScroll: true });
+  highlightTimer = window.setTimeout(() => {
+    el.classList.remove("palette-highlight");
+    if (highlightedEl === el) highlightedEl = null;
+  }, 1800);
+}
+
+function collectPaletteItems(): PaletteItem[] {
+  settingTargets.clear();
+  const items: PaletteItem[] = [
+    { id: "tab:home", label: "Dictation", category: "Tab", aliases: ["home", "voice", "mic", "try"] },
+    { id: "tab:meetings", label: "Meetings", category: "Tab", aliases: ["notepad", "transcript", "catchup"] },
+    { id: "tab:history", label: "History", category: "Tab", aliases: ["recent", "log", "export"] },
+    { id: "tab:dictionary", label: "Dictionary", category: "Tab", aliases: ["vocab", "tone", "bangla", "avro", "cleanup"] },
+    { id: "tab:settings", label: "Settings", category: "Tab", aliases: ["preferences", "hotkeys", "api", "mcp", "updates"] },
+    { id: "action:dictate", label: testing ? "Stop Dictation" : "Start Dictation", category: "Action", aliases: ["record", "listen", "talk", "stop"] },
+    { id: "action:whisper", label: "Toggle Whisper Mode", category: "Action", hint: settings?.whisper_mode ? "On" : "Off", aliases: ["quiet", "soft voice"] },
+    { id: "action:clean", label: "Toggle Clean Mode", category: "Action", hint: settings?.clean_mode ? "On" : "Off", aliases: ["verbatim", "fillers", "cleanup"] },
+    { id: "action:cues", label: "Toggle Sound Cues", category: "Action", hint: settings?.audio_feedback ? "On" : "Off", aliases: ["chime", "audio feedback", "beep", "mute"] },
+    { id: "action:theme:system", label: "Switch Theme: System", category: "Action", aliases: ["appearance", "auto theme"] },
+    { id: "action:theme:light", label: "Switch Theme: Light", category: "Action", aliases: ["appearance", "light mode"] },
+    { id: "action:theme:dark", label: "Switch Theme: Dark", category: "Action", aliases: ["appearance", "dark mode"] },
+    { id: "action:copy_last", label: "Copy Last Dictation", category: "Action", aliases: ["clipboard", "recent", "repaste"] },
+  ];
+
+  for (const m of modelsCache) {
+    items.push({
+      id: `model:${m.id}`,
+      label: `Model: ${m.label}`,
+      category: "Model",
+      hint: m.active ? "Active" : m.downloaded ? "Switch" : "Download",
+      keywords: [packLanguage(m), m.id, "speech model"],
+      aliases: [m.label, m.id, m.id === "lite" || m.id === "balanced" ? "moonshine" : "parakeet"],
+    });
+  }
+
+  $$<HTMLElement>("fieldset label.setting-row, fieldset label.check", form).forEach((row, idx) => {
+    const raw = row.querySelector(".setting-label > span:first-child")?.textContent ?? row.textContent ?? "";
+    const label = raw.trim().replace(/\s+/g, " ").slice(0, 76);
+    if (!label) return;
+    const legend = row.closest("fieldset")?.querySelector("legend")?.textContent?.trim() ?? "";
+    const id = `setting:${row.id || `row-${idx}`}`;
+    settingTargets.set(id, row);
+    const controlName = row.querySelector<HTMLInputElement | HTMLSelectElement>("[name]")?.name ?? "";
+    items.push({
+      id,
+      label,
+      category: "Setting",
+      hint: legend || undefined,
+      keywords: [legend, controlName.replace(/_/g, " ")].filter(Boolean),
+      aliases: [legend].filter(Boolean),
+    });
+  });
+
+  return items;
+}
+
+async function runPaletteItem(item: PaletteItem) {
+  if (item.id.startsWith("tab:")) { show(item.id.slice(4)); return; }
+  if (item.id.startsWith("setting:")) {
+    const target = settingTargets.get(item.id);
+    show("settings");
+    if (target) window.requestAnimationFrame(() => highlightTarget(target));
+    return;
+  }
+  if (item.id.startsWith("model:")) {
+    const modelId = item.id.slice(6);
+    const model = modelsCache.find((m) => m.id === modelId);
+    if (!model) return;
+    if (model.downloaded) {
+      await savePatch({ model: model.id });
+      fillSettings();
+      await loadModels();
+    } else {
+      show("home");
+      const details = document.querySelector<HTMLDetailsElement>(".speech-pack-options");
+      if (details) details.open = true;
+      highlightTarget($("#model-card"));
+    }
+    return;
+  }
+  if (item.id === "action:dictate") {
+    show("home");
+    const tryBtn = $<HTMLButtonElement>("#try-btn");
+    if (!tryBtn.disabled) tryBtn.click();
+    return;
+  }
+  if (item.id === "action:whisper" && settings) { await savePatch({ whisper_mode: !settings.whisper_mode }); fillSettings(); return; }
+  if (item.id === "action:clean" && settings) { await savePatch({ clean_mode: !settings.clean_mode }); fillSettings(); return; }
+  if (item.id === "action:cues" && settings) { await savePatch({ audio_feedback: !settings.audio_feedback }); fillSettings(); return; }
+  if (item.id.startsWith("action:theme:")) {
+    const next = item.id.slice(13) as ThemePreference;
+    saveTheme(next);
+    applyTheme(next);
+    return;
+  }
+  if (item.id === "action:copy_last") {
+    const rows = await invoke<Entry[]>("get_history").catch(() => [] as Entry[]);
+    if (rows[0]?.text) await copyText(rows[0].text);
+  }
+}
+
+mountQuickPalette({ getItems: collectPaletteItems, onSelect: (item) => { void runPaletteItem(item); } });
+
 // ---------------- boot ----------------
 async function boot() {
   settings = await invoke<Settings>("get_settings"); fillSettings(); renderTips();
@@ -611,10 +740,12 @@ async function boot() {
   const pbadge = document.querySelector<HTMLElement>("#provider-badge");
   if (pbadge && info.provider) { pbadge.textContent = info.provider.toUpperCase(); pbadge.hidden = false; }
   renderStatus(await invoke<Status>("get_status"));
+  bootCompleted = true;
   void loadStats(); await loadModels(); void loadDevices();
 
   await listen<Status>("status", (e) => renderStatus(e.payload));
-  await listen<number>("level", (e) => { if (testing && captureStatus.state === "recording") tryMeter.sample(e.payload); });
+  await listen<Settings>("settings-updated", (e) => { settings = e.payload; fillSettings(); void loadModels(); });
+  await listen<number>("level", (e) => { if (testing && captureStatus.state === "recording") tryScope.sample(e.payload); });
   await listen<UpdateStatus>("update-status", (e) => renderUpdate(e.payload));
   renderUpdate(await invoke<UpdateStatus>("update_status"));
   await listen<string>("navigate", (e) => show(e.payload));

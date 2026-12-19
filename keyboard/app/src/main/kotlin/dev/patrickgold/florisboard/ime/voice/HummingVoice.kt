@@ -18,9 +18,10 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,7 +42,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,10 +53,14 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -69,6 +76,7 @@ import com.humming.keyboard.DictationRoute
 import com.humming.keyboard.LlmCleanup
 import com.humming.keyboard.DictationPipeline
 import com.humming.keyboard.DictationService
+import com.humming.keyboard.DictationSounds
 import com.humming.keyboard.HistoryStore
 import com.humming.keyboard.ModelDownloader
 import com.humming.keyboard.ModelStore
@@ -87,15 +95,18 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
+@Suppress("LargeClass") // Coordinates microphone capture, recovery, preview, and final commit state.
 object HummingVoice {
     private const val TAG = "HUMMING"
     private const val LEVEL_HISTORY = 40
+    private const val UNDO_TTL_MS = 15_000L
 
     private val main = Handler(Looper.getMainLooper())
     private val _state = MutableStateFlow(VoiceState())
     val state: StateFlow<VoiceState> = _state.asStateFlow()
 
     private var recorder: WavRecorder? = null
+
     /** Online mode (opt-in): the phone's speech service instead of the on-device engine. */
     private var online: OnlineSession? = null
     private fun recording() = recorder != null || online != null
@@ -118,6 +129,9 @@ object HummingVoice {
     private val expireRecovery = Runnable {
         clearRecovery()
         refreshRecovery()
+    }
+    private val expireUndo = Runnable {
+        _state.update { if (it.undoAvailable) it.copy(undoAvailable = false) else it }
     }
 
     /** Raw words of the recording being committed, before clean-up: what edit by voice reads (1.8). */
@@ -210,6 +224,24 @@ object HummingVoice {
         if (recording()) done() else start(ctx)
     }
 
+    /** Hides the temporary "Undo dictation" Smartbar chip (called on normal typing or dismiss). */
+    fun clearUndoChip() {
+        main.removeCallbacks(expireUndo)
+        _state.update { if (it.undoAvailable) it.copy(undoAvailable = false) else it }
+    }
+
+    /** Deletes our last committed dictation if it is still directly before the cursor in the same target field. */
+    fun undoLastDictation() {
+        clearUndoChip()
+        val mine = lastCommit
+        val sameTarget = lastCommitTarget != null && focusedTarget() == lastCommitTarget
+        if (!mine.isNullOrEmpty() && sameTarget && !fieldForcesIncognito) {
+            VoiceAudioHelpers.deleteLastDictationFromField(mine)
+            lastCommit = null
+            lastCommitTarget = null
+        }
+    }
+
     /** Stop from the notification (screen off / lock screen): the rest goes into the field if the keyboard is up. */
     private fun stopFromNotification() {
         if (recording()) stop(toField = output?.attached ?: false)
@@ -220,6 +252,7 @@ object HummingVoice {
         appContext = app
         if (recording() || busy) return
         clearRecovery()
+        clearUndoChip()
         val selected = DictationRoute.select(
             connected = Prefs.engine(app) == Prefs.ENGINE_ONLINE,
             mock = Prefs.mode(app) == Prefs.MODE_MOCK,
@@ -389,20 +422,24 @@ object HummingVoice {
             online = o
             DictationService.onStopRequested = { main.post { stopFromNotification() } }
             DictationService.begin(app)
+            DictationSounds.play(app, DictationSounds.Cue.START)
             _state.update {
                 it.copy(
                     phase = VoiceState.Phase.LISTENING, startedAt = SystemClock.elapsedRealtime(),
-                    transcript = "", message = "", levels = emptyList(), level = 0f, downloadPct = -1,
-                    offline = false, headset = null, incognito = dictationIncognito(app),
+                    transcript = "", message = "", levels = emptyList(), level = 0f, levelTick = 0L,
+                    downloadPct = -1, offline = false, headset = null, incognito = dictationIncognito(app),
                 )
             }
             return
         }
         levelMeter.reset()
+        var mutedSamplesRemaining = VoiceAudioHelpers.headMuteSamples(app)
         // No length limit: the recorder streams until the user stops it; the generation guards queued callbacks.
         val r = WavRecorder(ctx = app, onChunk = { buf: ShortArray, n: Int ->
-            s?.feed(buf, n)
-            pushLevel(buf, n, ticket)
+            mutedSamplesRemaining = VoiceAudioHelpers.dispatchMutedChunk(buf, n, mutedSamplesRemaining) { smpl, sz ->
+                s?.feed(smpl, sz)
+                pushLevel(smpl, sz, ticket)
+            }
         })
         if (!r.start()) {
             s?.cancel()
@@ -415,10 +452,11 @@ object HummingVoice {
         // Screen off or keyboard hidden must not end the dictation: foreground service + wake lock while the mic is on.
         DictationService.onStopRequested = { main.post { stopFromNotification() } }
         DictationService.begin(app)
+        DictationSounds.play(app, DictationSounds.Cue.START)
         _state.update {
             it.copy(
                 phase = VoiceState.Phase.LISTENING, startedAt = SystemClock.elapsedRealtime(),
-                transcript = "", message = "", levels = emptyList(), level = 0f, downloadPct = -1,
+                transcript = "", message = "", levels = emptyList(), level = 0f, levelTick = 0L, downloadPct = -1,
                 offline = voiceModel != null && ModelStore.ready(app, voiceModel),
                 headset = r.bluetoothName, incognito = dictationIncognito(app),
             )
@@ -458,7 +496,9 @@ object HummingVoice {
     }
 
     private fun pushLevelValue(lv: Float) {
-        _state.update { st -> st.copy(level = lv, levels = (st.levels + lv).takeLast(LEVEL_HISTORY)) }
+        _state.update { st ->
+            st.copy(level = lv, levels = (st.levels + lv).takeLast(LEVEL_HISTORY), levelTick = st.levelTick + 1L)
+        }
     }
 
     private val levelMeter = VoiceLevelMeter()
@@ -469,12 +509,13 @@ object HummingVoice {
             if (captureTicket != ticket || !recording()) return@post
             _state.update { st ->
                 val hist = (st.levels + lv).takeLast(LEVEL_HISTORY)
-                st.copy(level = lv, levels = hist)
+                st.copy(level = lv, levels = hist, levelTick = st.levelTick + 1L)
             }
         }
     }
 
     private fun fail(msg: String) {
+        appContext?.let { DictationSounds.play(it, DictationSounds.Cue.ERROR) }
         _state.update { it.copy(open = true, phase = VoiceState.Phase.ERROR, message = msg, level = 0f) }
     }
 
@@ -514,6 +555,7 @@ object HummingVoice {
                 offline = it.offline,
                 message = if (it.downloadPct >= 0) it.message else "",
                 routeLabel = it.routeLabel,
+                undoAvailable = it.undoAvailable,
             )
         }
     }
@@ -672,6 +714,7 @@ object HummingVoice {
         ++captureTicket
         DictationService.end(app)
         DictationService.onStopRequested = null
+        DictationSounds.play(app, if (discard) DictationSounds.Cue.CANCEL else DictationSounds.Cue.STOP)
         busy = true
         finishingOnline = capture.online
 
@@ -775,16 +818,15 @@ object HummingVoice {
     }
 
     private fun showDelivery(app: Context, delivery: Delivery, decoded: Decoded, ms: Long) {
-        val text = decoded.text
+        if (delivery.inserted) {
+            onInsertedDelivery(app, delivery, decoded, ms)
+        } else {
+            showNonInsertedDelivery(delivery, decoded.text)
+        }
+    }
+
+    private fun showNonInsertedDelivery(delivery: Delivery, text: String) {
         when {
-            delivery.inserted -> {
-                close()
-                if (!delivery.isPrivate && text.isNotBlank()) {
-                    Thread({
-                        runCatching { HistoryStore(app).add(text, decoded.engine, ms, decoded.clip) }
-                    }, "humming-history").start()
-                }
-            }
             delivery.offer -> {
                 close()
                 refreshRecovery()
@@ -803,9 +845,59 @@ object HummingVoice {
         }
     }
 
+    private fun onInsertedDelivery(app: Context, delivery: Delivery, decoded: Decoded, ms: Long) {
+        val text = decoded.text
+        DictationSounds.play(app, DictationSounds.Cue.DONE)
+        close()
+        if (!delivery.isPrivate && text.isNotBlank()) {
+            if (!delivery.undoOnly) {
+                main.removeCallbacks(expireUndo)
+                _state.update { it.copy(undoAvailable = true) }
+                main.postDelayed(expireUndo, UNDO_TTL_MS)
+            }
+            Thread({
+                runCatching { HistoryStore(app).add(text, decoded.engine, ms, decoded.clip) }
+            }, "humming-history").start()
+        }
+    }
+
     /** Screenshot/preview hook: a mid-dictation state with fake levels. */
     fun previewListening(text: String, clean: Boolean = true) {
         _state.value = VoiceMeterPreview.state(text, clean, LEVEL_HISTORY)
+    }
+}
+
+private object VoiceAudioHelpers {
+    const val VOICE_MS_PER_SECOND = 1000L
+
+    fun headMuteSamples(app: Context): Int = if (Prefs.soundCues(app)) {
+        (WavRecorder.SAMPLE_RATE * DictationSounds.HEAD_MUTE_MS / VOICE_MS_PER_SECOND).toInt()
+    } else {
+        0
+    }
+
+    fun dispatchMutedChunk(buf: ShortArray, n: Int, remaining: Int, deliver: (ShortArray, Int) -> Unit): Int = when {
+        remaining <= 0 -> {
+            deliver(buf, n)
+            0
+        }
+        n <= remaining -> remaining - n
+        else -> {
+            val trimmed = buf.copyOfRange(remaining, n)
+            deliver(trimmed, trimmed.size)
+            0
+        }
+    }
+
+    fun deleteLastDictationFromField(mine: String) {
+        val ic = dev.patrickgold.florisboard.FlorisImeService.currentInputConnection() ?: return
+        val before = ic.getTextBeforeCursor(com.humming.keyboard.VoiceEdit.CONTEXT_CHARS, 0)?.toString() ?: return
+        val n = com.humming.keyboard.VoiceEdit.undoCount(before, mine)
+        if (n > 0) {
+            ic.beginBatchEdit()
+            ic.deleteSurroundingText(n, 0)
+            ic.endBatchEdit()
+        }
     }
 }
 
@@ -904,46 +996,112 @@ data class HummingPalette(
     }
 }
 
-/** The hero mic in the Smartbar: gradient circle, soft glow, springy press. */
+private const val MIC_HOLD_MS = 350L
+private const val MIC_SLIDE_DP = 14
+private const val MIC_PRESS_SCALE = 0.88f
+private const val MIC_SPRING_DAMPING = 0.45f
+private const val MIC_SPRING_STIFFNESS = 600f
+private const val MIC_ICON_RATIO = 0.56f
+
+private enum class MicGestureOutcome {
+    PENDING,
+    PUSH_TO_TALK,
+    SLID,
+}
+
+private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.runMicGesture(
+    context: Context,
+    haptic: androidx.compose.ui.hapticfeedback.HapticFeedback,
+    slideSlopPx: Float,
+    onPressed: (Boolean) -> Unit,
+) {
+    val down = awaitFirstDown(requireUnconsumed = false)
+    down.consume()
+    onPressed(true)
+    val deadline = down.uptimeMillis + MIC_HOLD_MS
+    var outcome = MicGestureOutcome.PENDING
+    try {
+        while (outcome == MicGestureOutcome.PENDING) {
+            val remaining = (deadline - SystemClock.uptimeMillis()).coerceAtLeast(1L)
+            val event = withTimeoutOrNull(remaining) { awaitPointerEvent() }
+            if (event == null) {
+                outcome = MicGestureOutcome.PUSH_TO_TALK
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                HummingVoice.start(context)
+                waitForUpOrCancellation()?.consume()
+            } else {
+                outcome = processMicPointerEvent(event, down.id, down.position, slideSlopPx, context, haptic)
+            }
+        }
+    } finally {
+        onPressed(false)
+        if (outcome == MicGestureOutcome.PUSH_TO_TALK) HummingVoice.done()
+    }
+}
+
+@Suppress("LongParameterList")
+private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.processMicPointerEvent(
+    event: androidx.compose.ui.input.pointer.PointerEvent,
+    pointerId: androidx.compose.ui.input.pointer.PointerId,
+    downPos: androidx.compose.ui.geometry.Offset,
+    slideSlopPx: Float,
+    context: Context,
+    haptic: androidx.compose.ui.hapticfeedback.HapticFeedback,
+): MicGestureOutcome {
+    val change = event.changes.firstOrNull { it.id == pointerId }
+    return when {
+        change == null -> MicGestureOutcome.PENDING
+        !change.pressed -> {
+            change.consume()
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            HummingVoice.toggle(context)
+            MicGestureOutcome.SLID
+        }
+        (change.position - downPos).getDistance() > slideSlopPx -> {
+            change.consume()
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            if (com.humming.keyboard.GboardHandoff.available(context)) {
+                HummingVoice.showMenu(true)
+            } else {
+                openVoiceSettings(context)
+            }
+            waitForUpOrCancellation()?.consume()
+            MicGestureOutcome.SLID
+        }
+        else -> MicGestureOutcome.PENDING
+    }
+}
+
+/** The hero mic in the Smartbar: tap to toggle, hold for push-to-talk, slide for voice engine options. */
 @Composable
 fun HummingMicButton(isNight: Boolean, modifier: Modifier = Modifier, size: Dp = 38.dp) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
     val p = if (isNight) HummingPalette.Dark else HummingPalette.Light
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
+    var pressed by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
-        if (pressed) 0.88f else 1f,
-        spring(dampingRatio = 0.45f, stiffness = 600f),
+        if (pressed) MIC_PRESS_SCALE else 1f,
+        spring(dampingRatio = MIC_SPRING_DAMPING, stiffness = MIC_SPRING_STIFFNESS),
         label = "micPress",
     )
-    // 1.7: the touch target fills the Smartbar's height and is at least 48dp wide; the visible circle keeps the size
-    // the user picked (Settings > Smartbar). Same 50dp footprint as before (6 + 38 + 6).
+    val slideSlopPx = with(density) { MIC_SLIDE_DP.dp.toPx() }
     Box(
         modifier = modifier
             .padding(horizontal = 1.dp)
             .fillMaxHeight()
             .widthIn(min = 48.dp)
-            .combinedClickable(
-                interactionSource = interaction,
-                indication = null,
-                role = Role.Button,
-                onLongClickLabel = "More voice options",
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            .pointerInput(context, slideSlopPx) {
+                awaitEachGesture { runMicGesture(context, haptic, slideSlopPx) { pressed = it } }
+            }
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                contentDescription = "Dictate with Humming. Hold to talk, slide for more voice options"
+                onClick {
                     HummingVoice.toggle(context)
-                },
-                // Long-press: choose the voice engine (Humming offline, or Gboard's voice typing when installed).
-                onLongClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    if (com.humming.keyboard.GboardHandoff.available(context)) {
-                        HummingVoice.showMenu(true)
-                    } else {
-                        HummingVoice.toggle(context)
-                    }
-                },
-            )
-            .semantics { contentDescription = "Dictate with Humming. Long-press for more voice options" },
+                    true
+                }
+            },
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -952,8 +1110,7 @@ fun HummingMicButton(isNight: Boolean, modifier: Modifier = Modifier, size: Dp =
                 .graphicsLayer {
                     scaleX = scale
                     scaleY = scale
-                } // press spring in the draw phase, no recomposition
-                .shadow(elevation = 6.dp, shape = CircleShape, ambientColor = p.accentStart, spotColor = p.accentStart)
+                }
                 .clip(CircleShape)
                 .background(p.accentBrush),
             contentAlignment = Alignment.Center,
@@ -962,7 +1119,7 @@ fun HummingMicButton(isNight: Boolean, modifier: Modifier = Modifier, size: Dp =
                 Icons.Rounded.Mic,
                 contentDescription = null,
                 tint = p.onAccent,
-                modifier = Modifier.size(size * 0.56f),
+                modifier = Modifier.size(size * MIC_ICON_RATIO),
             )
         }
     }

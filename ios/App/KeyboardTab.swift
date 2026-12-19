@@ -6,8 +6,13 @@ struct KeyboardTab: View {
     @EnvironmentObject var dictation: Dictation
     @EnvironmentObject var settings: AppSettings
     @State private var tryText = ""
+    @State private var cursorOffset = 0
     @State private var autoCorrectSession = AutoCorrectSession()
+    @State private var steadyStrip = SteadyStrip()
+    @State private var suggestions: [String] = []
+    @State private var lastDictationInsert: String?
     @State private var inlineVoiceActive = false
+    @State private var holdStartedVoice = false
     @State private var baselineCommitted = ""
     @State private var banglaPadExpanded = false
     @State private var banglaInput = ""
@@ -21,6 +26,9 @@ struct KeyboardTab: View {
     ]
 
     private var banglaOutput: String { BanglaPhonetic.transliterate(banglaInput) }
+    private var canUndoDictation: Bool {
+        VoiceEdit.undoCount(before: splitAtCursor().before, lastInsert: lastDictationInsert) > 0
+    }
 
     var body: some View {
         NavigationStack {
@@ -40,8 +48,7 @@ struct KeyboardTab: View {
 
                     VStack(alignment: .leading, spacing: 10) {
                         AtelierHeading(text: "Try it")
-                        Text(tryText.isEmpty ? "Type with the keyboard below, or tap the strip to insert your dictation." : tryText)
-                            .foregroundColor(tryText.isEmpty ? Brand.muted : Brand.ink)
+                        previewOutput
                             .accessibilityIdentifier("keyboard-preview-output")
                             .frame(maxWidth: .infinity, minHeight: 60, alignment: .topLeading).padding(12)
                             .atelierSurface(fill: Brand.surfaceSecondary, radius: 10)
@@ -59,14 +66,25 @@ struct KeyboardTab: View {
                     showGlobe: true,
                     onInsert: applyPreviewInsert,
                     onBackspace: applyPreviewBackspace,
-                    onInsertDictation: { autoCorrectSession.invalidatePending(); tryText += $0 },
+                    onInsertDictation: { insertAtCursor($0, recordDictation: true) },
+                    suggestions: suggestions,
+                    onSelectSuggestion: applySuggestion,
+                    canUndoDictation: canUndoDictation,
+                    onUndoDictation: undoLastDictation,
+                    onDismissUndo: { lastDictationInsert = nil },
+                    onMoveCursor: movePreviewCursor,
+                    onDeleteWord: applyPreviewDeleteWord,
                     voicePhase: inlineVoiceActive ? dictation.phase : .idle,
                     voicePartial: dictation.partial,
                     voiceLevels: dictation.waveLevels,
                     voiceLevel: dictation.currentLevel,
+                    voiceTick: dictation.levelTick,
                     onMicTap: handleMicTap,
+                    onMicHoldStart: handleMicHoldStart,
+                    onMicHoldEnd: handleMicHoldEnd,
                     onVoiceCancel: {
                         inlineVoiceActive = false
+                        holdStartedVoice = false
                         dictation.cancelCurrent()
                     }
                 )
@@ -81,13 +99,32 @@ struct KeyboardTab: View {
                     appended = latest
                 }
                 if !appended.isEmpty {
-                    autoCorrectSession.invalidatePending()
-                    if !tryText.isEmpty && !tryText.hasSuffix(" ") && !tryText.hasSuffix("\n") { tryText += " " }
-                    tryText += appended
+                    let before = splitAtCursor().before
+                    let sep = (!before.isEmpty && !before.hasSuffix(" ") && !before.hasSuffix("\n")) ? " " : ""
+                    insertAtCursor(sep + appended, recordDictation: true)
                 }
                 inlineVoiceActive = false
+                holdStartedVoice = false
             }
             .atelierNavBar("Keyboard")
+        }
+    }
+
+    @ViewBuilder
+    private var previewOutput: some View {
+        if tryText.isEmpty {
+            Text("Type with the keyboard below, or tap the strip to insert your dictation.")
+                .foregroundColor(Brand.muted)
+        } else {
+            let clamped = max(0, min(tryText.count, cursorOffset))
+            if clamped < tryText.count {
+                let parts = splitAtCursor()
+                (Text(parts.before).foregroundColor(Brand.ink)
+                    + Text("|").foregroundColor(Brand.accent)
+                    + Text(parts.after).foregroundColor(Brand.ink))
+            } else {
+                Text(tryText).foregroundColor(Brand.ink)
+            }
         }
     }
 
@@ -109,8 +146,7 @@ struct KeyboardTab: View {
                         UIPasteboard.general.string = banglaOutput; copiedBangla = banglaOutput
                     }
                     padBtn("Insert", "text.insert", disabled: banglaOutput.isEmpty) {
-                        autoCorrectSession.invalidatePending()
-                        tryText += banglaOutput
+                        insertAtCursor(banglaOutput, recordDictation: false)
                     }
                     Button(role: .destructive) { banglaInput = ""; copiedBangla = nil } label: {
                         Label("Clear", systemImage: "trash").frame(minHeight: 44)
@@ -132,24 +168,145 @@ struct KeyboardTab: View {
         dictation.toggle()
     }
 
+    private func handleMicHoldStart() {
+        guard !inlineVoiceActive, dictation.phase == .idle else { return }
+        holdStartedVoice = true
+        handleMicTap()
+    }
+
+    private func handleMicHoldEnd() {
+        guard holdStartedVoice else { return }
+        holdStartedVoice = false
+        if dictation.phase == .listening || dictation.phase == .preparing {
+            dictation.toggle()
+        }
+    }
+
+    private func splitAtCursor() -> (before: String, after: String) {
+        let clamped = max(0, min(tryText.count, cursorOffset))
+        let idx = tryText.index(tryText.startIndex, offsetBy: clamped)
+        return (String(tryText[..<idx]), String(tryText[idx...]))
+    }
+
+    private func setPreview(before: String, after: String) {
+        tryText = before + after
+        cursorOffset = before.count
+        refreshSuggestions(before: before)
+    }
+
+    private func refreshSuggestions(before: String) {
+        guard let word = AutoCorrectEngine.extractTrailingWord(from: before) else {
+            steadyStrip.reset()
+            suggestions = []
+            return
+        }
+        suggestions = steadyStrip.update(typedWord: word, customWords: settings.customWords)
+    }
+
+    private func insertAtCursor(_ text: String, recordDictation: Bool) {
+        autoCorrectSession.invalidatePending()
+        var parts = splitAtCursor()
+        parts.before += text
+        lastDictationInsert = recordDictation && !text.isEmpty ? text : nil
+        setPreview(before: parts.before, after: parts.after)
+    }
+
     private func applyPreviewInsert(_ text: String) {
+        var parts = splitAtCursor()
         let effect = autoCorrectSession.handleInsert(
-            text, contextBefore: tryText,
+            text, contextBefore: parts.before,
             autoCorrectEnabled: settings.autoCorrect,
             cancelOnEraseEnabled: settings.cancelAutoCorrectOnErase,
             customWords: settings.customWords
         )
-        if effect.deleteCount > 0 { tryText.removeLast(min(effect.deleteCount, tryText.count)) }
-        tryText += effect.insertText
+        if effect.deleteCount > 0 { parts.before.removeLast(min(effect.deleteCount, parts.before.count)) }
+        parts.before += effect.insertText
+        lastDictationInsert = nil
+        setPreview(before: parts.before, after: parts.after)
     }
 
     private func applyPreviewBackspace() {
+        var parts = splitAtCursor()
         let effect = autoCorrectSession.handleBackspace(
-            contextBefore: tryText, hasSelection: false,
+            contextBefore: parts.before, hasSelection: false,
             cancelOnEraseEnabled: settings.autoCorrect && settings.cancelAutoCorrectOnErase
         )
-        if effect.deleteCount > 0 { tryText.removeLast(min(effect.deleteCount, tryText.count)) }
-        tryText += effect.insertText
+        if effect.deleteCount > 0 { parts.before.removeLast(min(effect.deleteCount, parts.before.count)) }
+        parts.before += effect.insertText
+        lastDictationInsert = nil
+        setPreview(before: parts.before, after: parts.after)
+    }
+
+    private func applyPreviewDeleteWord() {
+        var parts = splitAtCursor()
+        let count = Self.previousWordDeleteCount(in: parts.before)
+        guard count > 0 else { return }
+        autoCorrectSession.invalidatePending()
+        parts.before.removeLast(min(count, parts.before.count))
+        lastDictationInsert = nil
+        setPreview(before: parts.before, after: parts.after)
+    }
+
+    private func movePreviewCursor(_ delta: Int) {
+        let next = max(0, min(tryText.count, cursorOffset + delta))
+        guard next != cursorOffset else { return }
+        cursorOffset = next
+        autoCorrectSession.invalidatePending()
+        lastDictationInsert = nil
+        refreshSuggestions(before: splitAtCursor().before)
+    }
+
+    private func applySuggestion(_ replacement: String) {
+        var parts = splitAtCursor()
+        if let word = AutoCorrectEngine.extractTrailingWord(from: parts.before) {
+            parts.before.removeLast(min(word.count, parts.before.count))
+        }
+        parts.before += replacement + " "
+        autoCorrectSession.invalidatePending()
+        lastDictationInsert = nil
+        setPreview(before: parts.before, after: parts.after)
+    }
+
+    private func undoLastDictation() {
+        var parts = splitAtCursor()
+        let count = VoiceEdit.undoCount(before: parts.before, lastInsert: lastDictationInsert)
+        guard count > 0 else { lastDictationInsert = nil; return }
+        parts.before.removeLast(min(count, parts.before.count))
+        lastDictationInsert = nil
+        autoCorrectSession.invalidatePending()
+        setPreview(before: parts.before, after: parts.after)
+    }
+
+    private static func previousWordDeleteCount(in before: String) -> Int {
+        guard !before.isEmpty else { return 0 }
+        var idx = before.endIndex
+        var count = 0
+        while idx > before.startIndex {
+            let prev = before.index(before: idx)
+            let ch = before[prev]
+            if ch == " " || ch == "\t" {
+                idx = prev
+                count += 1
+            } else {
+                break
+            }
+        }
+        guard idx > before.startIndex else { return count }
+        let last = before[before.index(before: idx)]
+        if last == "\n" {
+            return count > 0 ? count : 1
+        }
+        let isWord = last.isLetter || last.isNumber || last == "'" || last == "\u{2019}"
+        while idx > before.startIndex {
+            let prev = before.index(before: idx)
+            let ch = before[prev]
+            if ch.isWhitespace { break }
+            let chWord = ch.isLetter || ch.isNumber || ch == "'" || ch == "\u{2019}"
+            if chWord != isWord { break }
+            idx = prev
+            count += 1
+        }
+        return count
     }
 
     private func padBtn(_ title: String, _ icon: String, disabled: Bool, action: @escaping () -> Void) -> some View {

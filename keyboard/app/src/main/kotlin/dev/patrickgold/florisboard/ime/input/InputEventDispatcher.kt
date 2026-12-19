@@ -110,13 +110,22 @@ class InputEventDispatcher private constructor(private val repeatableKeyCodes: I
                     } else if (repeatableKeyCodes.contains(data.code)) {
                         val repeatData = determineRepeatData(data)
                         val repeatDelay = determineRepeatDelay(repeatData)
+                        var wordDeleteRepeatIndex = 0
                         while (isActive) {
                             val onRepeatResult = withContext(Dispatchers.Main) { onRepeat() }
                             if (onRepeatResult) {
                                 keyEventReceiver?.onInputKeyRepeat(repeatData)
                                 pressedKeyInfo.blockUp = true
                             }
-                            delay(repeatDelay)
+                            val nextDelay = if (
+                                repeatData.code == KeyCode.DELETE_WORD ||
+                                repeatData.code == KeyCode.FORWARD_DELETE_WORD
+                            ) {
+                                com.humming.keyboard.HeldDeleteWords.delayForRepeat(wordDeleteRepeatIndex++)
+                            } else {
+                                repeatDelay
+                            }
+                            delay(nextDelay)
                         }
                     }
                 }
