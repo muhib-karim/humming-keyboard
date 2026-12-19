@@ -101,7 +101,7 @@ private class CardinalAcc {
         val peekIsNum = peek in SpokenNumberTables.UNITS ||
             peek in SpokenNumberTables.TENS ||
             peek in SpokenNumberTables.SCALES
-        return seen && current != 0L && peekIsNum
+        return seen && (current != 0L || total != 0L) && peekIsNum
     }
 
     private fun acceptA(peek: String): Boolean {
@@ -116,7 +116,7 @@ private class CardinalAcc {
         if (word == "oh") hadOh = true
         val value = SpokenNumberTables.UNITS.getValue(word)
         val afterPartialTen = current % 100L != 0L && (current < 20L || current % 10L != 0L)
-        val invalid = afterPartialTen || (current == 0L && value < 10)
+        val invalid = afterPartialTen || (current == 0L && total == 0L && value < 10)
         if (seen && invalid) return false
         if (seen && current in 20L..999L) hasScaleOrCompound = true
         current += value
@@ -404,14 +404,14 @@ object SpokenNumbers {
     private fun isDecimalPointAt(rawTokens: List<SpokenTok>, words: List<Int>, idx: Int): Boolean =
         idx + 1 < words.size &&
             sameClause(rawTokens, words[idx - 1], words[idx]) &&
-            normalizeWord(rawTokens[idx].raw) == "point" &&
+            normalizeWord(rawTokens[words[idx]].raw) == "point" &&
             sameClause(rawTokens, words[idx], words[idx + 1])
 
     private fun readDecimalSegment(rawTokens: List<SpokenTok>, words: List<Int>, pointIdx: Int): Pair<String, Int>? {
         val part = StringBuilder()
         var pi = pointIdx + 1
         while (pi < words.size && sameClause(rawTokens, words[pointIdx], words[pi])) {
-            val digit = SpokenNumberTables.DIGITS[normalizeWord(rawTokens[pi].raw)] ?: break
+            val digit = SpokenNumberTables.DIGITS[normalizeWord(rawTokens[words[pi]].raw)] ?: break
             part.append(digit)
             pi++
         }

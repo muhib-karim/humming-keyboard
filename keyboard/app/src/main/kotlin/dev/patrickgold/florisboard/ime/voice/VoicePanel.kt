@@ -170,9 +170,9 @@ internal fun voiceCapsuleWell(
             .background(colors.surface)
             .border(1.dp, colors.line, shape)
             .then(if (feedback == VoiceFeedback.ERROR) Modifier.clickable(onClick = onErrorTap) else Modifier)
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         when (feedback) {
             VoiceFeedback.DOWNLOAD -> voiceDownloadWell(state, colors)
@@ -203,18 +203,8 @@ private fun androidx.compose.foundation.layout.RowScope.voiceActiveWell(
     val hasDraft = feedback == VoiceFeedback.LISTENING && !state.incognito && state.transcript.isNotBlank()
     val labelText = activeWellLabel(state, feedback, hasDraft)
     val scopeMode = scopeModeFor(feedback)
-    if (state.routeLabel == "Test mode") {
-        Text(
-            text = state.routeLabel,
-            color = colors.accent,
-            fontSize = 10.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            modifier = Modifier
-                .clip(RoundedCornerShape(PILL_CORNER_PERCENT))
-                .background(colors.accent.copy(alpha = TEST_BADGE_ALPHA))
-                .padding(horizontal = 6.dp, vertical = 2.dp),
-        )
+    if (state.routeLabel.isNotBlank()) {
+        voiceRouteBadge(state.routeLabel, colors)
     }
     Text(
         text = labelText,
@@ -241,6 +231,31 @@ private fun androidx.compose.foundation.layout.RowScope.voiceActiveWell(
     if (feedback == VoiceFeedback.LISTENING) {
         voiceElapsed(state.startedAt, colors.muted)
     }
+}
+
+@Composable
+private fun voiceRouteBadge(label: String, colors: VoiceStripColors) {
+    val badgeColor = when (label) {
+        "Test mode" -> colors.accent
+        "Connected" -> colors.rec
+        else -> colors.muted
+    }
+    val badgeBg = when (label) {
+        "Test mode" -> colors.accent.copy(alpha = TEST_BADGE_ALPHA)
+        "Connected" -> colors.rec.copy(alpha = TEST_BADGE_ALPHA)
+        else -> colors.surface2
+    }
+    Text(
+        text = label,
+        color = badgeColor,
+        fontSize = 10.sp,
+        fontWeight = FontWeight.SemiBold,
+        maxLines = 1,
+        modifier = Modifier
+            .clip(RoundedCornerShape(PILL_CORNER_PERCENT))
+            .background(badgeBg)
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+    )
 }
 
 private fun activeWellLabel(state: VoiceState, feedback: VoiceFeedback, hasDraft: Boolean): String = when {

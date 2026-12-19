@@ -4,6 +4,7 @@
 package com.humming.keyboard
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.app.StatusBarManager
 import android.content.ClipData
@@ -102,6 +103,7 @@ class QuickDictationTile : TileService() {
         }
     }
 
+    @SuppressLint("StartActivityAndCollapseDeprecated")
     override fun onClick() {
         super.onClick()
         val intent = Intent(this, QuickDictationActivity::class.java)

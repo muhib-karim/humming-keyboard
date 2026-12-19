@@ -78,7 +78,7 @@ humming status                         # check local-api.json loopback server & 
 
 ```sh
 sha256sum -c SHA256SUMS.txt --ignore-missing
-apksigner verify --print-certs Humming-3.2.0.apk
+apksigner verify --print-certs Humming-3.3.0.apk
 # Signer #1 certificate SHA-256 digest:
 # 8c8b68bbe63aa42a856159aaa5b0c90cd954eef78a980d39bcb66941753e1fc6
 ```
@@ -132,7 +132,7 @@ apksigner verify --print-certs Humming-3.2.0.apk
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/showcase-pipeline-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="docs/showcase-pipeline-light.png">
-    <img src="docs/showcase-pipeline-dark.png" alt="Humming v3.2 on-device pipeline: Capture, 80 Hz HPF + Sinc DSP, ONNX ASR, FastAnything Core, and Output" width="100%">
+    <img src="docs/showcase-pipeline-dark.png" alt="Humming v3.3 on-device pipeline: Capture, 80 Hz HPF + Sinc DSP, ONNX ASR, FastAnything Core, and Output" width="100%">
   </picture>
 </p>
 
@@ -140,7 +140,7 @@ apksigner verify --print-certs Humming-3.2.0.apk
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/showcase-benchmarks-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="docs/showcase-benchmarks-light.png">
-    <img src="docs/showcase-benchmarks-dark.png" alt="Humming v3.2 WER accuracy, 8.7 MB installer footprint, FastAnything WASM speedups, and DevVocab A/B gate" width="100%">
+    <img src="docs/showcase-benchmarks-dark.png" alt="Humming v3.3 WER accuracy, 8.7 MB installer footprint, FastAnything WASM speedups, and DevVocab A/B gate" width="100%">
   </picture>
 </p>
 
