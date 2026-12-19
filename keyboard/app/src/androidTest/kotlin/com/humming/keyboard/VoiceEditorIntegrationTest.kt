@@ -389,7 +389,13 @@ class VoiceEditorIntegrationTest {
         }
         tap(mic, "keyboard microphone")
         waitForVoiceState("native IME is listening") { it.phase == VoiceState.Phase.LISTENING }
-        waitFor(stop, "Native IME capture has started")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            inst.uiAutomation.clearCache()
+        }
+        if (!device.wait(Until.hasObject(stop), IME_SETTLE_WAIT_MS)) {
+            refreshInsertCache(alreadyRetried = false)
+            waitFor(stop, "Native IME capture has started")
+        }
     }
 
     private fun assertOffline() {
