@@ -73,7 +73,7 @@ class DictationEditorConnectionTest {
             partialStartOffset = -1
         }
         val conn = StubConnection(
-            surrounding = SurroundingText("Hello", 0, 5, -1),
+            surrounding = SurroundingText("Hello", 5, 5, -1),
             extracted = extracted,
         )
         assertEquals(DictationCaret.Collapsed("Hello", " world", 5), conn.readDictationCaret())
