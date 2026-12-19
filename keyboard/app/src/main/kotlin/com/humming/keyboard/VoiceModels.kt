@@ -56,17 +56,18 @@ object VoiceModels {
     val MULTI = VoiceModel(
         id = "multi",
         label = "Multilingual",
-        blurb = "Auto-detects 25 European languages, including English. Designed for phones with at least 6 GB RAM.",
-        url = REL + "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2",
-        downloadBytes = 488_251_891L,
-        sha256 = "a2bc508667e1016024d4a335627c1f3d866a0b9e70a2279fed299b18e756e3d1",
-        dirName = "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8",
+        blurb = "Parakeet 0.6B Ultra. Auto-detects 25 European languages, including English. " +
+            "Designed for phones with at least 6 GB RAM.",
+        url = REL + "sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8.tar.bz2",
+        downloadBytes = 487_134_290L,
+        sha256 = "d216b71d7f628b3f2f2a20ee7ead39ff0b075984959eb4bf6ddf8dc8da737c09",
+        dirName = "sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8",
         files = TRANSDUCER_FILES,
-        diskBytes = 670_478_772L,
+        diskBytes = 670_576_835L,
         ramMb = 1_200,
         minRamMb = 5_500,
         kind = VoiceModel.Kind.NEMO_TRANSDUCER,
-        werPct = 2.2,
+        werPct = 2.0,
     )
     val all: List<VoiceModel> = listOf(FAST, BEST, MULTI)
     private val byIdMap = all.associateBy { it.id }
@@ -88,6 +89,11 @@ object VoiceModels {
     fun fits(m: VoiceModel, totalRamMb: Long): Boolean = totalRamMb <= 0 || totalRamMb >= m.minRamMb
     fun resolve(pickedId: String?, totalRamMb: Long): VoiceModel =
         byId(pickedId).let { if (fits(it, totalRamMb)) it else FAST }
+    fun recommended(totalRamMb: Long, locale: Locale = Locale.getDefault()): VoiceModel = when {
+        totalRamMb < BEST.minRamMb -> FAST
+        locale.language.lowercase(Locale.ROOT).let { it != "en" && it in multilingualLanguages } -> MULTI
+        else -> BEST
+    }
     fun formatBytes(bytes: Long): String = if (bytes >= 1_000_000_000L) {
         String.format(Locale.US, "%.1f GB", bytes / 1e9)
     } else {

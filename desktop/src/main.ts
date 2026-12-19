@@ -115,9 +115,7 @@ function renderStatus(s: Status) {
   const prevState = captureStatus.state;
   captureStatus = s;
   if (bootCompleted && prevState !== s.state && settings?.audio_feedback) {
-    if (s.state === "recording") playSoundCue("start", true);
-    else if (s.state === "transcribing") playSoundCue("stop", true);
-    else if (prevState === "transcribing" && s.state === "ready") playSoundCue("done", true);
+    if (prevState === "transcribing" && s.state === "ready") playSoundCue("done", true);
     else if (prevState === "recording" && s.state === "ready") playSoundCue("cancel", true);
     else if (s.state === "error") playSoundCue("error", true);
   }
@@ -538,11 +536,15 @@ async function loadDevices() {
   const opts = `<option value="">System default</option>` + devices.map((d) => `<option>${esc(d)}</option>`).join("");
   const sel = form.elements.namedItem("input_device") as HTMLSelectElement; sel.innerHTML = opts; sel.value = settings.input_device;
   const mtgSel = document.querySelector<HTMLSelectElement>("#mtg-device");
-  if (mtgSel) { mtgSel.innerHTML = opts; mtgSel.value = settings.meeting_device || ""; }
+  if (mtgSel) {
+    mtgSel.innerHTML = opts; mtgSel.value = settings.meeting_device || "";
+    mtgSel.onchange = () => { void savePatch({ meeting_device: mtgSel.value }); };
+  }
   const sysSel = document.querySelector<HTMLSelectElement>("#mtg-sys-device");
   if (sysSel) {
     sysSel.innerHTML = `<option value="">System audio: Off (mic only)</option>` + [...new Set([...(loopbacks || []), ...devices])].map((d) => `<option>${esc(d)}</option>`).join("");
     sysSel.value = settings.meeting_system_device || "";
+    sysSel.onchange = () => { void savePatch({ meeting_system_device: sysSel.value }); };
   }
 }
 form.addEventListener("submit", async (ev) => {
@@ -556,10 +558,22 @@ form.addEventListener("submit", async (ev) => {
   catch (e) { $("#settings-msg").textContent = String(e); }
   setTimeout(() => { $("#settings-msg").textContent = ""; }, 4000);
 });
+let activeHotkeyListener: ((e: KeyboardEvent) => void) | null = null;
 onClick("#hk-record", () => {
-  const btn = $<HTMLButtonElement>("#hk-record"); btn.textContent = "Press the keys now...";
+  const btn = $<HTMLButtonElement>("#hk-record");
+  if (activeHotkeyListener) {
+    window.removeEventListener("keydown", activeHotkeyListener, true);
+    activeHotkeyListener = null;
+  }
+  btn.textContent = "Press the keys now (Esc to cancel)...";
   const onKey = (e: KeyboardEvent) => {
     e.preventDefault();
+    if (e.key === "Escape") {
+      btn.textContent = "Record a shortcut";
+      window.removeEventListener("keydown", onKey, true);
+      activeHotkeyListener = null;
+      return;
+    }
     if (["Control", "Shift", "Alt", "Meta"].includes(e.key)) return;
     const parts: string[] = [];
     if (e.ctrlKey || e.metaKey) parts.push(isMac && e.metaKey ? "Command" : "Control");
@@ -567,8 +581,11 @@ onClick("#hk-record", () => {
     if (e.shiftKey) parts.push("Shift");
     parts.push(e.code.replace(/^Key/, "").replace(/^Digit/, ""));
     (form.elements.namedItem("hotkey") as HTMLInputElement).value = parts.join("+");
-    btn.textContent = "Record a shortcut"; window.removeEventListener("keydown", onKey, true);
+    btn.textContent = "Record a shortcut";
+    window.removeEventListener("keydown", onKey, true);
+    activeHotkeyListener = null;
   };
+  activeHotkeyListener = onKey;
   window.addEventListener("keydown", onKey, true);
 });
 
@@ -663,7 +680,7 @@ function collectPaletteItems(): PaletteItem[] {
     });
   }
 
-  $$<HTMLElement>("fieldset label.setting-row, fieldset label.check", form).forEach((row, idx) => {
+  $$<HTMLElement>("fieldset .setting-row, fieldset label.check", form).forEach((row, idx) => {
     const raw = row.querySelector(".setting-label > span:first-child")?.textContent ?? row.textContent ?? "";
     const label = raw.trim().replace(/\s+/g, " ").slice(0, 76);
     if (!label) return;
@@ -753,8 +770,13 @@ async function boot() {
     const fill = document.querySelector<HTMLElement>("#mtg-meter-fill");
     if (fill) fill.style.width = `${Math.min(100, Math.round(Math.sqrt(e.payload * 8) * 100))}%`;
   });
+  await listen<string>("engine-loaded", (e) => {
+    if (pbadge && e.payload) { pbadge.textContent = e.payload.toUpperCase(); pbadge.hidden = false; }
+  });
   await listen<{ id: string; done: number; total: number }>("model-progress", (e) => {
-    if (e.payload.id === downloading && e.payload.total > 0) { packProgress.max = e.payload.total; packProgress.value = Math.min(e.payload.done, e.payload.total); }
+    if (downloading && (e.payload.id === downloading || e.payload.id === "lite") && e.payload.total > 0) {
+      packProgress.max = e.payload.total; packProgress.value = Math.min(e.payload.done, e.payload.total);
+    }
   });
   await listen<string>("model-downloaded", (e) => { if (e.payload === downloading) { downloading = null; downloadError = lastPackError = ""; } void loadModels(); });
   await listen<string>("model-error", (e) => { lastPackError = e.payload; finishPackFailure(); });

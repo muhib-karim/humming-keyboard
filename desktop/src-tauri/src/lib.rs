@@ -57,7 +57,7 @@ pub struct AppState {
     busy: AtomicBool, downloading: AtomicBool, to_focused_app: AtomicBool, command_mode: AtomicBool,
     capture_context: Mutex<Option<Arc<focus::CaptureContext>>>, selection_gate: Arc<focus::SelectionGate>,
     preview_stop: Mutex<Option<Arc<AtomicBool>>>, capture_id: AtomicU64, preview_capture: AtomicU64,
-    capture_transition: Mutex<()>, last_insert: Mutex<voice_edit::LastInsert>,
+    capture_transition: Mutex<()>, last_insert: Mutex<voice_edit::LastInsert>, last_text: Mutex<Option<String>>,
     local_api: Mutex<Option<local_api::ServerHandle>>, streams: Arc<local_api::StreamStore>,
     smart_trigger: Mutex<SmartTriggerState>, last_used_epoch_ms: AtomicU64, engine_load_lock: Mutex<()>,
 }
@@ -77,7 +77,10 @@ impl AppState {
     fn get_meeting_or_err(&self, id: u64) -> Result<meetings::Meeting, String> {
         self.meetings.lock().ok().and_then(|m| m.get(id)).ok_or_else(|| "meeting not found".to_string())
     }
-    fn last_dictation_text(&self) -> Option<String> { self.history.lock().ok().and_then(|h| h.entries.first().map(|e| e.text.clone())) }
+    fn last_dictation_text(&self) -> Option<String> {
+        self.last_text.lock().ok().and_then(|g| g.clone()).filter(|t| !t.is_empty())
+            .or_else(|| self.history.lock().ok().and_then(|h| h.entries.first().map(|e| e.text.clone())))
+    }
     fn touch_engine(&self) { self.last_used_epoch_ms.store(now_ms(), Ordering::SeqCst); }
     fn reset_smart(&self) { if let Ok(mut st) = self.smart_trigger.lock() { st.reset(); } }
 }
@@ -170,6 +173,7 @@ fn ensure_engine_sync(app: &AppHandle) -> Result<(Arc<SherpaEngine>, String), St
     let info = models::usable(&s.model, |m| models::is_downloaded(&state.models_dir, m)).ok_or("Download a speech model first")?;
     if !state.is_capturing() { set_status(app, "loading", format!("Waking {} model", info.label)); }
     let arc = install_engine(&state, info, &s.stt_provider)?;
+    let _ = app.emit("engine-loaded", arc.active_provider.clone());
     if !state.is_capturing() { set_status(app, "ready", ""); }
     Ok((arc, info.id.to_string()))
 }
@@ -209,7 +213,10 @@ fn load_engine(app: &AppHandle) {
         if !state.is_capturing() { set_status(&app, "loading", "Loading the speech model"); }
         if let Ok(mut g) = state.engine.lock() { *g = None; }
         match install_engine(&state, info, &s.stt_provider) {
-            Ok(_) => if !state.is_capturing() { set_status(&app, "ready", ""); },
+            Ok(arc) => {
+                let _ = app.emit("engine-loaded", arc.active_provider.clone());
+                if !state.is_capturing() { set_status(&app, "ready", ""); }
+            }
             Err(e) => if !state.is_capturing() { set_status(&app, "error", e); },
         }
     });
@@ -251,8 +258,8 @@ pub fn finalize_text_with_context(raw: &str, s: &Settings, app: Option<&str>, da
         return text;
     }
     let opts = if s.clean_mode {
-        text_cleanup::Opts { remove_fillers: s.remove_fillers, voice_commands: s.voice_commands, self_corrections: s.self_corrections, strict: s.accuracy_mode }
-    } else { text_cleanup::Opts { remove_fillers: false, voice_commands: s.voice_commands, self_corrections: false, strict: false } };
+        text_cleanup::Opts { remove_fillers: s.remove_fillers, voice_commands: s.voice_commands, self_corrections: s.self_corrections, strict: s.accuracy_mode, spoken_numbers: true }
+    } else { text_cleanup::Opts { remove_fillers: false, voice_commands: s.voice_commands, self_corrections: false, strict: false, spoken_numbers: false } };
     let mut text = text_cleanup::apply(&replaced, &terms, opts);
     let mut is_list = false;
     if s.clean_mode && s.voice_commands { if let Some(l) = text_cleanup::bullet_list(&text) { text = l; is_list = true; } }
@@ -472,6 +479,9 @@ fn stop_dictation(app: &AppHandle) {
             polished
         };
         let entry = Entry { id: 0, ts: now_ms(), text: text.trim_end().to_string(), raw, audio_ms, latency_ms: released.elapsed().as_millis() as u64, model: s.model.clone(), inserted };
+        if !entry.text.is_empty() {
+            if let Ok(mut lt) = state.last_text.lock() { *lt = Some(entry.text.clone()); }
+        }
         let entry = if s.history_enabled && !entry.text.is_empty() { state.history.lock().map(|mut h| h.add(entry.clone(), s.history_limit)).unwrap_or(entry) } else { entry };
         match &error { Some(e) => capture_status(&app, capture_id, "error", e.clone()), None => capture_status(&app, capture_id, "ready", "") }
         let mut view_entry = entry;
@@ -691,7 +701,10 @@ fn delete_model(app: AppHandle, state: State<'_, AppState>, id: String) -> Resul
 #[tauri::command] fn get_usage_stats(state: State<'_, AppState>) -> history::UsageStats { state.history.lock().map(|h| h.stats()).unwrap_or_default() }
 #[tauri::command] fn get_history(state: State<'_, AppState>) -> Vec<Entry> { state.history.lock().map(|h| h.entries.clone()).unwrap_or_default() }
 #[tauri::command] fn delete_history(state: State<'_, AppState>, id: u64) { if let Ok(mut h) = state.history.lock() { h.delete(id); } }
-#[tauri::command] fn clear_history(state: State<'_, AppState>) { if let Ok(mut h) = state.history.lock() { h.clear(); } }
+#[tauri::command] fn clear_history(state: State<'_, AppState>) {
+    if let Ok(mut h) = state.history.lock() { h.clear(); }
+    if let Ok(mut lt) = state.last_text.lock() { *lt = None; }
+}
 #[tauri::command] fn export_history_markdown(state: State<'_, AppState>) -> String { state.history.lock().map(|h| h.export_markdown()).unwrap_or_else(|_| "# Humming Dictation History\n\n".into()) }
 #[tauri::command] fn export_history_json(state: State<'_, AppState>) -> String { state.history.lock().map(|h| h.export_json()).unwrap_or_else(|_| "[]".into()) }
 #[tauri::command]
@@ -753,7 +766,8 @@ fn start_meeting(app: AppHandle, state: State<'_, AppState>, title: String, devi
     let dev = device.filter(|d| !d.trim().is_empty()).or_else(|| (!s.meeting_device.trim().is_empty()).then(|| s.meeting_device.clone())).unwrap_or_else(|| s.input_device.clone());
     let (started_ms, level_app) = (now_ms(), app.clone());
     state.meeting_recorder.start(&dev, 0, move |rms| { let _ = level_app.emit("meeting-level", rms); })?;
-    let has_sys = state.meeting_system_recorder.start_meeting_loopback(system_device.as_deref()).map_err(|e| { let _ = state.meeting_recorder.stop(); e })?;
+    let sys_dev = system_device.filter(|d| !d.trim().is_empty()).or_else(|| (!s.meeting_system_device.trim().is_empty()).then(|| s.meeting_system_device.clone()));
+    let has_sys = state.meeting_system_recorder.start_meeting_loopback(sys_dev.as_deref()).map_err(|e| { let _ = state.meeting_recorder.stop(); e })?;
     let meeting = state.meetings.lock().map_err(|_| "meeting store lock poisoned".to_string())?.create(title, started_ms);
     let stop_flag = Arc::new(AtomicBool::new(false));
     if let Ok(mut g) = state.active_meeting.lock() { *g = Some(ActiveMeeting { id: meeting.id, started_ms, has_system: has_sys, stop: stop_flag.clone() }); }
@@ -928,7 +942,7 @@ pub fn run() {
                 busy: AtomicBool::new(false), downloading: AtomicBool::new(false), to_focused_app: AtomicBool::new(true), command_mode: AtomicBool::new(false),
                 capture_context: Mutex::new(None), selection_gate: Arc::new(focus::SelectionGate::default()), preview_stop: Mutex::new(None),
                 capture_id: AtomicU64::new(0), preview_capture: AtomicU64::new(0), capture_transition: Mutex::new(()),
-                last_insert: Mutex::new(voice_edit::LastInsert::default()), local_api: Mutex::new(None), streams: Arc::new(local_api::StreamStore::default()),
+                last_insert: Mutex::new(voice_edit::LastInsert::default()), last_text: Mutex::new(None), local_api: Mutex::new(None), streams: Arc::new(local_api::StreamStore::default()),
                 smart_trigger: Mutex::new(SmartTriggerState::default()), last_used_epoch_ms: AtomicU64::new(now_ms()), engine_load_lock: Mutex::new(()),
             });
             let menu = build_tray_menu(&handle)?;

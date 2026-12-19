@@ -56,13 +56,25 @@ pub fn grab_selection(restore_clipboard: bool) -> Option<String> {
     let _ = cb.set_text(sentinel.to_string());
     let mut e = enigo().ok()?;
     if chord(&mut e, 'c', 0x43).is_err() {
-        if let Some(p) = previous { let _ = cb.set_text(p); }
+        restore_or_clear(&mut cb, previous);
         return None;
     }
     sleep(Duration::from_millis(90));
     let copied = cb.get_text().ok().filter(|t| t != sentinel && !t.trim().is_empty());
-    if restore_clipboard { if let Some(p) = previous { let _ = cb.set_text(p); } }
+    if restore_clipboard { restore_or_clear(&mut cb, previous); }
     copied
+}
+
+fn restore_or_clear(cb: &mut arboard::Clipboard, previous: Option<String>) {
+    match previous {
+        Some(p) => {
+            #[cfg(target_os = "linux")]
+            let _ = with_owned_clipboard(|clip| clip.set_text(p.clone()).map_err(|e| e.to_string()));
+            #[cfg(not(target_os = "linux"))]
+            let _ = cb.set_text(p);
+        }
+        None => { let _ = cb.clear(); }
+    }
 }
 
 #[cfg(target_os = "linux")]

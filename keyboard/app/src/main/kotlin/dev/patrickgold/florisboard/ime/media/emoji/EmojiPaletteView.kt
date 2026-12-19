@@ -304,17 +304,17 @@ fun EmojiPaletteView(
                 scope.launch { pagerState.animateScrollToPage(categoryToPageNumber(activeCategory)) }
             },
         )
+        LaunchedEffect(pagerState) {
+            snapshotFlow { pagerState.currentPage }.collect { page ->
+                activeCategory = pageNumberToCategory(page)
+                recentlyUsedVersion++
+            }
+        }
         HorizontalPager(pagerState, beyondViewportPageCount = 1) { page ->
             // Every page needs its own lazyGridState in order to scroll correctly
             val lazyGridState = rememberLazyGridState()
-
-            // Update the lazyGridState and active category on scroll
-            LaunchedEffect(pagerState) {
-                snapshotFlow { pagerState.currentPage }.collect { page ->
-                    lazyGridState.scrollToItem(0)
-                    activeCategory = pageNumberToCategory(page)
-                    recentlyUsedVersion++
-                }
+            LaunchedEffect(page) {
+                lazyGridState.scrollToItem(0)
             }
 
             val category = pageNumberToCategory(page)
@@ -551,8 +551,8 @@ private fun EmojiHistoryPopup(
     val context = LocalContext.current
     val pinnedUS by prefs.emoji.historyPinnedUpdateStrategy.observeAsState()
     val recentUS by prefs.emoji.historyRecentUpdateStrategy.observeAsState()
-    val showMoveLeft = isCurrentlyPinned && !pinnedUS.isAutomatic || !recentUS.isAutomatic
-    val showMoveRight = isCurrentlyPinned && !pinnedUS.isAutomatic || !recentUS.isAutomatic
+    val showMoveLeft = (isCurrentlyPinned && !pinnedUS.isAutomatic) || (!isCurrentlyPinned && !recentUS.isAutomatic)
+    val showMoveRight = (isCurrentlyPinned && !pinnedUS.isAutomatic) || (!isCurrentlyPinned && !recentUS.isAutomatic)
 
     @Composable
     fun Action(icon: ImageVector, action: suspend () -> Unit) {

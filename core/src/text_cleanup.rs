@@ -71,9 +71,9 @@ const QUESTION_START: &[&str] = &[
 const HALLUCINATIONS: &[&str] = &["thank you for watching", "thanks for watching", "thank you so much for watching", "please subscribe", "like and subscribe", "you"];
 
 #[derive(Debug, Clone, Copy)]
-pub struct Opts { pub remove_fillers: bool, pub voice_commands: bool, pub self_corrections: bool, pub strict: bool }
+pub struct Opts { pub remove_fillers: bool, pub voice_commands: bool, pub self_corrections: bool, pub strict: bool, pub spoken_numbers: bool }
 impl Default for Opts {
-    fn default() -> Self { Self { remove_fillers: true, voice_commands: true, self_corrections: true, strict: false } }
+    fn default() -> Self { Self { remove_fillers: true, voice_commands: true, self_corrections: true, strict: false, spoken_numbers: true } }
 }
 
 fn apply_spoken(s: &mut String) {
@@ -107,7 +107,12 @@ pub fn apply(raw: &str, dictionary: &[String], o: Opts) -> String {
     t = collapse_spaces(&t);
     if o.remove_fillers { apply_re(&LEADING, &mut t, ""); }
     if o.self_corrections { t = self_correct(&t); }
-    t = apply_dictionary(&remove_repeats(&t), dictionary);
+    let mut t = remove_repeats(&t);
+    if o.spoken_numbers {
+        let protected: Vec<&str> = dictionary.iter().map(String::as_str).collect();
+        t = humming_core_fast::spoken_numbers::spoken_numbers(&t, &protected);
+    }
+    t = apply_dictionary(&t, dictionary);
     t = compact_times(&t);
     if strict { apply_re(&DOUBLED, &mut t, "$2"); }
     let out = finish(&t);
@@ -403,8 +408,13 @@ mod tests {
         assert_eq!(clean("it was, like, huge"), "It was, like, huge.");
     }
     #[test] fn verbatim_switches() {
-        let o = Opts { remove_fillers: false, voice_commands: false, self_corrections: false, strict: false };
+        let o = Opts { remove_fillers: false, voice_commands: false, self_corrections: false, strict: false, spoken_numbers: false };
         assert_eq!(apply("um new line", &[], o), "Um new line.");
+    }
+    #[test] fn spoken_numbers_integration() {
+        assert_eq!(clean("twenty five dollars"), "$25.");
+        let off = Opts { spoken_numbers: false, ..Opts::default() };
+        assert_eq!(apply("twenty five dollars", &[], off), "Twenty five dollars.");
     }
     #[test] fn spoken_colon_semicolon_quotes_brackets_ellipsis() {
         for (i, e) in [
@@ -419,7 +429,7 @@ mod tests {
             ("I love cats delete last word dogs", "I love dogs."), ("I love big cats delete last word delete last word dogs", "I love dogs."),
             ("see you soon. Scratch the last word.", "See you."), ("delete last word", ""), ("delete last word hello", "Hello."),
         ] { assert_eq!(clean(i), e); }
-        let o = Opts { remove_fillers: false, voice_commands: false, self_corrections: false, strict: false };
+        let o = Opts { remove_fillers: false, voice_commands: false, self_corrections: false, strict: false, spoken_numbers: false };
         assert_eq!(apply("cats delete last word", &[], o), "Cats delete last word.");
     }
     #[test] fn delete_last_word_includes_combining_marks() {

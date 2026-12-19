@@ -37,10 +37,10 @@ pub const FAST: VoiceModel = vm("fast", "Fast", "Parakeet 110M. Instant and very
     "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet_tdt_ctc_110m-en-36000-int8.tar.bz2",
     104_337_827, "17f945007b52ccd8b7200ffc7c5652e9e8e961dfdf479cefcabd06cf5703630b", "sherpa-onnx-nemo-parakeet_tdt_ctc_110m-en-36000-int8",
     &["model.int8.onnx", "tokens.txt"], 131_662_124, 500, Kind::NemoCtc, 2.7);
-pub const MULTI: VoiceModel = vm("multi", "Multilingual", "Parakeet 0.6B v3. English plus 24 more European languages, detected automatically; wants 8 GB of RAM or more.",
-    "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2",
-    488_251_891, "a2bc508667e1016024d4a335627c1f3d866a0b9e70a2279fed299b18e756e3d1", "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8",
-    &["encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt"], 670_478_772, 1200, Kind::NemoTransducer, 2.2);
+pub const MULTI: VoiceModel = vm("multi", "Multilingual", "Parakeet 0.6B Ultra. English plus 24 more European languages, detected automatically; wants 8 GB of RAM or more.",
+    "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8.tar.bz2",
+    487_134_290, "d216b71d7f628b3f2f2a20ee7ead39ff0b075984959eb4bf6ddf8dc8da737c09", "sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8",
+    &["encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt"], 670_576_835, 1200, Kind::NemoTransducer, 2.0);
 pub const BEST: VoiceModel = vm("best", "Best", "Parakeet 0.6B. The most accurate; wants 8 GB of RAM or more.",
     "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2",
     482_440_461, "6fc4426b54aa549a0019b8a75b8dea59164e71790a37ac56a045ad57f915f714", "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8",
@@ -49,6 +49,9 @@ pub const BEST: VoiceModel = vm("best", "Best", "Parakeet 0.6B. The most accurat
 pub const CATALOG: &[VoiceModel] = &[LITE, BALANCED, FAST, MULTI, BEST];
 
 pub fn english_cleanup(model_id: &str) -> bool { model_id != MULTI.id }
+pub fn recommended_for_ram_mb(ram_mb: u64) -> &'static VoiceModel {
+    if ram_mb >= 8192 { &BEST } else if ram_mb >= 4096 { &FAST } else { &LITE }
+}
 pub fn find(id: &str) -> Option<&'static VoiceModel> { CATALOG.iter().find(|m| m.id == id) }
 pub fn dir_for(models_dir: &Path, m: &VoiceModel) -> PathBuf { models_dir.join(m.dir_name) }
 
@@ -129,7 +132,7 @@ fn discard_parts(dest: &Path, m: &VoiceModel) { for f in m.files { let _ = std::
 
 fn unpack_stream(reader: &mut dyn Read, dest: &Path, m: &VoiceModel) -> Result<(), String> {
     std::fs::create_dir_all(dest).map_err(|e| e.to_string())?;
-    let mut tar = tar::Archive::new(bzip2::read::BzDecoder::new(std::io::BufReader::new(reader)));
+    let mut tar = tar::Archive::new(bzip2::read::MultiBzDecoder::new(std::io::BufReader::new(reader)));
     let mut found = 0usize;
     for entry in tar.entries().map_err(|e| format!("bad model archive: {e}"))? {
         let mut entry = entry.map_err(|e| format!("download interrupted or bad archive: {e}"))?;
@@ -139,6 +142,7 @@ fn unpack_stream(reader: &mut dyn Read, dest: &Path, m: &VoiceModel) -> Result<(
             let mut out = std::fs::File::create(dest.join(format!("{name}.part"))).map_err(|e| e.to_string())?;
             std::io::copy(&mut entry, &mut out).map_err(|e| format!("cannot unpack {name}: {e}"))?;
             found += 1;
+            if found == m.files.len() { break; }
         }
     }
     if found != m.files.len() { return Err(format!("the model archive is missing files ({found} of {})", m.files.len())); }
@@ -173,6 +177,11 @@ mod tests {
         assert_eq!((find("fast").unwrap().kind, find("best").unwrap().kind, find("lite").unwrap().kind, find("balanced").unwrap().kind, find("multi").unwrap().kind),
             (Kind::NemoCtc, Kind::NemoTransducer, Kind::MoonshineV2, Kind::MoonshineV2, Kind::NemoTransducer));
         assert!(LITE.download_bytes < FAST.download_bytes / 3);
+    }
+    #[test] fn recommended_model_scales_with_ram() {
+        assert_eq!(recommended_for_ram_mb(2048).id, "lite");
+        assert_eq!(recommended_for_ram_mb(4096).id, "fast");
+        assert_eq!(recommended_for_ram_mb(8192).id, "best");
     }
     #[test] fn resume_offset_ignores_empty_and_complete_parts() {
         assert_eq!((resume_offset(None, 100), resume_offset(Some(0), 100), resume_offset(Some(40), 100), resume_offset(Some(100), 100), resume_offset(Some(140), 100)), (0, 0, 40, 0, 0));

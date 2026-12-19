@@ -35,6 +35,7 @@ struct KeyboardView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shifted = true
     @State private var numbers = false
+    @State private var moreSymbols = false
     @State private var spaceDragged = false
     @State private var spaceLastStep = 0
     @State private var deleteWordArmed = false
@@ -44,11 +45,12 @@ struct KeyboardView: View {
 
     private let letters = ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
     private let symbols = ["1234567890", "-/:;()$&@\"", ".,?!'"]
+    private let altSymbols = ["[]{}#%^*+=", "_\\|~<>€£¥•", ".,?!'"]
 
     private var hasSuggestions: Bool { suggestions.contains { !$0.isEmpty } }
 
     var body: some View {
-        let rows = numbers ? symbols : letters
+        let rows = numbers ? (moreSymbols ? altSymbols : symbols) : letters
         VStack(spacing: 8) {
             strip
                 .animation(
@@ -58,14 +60,22 @@ struct KeyboardView: View {
             row(rows[0])
             row(rows[1]).padding(.horizontal, numbers ? 0 : 16)
             HStack(spacing: 6) {
-                keyBtn(numbers ? "#+=" : (shifted ? "\u{21E7}" : "\u{21EA}"), size: 16, fill: Brand.line, width: 44) {
-                    if !numbers { shifted.toggle() }
+                keyBtn(
+                    numbers ? (moreSymbols ? "123" : "#+=") : (shifted ? "\u{21E7}" : "\u{21EA}"),
+                    size: 16,
+                    fill: Brand.line,
+                    width: 44
+                ) {
+                    if numbers { moreSymbols.toggle() } else { shifted.toggle() }
                 }
                 row(rows[2])
                 deleteKey
             }
             HStack(spacing: 6) {
-                keyBtn(numbers ? "ABC" : "123", size: 16, fill: Brand.line, width: 52) { numbers.toggle() }
+                keyBtn(numbers ? "ABC" : "123", size: 16, fill: Brand.line, width: 52) {
+                    numbers.toggle()
+                    if !numbers { moreSymbols = false }
+                }
                 if showGlobe { keyBtn("\u{1F310}", size: 16, fill: Brand.line, width: 44, action: onNextKeyboard) }
                 spaceKey
                 keyBtn("return", size: 16, weight: .semibold, color: .white, fill: Brand.accentStrong, border: Brand.accentStrong, width: 80) { onInsert("\n") }
@@ -328,6 +338,7 @@ struct KeyboardView: View {
                     .onChanged { _ in
                         guard !micPressed else { return }
                         micPressed = true
+                        guard onMicHoldStart != nil || onMicHoldEnd != nil else { return }
                         let work = DispatchWorkItem {
                             guard micPressed else { return }
                             isMicHeld = true

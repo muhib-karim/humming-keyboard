@@ -158,13 +158,14 @@ fun systemBarHeights(): Int {
     val context = LocalContext.current
 
     // Get the navigationBarHeight
-    val insets = WindowInsetsCompat.toWindowInsetsCompat(view.rootWindowInsets)
-    val navigationBarHeight = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+    val navigationBarHeight = view.rootWindowInsets?.let {
+        WindowInsetsCompat.toWindowInsetsCompat(it).getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+    } ?: 0
 
     // Use windowManager because the IME ui does not have statusBars insets
     val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     val metrics = windowManager.currentWindowMetrics
-    val statusBarHeight = metrics.windowInsets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+    val statusBarHeight = metrics.windowInsets.getInsets(android.view.WindowInsets.Type.statusBars()).top
 
     return navigationBarHeight + statusBarHeight
 }

@@ -27,6 +27,7 @@ import android.provider.BaseColumns
 import android.provider.MediaStore.Images.Media
 import android.provider.OpenableColumns
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.database.getStringOrNull
 import androidx.lifecycle.LiveData
@@ -189,7 +190,7 @@ data class ClipboardItem @OptIn(ExperimentalSerializationApi::class) constructor
     @Composable
     inline fun displayText(): String {
         val context = LocalContext.current
-        return displayText(context)
+        return remember(this) { displayText(context) }
     }
 
     fun displayText(context: Context): String {
@@ -201,7 +202,7 @@ data class ClipboardItem @OptIn(ExperimentalSerializationApi::class) constructor
     }
 
     infix fun isEqualTo(other: ClipData?): Boolean {
-        if (other == null) return false
+        if (other == null || other.itemCount == 0) return false
         return when (type) {
             ItemType.TEXT -> text == other.getItemAt(0).text
             ItemType.IMAGE, ItemType.VIDEO -> uri == other.getItemAt(0).uri
@@ -226,19 +227,25 @@ data class ClipboardItem @OptIn(ExperimentalSerializationApi::class) constructor
      * Instructs the content provider to delete this URI. If not an image, is a noop
      */
     fun close(context: Context) {
-        if (type == ItemType.IMAGE) {
+        if (type == ItemType.IMAGE || type == ItemType.VIDEO) {
             tryOrNull { context.contentResolver.delete(this.uri!!, null, null) }
         }
     }
 
     fun stringRepresentation(): String {
         return when {
-            text != null -> text
+            text != null -> if (text.length > CLIPBOARD_TEXT_MAX_DISPLAY_LENGTH) {
+                text.take(CLIPBOARD_TEXT_MAX_DISPLAY_LENGTH) + Typography.ellipsis
+            } else {
+                text
+            }
             uri != null -> "(Image) $uri"
             else -> "#ERROR"
         }
     }
 }
+
+private const val CLIPBOARD_TEXT_MAX_DISPLAY_LENGTH = 5000
 
 class Converters {
     @TypeConverter

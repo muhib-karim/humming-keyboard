@@ -328,8 +328,13 @@ private fun scopeModeFor(feedback: VoiceFeedback): ScopeMode = when (feedback) {
 @Composable
 private fun androidx.compose.foundation.layout.RowScope.voiceDownloadWell(state: VoiceState, colors: VoiceStripColors) {
     val pct = state.downloadPct.coerceIn(0, FULL_PERCENT)
+    val label = when {
+        state.message.startsWith("Unpacking") -> "Unpacking · $pct%"
+        state.message.startsWith("Verifying") -> "Verifying · $pct%"
+        else -> "Model · $pct%"
+    }
     Text(
-        text = "Model · $pct%",
+        text = label,
         color = colors.ink,
         fontSize = 12.sp,
         fontWeight = FontWeight.Medium,

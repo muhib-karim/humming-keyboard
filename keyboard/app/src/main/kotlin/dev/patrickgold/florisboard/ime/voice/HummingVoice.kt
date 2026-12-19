@@ -489,6 +489,14 @@ object HummingVoice {
     private fun showModelPreparation(model: com.humming.keyboard.VoiceModel) {
         val status = ModelDownloader.state
         when {
+            status.ready && status.modelId == model.id -> _state.update {
+                it.copy(
+                    offline = true,
+                    downloadPct = -1,
+                    phase = VoiceState.Phase.IDLE,
+                    message = "Model ready. Tap to dictate.",
+                )
+            }
             !status.running -> _state.update { it.copy(phase = VoiceState.Phase.ERROR) }
             status.modelId != model.id -> {
                 _state.update { it.copy(downloadPct = -1) }
@@ -496,10 +504,15 @@ object HummingVoice {
             }
             else -> {
                 val size = VoiceModels.formatBytes(model.downloadBytes)
+                val msg = when (status.stage) {
+                    "unpacking" -> "Unpacking voice model… ${status.pct}%"
+                    "verifying" -> "Verifying voice model… ${status.pct}%"
+                    else -> "Getting the voice model (one time) · ${status.pct}% of $size"
+                }
                 _state.update {
                     it.copy(
                         downloadPct = status.pct.coerceAtLeast(0),
-                        message = "Getting the voice model (one time) · ${status.pct}% of $size",
+                        message = msg,
                     )
                 }
             }
@@ -933,7 +946,18 @@ private fun cleanOnline(app: Context, raw: String): com.humming.keyboard.VoiceCo
     val dict = Prefs.dictionary(app)
     val pairs = Prefs.replacements(app)
     val t = if (Prefs.cleanMode(app)) {
-        com.humming.keyboard.TextCleanup.apply(raw, dict, Prefs.accuracyMode(app), Prefs.removeFillers(app), pairs)
+        val needsCb = pairs.any { (_, w) -> w.contains("{clipboard}", ignoreCase = true) }
+        val clip = if (needsCb && !HummingVoice.incognito(app)) readClipboardPlainText(app) else null
+        com.humming.keyboard.TextCleanup.apply(
+            raw,
+            com.humming.keyboard.TextCleanup.CleanupOptions(
+                dictionary = dict,
+                strict = Prefs.accuracyMode(app),
+                fillers = Prefs.removeFillers(app),
+                replacements = pairs,
+                clipboard = clip,
+            ),
+        )
     } else {
         com.humming.keyboard.TextCleanup.applyDictionary(
             com.humming.keyboard.TextCleanup.replacePhrases(raw, pairs),
@@ -942,6 +966,13 @@ private fun cleanOnline(app: Context, raw: String): com.humming.keyboard.VoiceCo
     }
     return com.humming.keyboard.VoiceCommands.apply(t)
 }
+
+private fun readClipboardPlainText(app: Context): String? = runCatching {
+    val cm = app.getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+    val clip = cm?.primaryClip ?: return@runCatching null
+    if (clip.itemCount == 0) return@runCatching null
+    clip.getItemAt(0)?.coerceToText(app)?.toString()?.takeIf { it.isNotBlank() }
+}.getOrNull()
 
 private data class Capture(
     val recorder: WavRecorder?,

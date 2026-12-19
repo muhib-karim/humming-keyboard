@@ -47,7 +47,10 @@ pub fn status(app: &AppHandle) -> UpdateStatus { publish(app, |_| {}) }
 fn auto_install_on(app: &AppHandle) -> bool { app.state::<AppState>().settings.lock().map(|g| g.auto_update).unwrap_or(true) }
 fn busy(app: &AppHandle) -> bool {
     let st = app.state::<AppState>();
-    st.recorder.is_recording() || st.busy.load(Ordering::SeqCst) || st.downloading.load(Ordering::SeqCst)
+    st.recorder.is_recording()
+        || st.busy.load(Ordering::SeqCst)
+        || st.downloading.load(Ordering::SeqCst)
+        || st.active_meeting.lock().map(|m| m.is_some()).unwrap_or(false)
 }
 
 pub async fn run_once(app: AppHandle, user_asked_install: bool) -> UpdateStatus {

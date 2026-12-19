@@ -82,7 +82,9 @@ fun VoiceScreen() = FlorisScreen {
             onDispose { ModelDownloader.removeListener(l) }
         }
         var picked by remember { mutableStateOf(Prefs.voiceModel(app)) }
+        var cleanEnabled by remember { mutableStateOf(Prefs.cleanMode(app)) }
         val ramMb = remember { ModelStore.totalRamMb(app) }
+        val recommended = remember(ramMb) { VoiceModels.recommended(ramMb) }
         val current = remember(picked, tick) { VoiceModels.resolve(picked, ramMb) }
         val ready = remember(current, tick) { ModelStore.ready(app, current) }
         val running = dl.running && dl.modelId == current.id
@@ -102,6 +104,8 @@ fun VoiceScreen() = FlorisScreen {
                         Text(
                             when {
                                 ready -> "Offline voice is ready"
+                                running && dl.stage == "unpacking" -> "Unpacking ${current.label}… ${dl.pct}%"
+                                running && dl.stage == "verifying" -> "Verifying ${current.label}… ${dl.pct}%"
                                 running -> "Downloading ${current.label} voice model… ${dl.pct}%"
                                 dl.waiting == "wifi" && dl.modelId == current.id -> "Waiting for Wi-Fi"
                                 else -> "Voice model not downloaded"
@@ -157,74 +161,112 @@ fun VoiceScreen() = FlorisScreen {
             )
             offlineLanguageCoverage(requested, current)
             VoiceModels.all.forEach { m ->
-                ModelRow(m, selected = current.id == m.id, fits = VoiceModels.fits(m, ramMb), onDisk = ModelStore.ready(app, m)) {
+                modelRow(
+                    ModelRowState(
+                        model = m,
+                        selected = current.id == m.id,
+                        fits = VoiceModels.fits(m, ramMb),
+                        onDisk = ModelStore.ready(app, m),
+                        recommended = m.id == recommended.id,
+                    ),
+                ) {
+                    if (dl.running && dl.modelId != m.id) ModelDownloader.cancel()
                     picked = m.id
                     Prefs.set(app, Prefs.KEY_VOICE_MODEL, m.id)
-                    ModelDownloader.refresh(app); tick++
+                    ModelDownloader.refresh(app)
+                    tick++
                 }
             }
 
-            ToggleRow("Download on Wi-Fi only", "Never use mobile data for the model download.", Prefs.KEY_WIFI_ONLY, Prefs.wifiOnly(app))
+            toggleRow(
+                ToggleSpec(
+                    "Download on Wi-Fi only",
+                    "Never use mobile data for the model download.",
+                    Prefs.KEY_WIFI_ONLY,
+                    Prefs.wifiOnly(app),
+                ),
+            )
             HorizontalDivider()
             EngineSection()
             HorizontalDivider()
-            ToggleRow(
-                "Preview while speaking",
-                "Show words in Humming as you speak. The text field changes only after you stop.",
-                Prefs.KEY_LIVE_TYPING,
-                Prefs.liveTyping(app),
+            toggleRow(
+                ToggleSpec(
+                    "Preview while speaking",
+                    "Shows live partial words in reduced-motion mode; the text field updates only after you stop.",
+                    Prefs.KEY_LIVE_TYPING,
+                    Prefs.liveTyping(app),
+                ),
             )
-            ToggleRow(
-                "Clean up speech",
-                "Removes stutters and repeats, applies corrections like \"3pm, no wait, 4pm\" → \"4pm\", " +
-                    "and turns spoken lists into bullets.",
-                Prefs.KEY_CLEAN,
-                Prefs.cleanMode(app),
+            toggleRow(
+                ToggleSpec(
+                    "Clean up speech",
+                    "Removes stutters and repeats, applies corrections like \"3pm, no wait, 4pm\" → \"4pm\", " +
+                        "and turns spoken lists into bullets.",
+                    Prefs.KEY_CLEAN,
+                    cleanEnabled,
+                ),
+                onChanged = { cleanEnabled = it },
             )
-            ToggleRow(
-                "Edit by voice",
-                "Say a whole edit such as \"change Tuesday to Wednesday\", \"delete really\" or " +
-                    "\"capitalize monday\" and it changes your text instead of being typed. " +
-                    "Only when that word is already there.",
-                Prefs.KEY_VOICE_EDIT,
-                Prefs.voiceEdit(app),
+            toggleRow(
+                ToggleSpec(
+                    "Edit by voice",
+                    "Say a whole edit such as \"change Tuesday to Wednesday\", \"delete really\" or " +
+                        "\"capitalize monday\" and it changes your text instead of being typed. " +
+                        "Only when that word is already there.",
+                    Prefs.KEY_VOICE_EDIT,
+                    Prefs.voiceEdit(app),
+                ),
             )
-            ToggleRow(
-                "Remove filler words",
-                "Drops um, uh, er and hmm, and \"you know\" between commas. Off keeps them.",
-                Prefs.KEY_FILLERS,
-                Prefs.removeFillers(app),
+            toggleRow(
+                ToggleSpec(
+                    "Remove filler words",
+                    "Drops um, uh, er and hmm, and \"you know\" between commas. Off keeps them.",
+                    Prefs.KEY_FILLERS,
+                    Prefs.removeFillers(app),
+                    enabled = cleanEnabled,
+                ),
             )
-            ToggleRow(
-                "Accuracy mode",
-                "Stricter English clean-up after recognition. Removes extra filler phrases and a final period. " +
-                    "This setting does not change the speech model or its languages.",
-                Prefs.KEY_ACCURACY,
-                Prefs.accuracyMode(app),
+            toggleRow(
+                ToggleSpec(
+                    "Accuracy mode",
+                    "Stricter English clean-up after recognition. Removes extra filler phrases and a final period. " +
+                        "This setting does not change the speech model or its languages.",
+                    Prefs.KEY_ACCURACY,
+                    Prefs.accuracyMode(app),
+                    enabled = cleanEnabled,
+                ),
             )
-            ToggleRow(
-                "Bluetooth headset mic",
-                "Dictate through a connected headset's microphone.",
-                Prefs.KEY_BT_MIC,
-                Prefs.bluetoothMic(app),
+            toggleRow(
+                ToggleSpec(
+                    "Bluetooth headset mic",
+                    "Dictate through a connected headset's microphone.",
+                    Prefs.KEY_BT_MIC,
+                    Prefs.bluetoothMic(app),
+                ),
             )
-            ToggleRow(
-                "Pause media while dictating",
-                "Pauses videos and music when the microphone starts and resumes them when you stop.",
-                Prefs.KEY_PAUSE_MEDIA,
-                Prefs.pauseMedia(app),
+            toggleRow(
+                ToggleSpec(
+                    "Pause media while dictating",
+                    "Pauses videos and music when the microphone starts and resumes them when you stop.",
+                    Prefs.KEY_PAUSE_MEDIA,
+                    Prefs.pauseMedia(app),
+                ),
             )
-            ToggleRow(
-                "Voice incognito",
-                "No voice history. Keyboard incognito also turns this on and keeps nothing in the clipboard.",
-                Prefs.KEY_INCOGNITO,
-                Prefs.voiceIncognito(app),
+            toggleRow(
+                ToggleSpec(
+                    "Voice incognito",
+                    "No voice history. Keyboard incognito also turns this on and keeps nothing in the clipboard.",
+                    Prefs.KEY_INCOGNITO,
+                    Prefs.voiceIncognito(app),
+                ),
             )
-            ToggleRow(
-                "Sound cues",
-                "Play soft synthesized chimes when dictation starts, stops, finishes or fails (silent on vibrate).",
-                Prefs.KEY_SOUND_CUES,
-                Prefs.soundCues(app),
+            toggleRow(
+                ToggleSpec(
+                    "Sound cues",
+                    "Play soft synthesized chimes when dictation starts, stops, finishes or fails (silent on vibrate).",
+                    Prefs.KEY_SOUND_CUES,
+                    Prefs.soundCues(app),
+                ),
             )
             quickTileToggleRow()
             HorizontalDivider()
@@ -277,12 +319,6 @@ fun VoiceScreen() = FlorisScreen {
 private fun offlineLanguageCoverage(requested: VoiceModel, current: VoiceModel) {
     val supported = VoiceModels.languages(VoiceModels.MULTI.id)
     var showLanguages by remember { mutableStateOf(false) }
-    Text(
-        "Bangla (বাংলা) is available for keyboard typing, not offline dictation. Changing the keyboard layout " +
-            "doesn't change the speech language.",
-        fontSize = 14.sp,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
     if (requested.id != current.id) {
         Text(
             "Offline uses ${current.label} (English). This phone needs more RAM for ${requested.label}.",
@@ -308,24 +344,51 @@ private fun offlineLanguageCoverage(requested: VoiceModel, current: VoiceModel) 
     }
 }
 
+private data class ModelRowState(
+    val model: VoiceModel,
+    val selected: Boolean,
+    val fits: Boolean,
+    val onDisk: Boolean,
+    val recommended: Boolean,
+)
+
+private data class ToggleSpec(
+    val title: String,
+    val summary: String,
+    val key: String,
+    val initial: Boolean,
+    val enabled: Boolean = true,
+)
+
 @Composable
-private fun ModelRow(m: VoiceModel, selected: Boolean, fits: Boolean, onDisk: Boolean, onPick: () -> Unit) {
+private fun modelRow(state: ModelRowState, onPick: () -> Unit) {
+    val m = state.model
+    val fits = state.fits
     Card(
         modifier = Modifier.fillMaxWidth().clickable(enabled = fits, onClick = onPick),
         shape = RoundedCornerShape(14.dp),
-        border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+        border = if (state.selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            RadioButton(selected = selected, onClick = onPick, enabled = fits)
+            RadioButton(selected = state.selected, onClick = onPick, enabled = fits)
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(m.label, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                    if (state.recommended) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            "Recommended",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        if (onDisk) "On phone" else VoiceModels.formatBytes(m.downloadBytes),
+                        if (state.onDisk) "On phone" else VoiceModels.formatBytes(m.downloadBytes),
                         fontSize = 12.sp,
-                        color = if (onDisk) Ok else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (state.onDisk) Ok else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Text(m.blurb, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -341,24 +404,31 @@ private fun ModelRow(m: VoiceModel, selected: Boolean, fits: Boolean, onDisk: Bo
 }
 
 @Composable
-private fun ToggleRow(title: String, summary: String, key: String, initial: Boolean) {
+private fun toggleRow(spec: ToggleSpec, onChanged: ((Boolean) -> Unit)? = null) {
     val app = LocalContext.current.applicationContext
-    var on by remember { mutableStateOf(initial) }
+    var on by remember { mutableStateOf(spec.initial) }
+    val alphaColor = if (spec.enabled) {
+        MaterialTheme.colorScheme.onSurface
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
     Row(
-        Modifier.fillMaxWidth().clickable {
+        Modifier.fillMaxWidth().clickable(enabled = spec.enabled) {
             on = !on
-            Prefs.set(app, key, on)
+            Prefs.set(app, spec.key, on)
+            onChanged?.invoke(on)
         }.padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 16.sp)
-            Text(summary, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(spec.title, fontSize = 16.sp, color = alphaColor)
+            Text(spec.summary, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.width(12.dp))
-        Switch(checked = on, onCheckedChange = {
+        Switch(checked = on, enabled = spec.enabled, onCheckedChange = {
             on = it
-            Prefs.set(app, key, it)
+            Prefs.set(app, spec.key, it)
+            onChanged?.invoke(it)
         })
     }
 }
@@ -455,7 +525,7 @@ private fun EngineSection() {
         Prefs.set(app, Prefs.KEY_ENGINE, Prefs.ENGINE_OFFLINE)
     }
     engineRow(
-        "Online",
+        "Online (Connected)",
         if (onlineOk) {
             "Uses this phone's online speech service (usually Google). No account or key. " +
                 "Your audio is sent to that service while you dictate, so use it only if you are fine with that."

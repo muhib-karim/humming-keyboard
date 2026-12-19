@@ -90,7 +90,13 @@ struct KeyboardTab: View {
                 )
             }
             .onChange(of: dictation.phase) { newPhase in
-                guard inlineVoiceActive, newPhase == .idle else { return }
+                guard inlineVoiceActive else { return }
+                if case .unavailable = newPhase {
+                    inlineVoiceActive = false
+                    holdStartedVoice = false
+                    return
+                }
+                guard newPhase == .idle else { return }
                 let latest = dictation.committed
                 let appended: String
                 if latest.hasPrefix(baselineCommitted) {
