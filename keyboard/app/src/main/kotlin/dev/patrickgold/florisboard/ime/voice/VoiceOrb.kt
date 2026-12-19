@@ -23,7 +23,9 @@ import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -85,7 +87,12 @@ private data class OrbMetrics(
     val micIconSize: Dp,
 )
 
-private data class OrbFrame(val animatorsEnabled: Boolean, val level: Float, val breath: Float, val spin: Float)
+private class OrbMotion(
+    val animatorsEnabled: Boolean,
+    val level: State<Float>,
+    val breath: State<Float>,
+    val spin: State<Float>,
+)
 
 private val NormalOrb = OrbMetrics(
     boxSize = 108.dp,
@@ -113,26 +120,37 @@ private val CompactOrb = OrbMetrics(
 internal fun imeHeightState(orientation: Int): MutableIntState = remember(orientation) { mutableIntStateOf(0) }
 
 @Composable
-private fun rememberOrbFrame(listening: Boolean, stateLevel: Float): OrbFrame {
-    val level by animateFloatAsState(
+private fun rememberOrbFrame(feedback: VoiceFeedback, stateLevel: Float): OrbMotion {
+    val animatorsEnabled = ValueAnimator.areAnimatorsEnabled()
+    val listening = feedback == VoiceFeedback.LISTENING
+    val needsLoop = animatorsEnabled &&
+        (listening || feedback == VoiceFeedback.PREPARING || feedback == VoiceFeedback.PROCESSING)
+    val level = animateFloatAsState(
         targetValue = if (listening) stateLevel.coerceIn(0f, 1f) else 0f,
         animationSpec = tween(LEVEL_ANIM_MS, easing = LinearEasing),
         label = "voiceOrbLevel",
     )
-    val infinite = rememberInfiniteTransition(label = "voiceOrbMotion")
-    val breath by infinite.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(BREATH_ANIM_MS, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "voiceOrbBreath",
-    )
-    val spin by infinite.animateFloat(
-        initialValue = 0f,
-        targetValue = FULL_CIRCLE_DEGREES,
-        animationSpec = infiniteRepeatable(tween(SPIN_ANIM_MS, easing = LinearEasing)),
-        label = "voiceOrbSpin",
-    )
-    return OrbFrame(ValueAnimator.areAnimatorsEnabled(), level, breath, spin)
+    val breath: State<Float>
+    val spin: State<Float>
+    if (needsLoop) {
+        val infinite = rememberInfiniteTransition(label = "voiceOrbMotion")
+        breath = infinite.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(BREATH_ANIM_MS, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+            label = "voiceOrbBreath",
+        )
+        spin = infinite.animateFloat(
+            initialValue = 0f,
+            targetValue = FULL_CIRCLE_DEGREES,
+            animationSpec = infiniteRepeatable(tween(SPIN_ANIM_MS, easing = LinearEasing)),
+            label = "voiceOrbSpin",
+        )
+    } else {
+        breath = remember { mutableFloatStateOf(0f) }
+        spin = remember { mutableFloatStateOf(0f) }
+    }
+    return OrbMotion(animatorsEnabled, level, breath, spin)
 }
 
 @Composable
@@ -146,10 +164,10 @@ internal fun voiceMicOrb(
     val haptic = LocalHapticFeedback.current
     val metrics = if (compact) CompactOrb else NormalOrb
     val listening = feedback == VoiceFeedback.LISTENING
-    val frame = rememberOrbFrame(listening, state.level)
+    val motion = rememberOrbFrame(feedback, state.level)
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(
+    val scaleState = animateFloatAsState(
         targetValue = if (pressed && feedback.canAct) PRESS_SCALE else 1f,
         animationSpec = spring(dampingRatio = PRESS_DAMPING, stiffness = PRESS_STIFFNESS),
         label = "voiceOrbPress",
@@ -167,8 +185,8 @@ internal fun voiceMicOrb(
         modifier = Modifier
             .size(metrics.boxSize)
             .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
+                scaleX = scaleState.value
+                scaleY = scaleState.value
             }
             .semantics {
                 contentDescription = feedback.primaryAction
@@ -178,7 +196,7 @@ internal fun voiceMicOrb(
         contentAlignment = Alignment.Center,
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            drawVoiceOrbScene(metrics, state, feedback, colors, frame)
+            drawVoiceOrbScene(metrics, state, feedback, colors, motion)
         }
         Icon(
             imageVector = if (listening) Icons.Rounded.Stop else Icons.Rounded.Mic,
@@ -194,25 +212,28 @@ private fun DrawScope.drawVoiceOrbScene(
     state: VoiceState,
     feedback: VoiceFeedback,
     colors: VoiceStripColors,
-    frame: OrbFrame,
+    motion: OrbMotion,
 ) {
     val center = Offset(size.width / 2f, size.height / 2f)
     val orbR = metrics.orbRadius.toPx()
     val listening = feedback == VoiceFeedback.LISTENING
+    val level = motion.level.value
+    val breath = motion.breath.value
+    val spin = motion.spin.value
 
-    if (listening && frame.animatorsEnabled) {
-        val haloR = orbR * (HALO_BASE_SCALE + HALO_LEVEL_SCALE * frame.level + HALO_BREATH_SCALE * frame.breath)
-        drawCircle(colors.accent.copy(alpha = HALO_BASE_ALPHA + HALO_LEVEL_ALPHA * frame.level), haloR, center)
+    if (listening && motion.animatorsEnabled) {
+        val haloR = orbR * (HALO_BASE_SCALE + HALO_LEVEL_SCALE * level + HALO_BREATH_SCALE * breath)
+        drawCircle(colors.accent.copy(alpha = HALO_BASE_ALPHA + HALO_LEVEL_ALPHA * level), haloR, center)
         if (state.levels.isNotEmpty()) {
             drawRadialBars(center, orbR, metrics, state.levels, colors.accent)
         } else {
-            val ringR = orbR + (RING_GAP_DP + RING_BREATH_DP * frame.breath).dp.toPx()
-            val alpha = RING_BASE_ALPHA + RING_BREATH_ALPHA * frame.breath
+            val ringR = orbR + (RING_GAP_DP + RING_BREATH_DP * breath).dp.toPx()
+            val alpha = RING_BASE_ALPHA + RING_BREATH_ALPHA * breath
             drawCircle(colors.accent.copy(alpha = alpha), ringR, center, style = Stroke(RING_STROKE_DP.dp.toPx()))
         }
-    } else if (feedback == VoiceFeedback.PREPARING && frame.animatorsEnabled) {
-        val ringR = orbR + (RING_GAP_DP + RING_BREATH_DP * frame.breath).dp.toPx()
-        val alpha = RING_BASE_ALPHA + RING_BREATH_ALPHA * frame.breath
+    } else if (feedback == VoiceFeedback.PREPARING && motion.animatorsEnabled) {
+        val ringR = orbR + (RING_GAP_DP + RING_BREATH_DP * breath).dp.toPx()
+        val alpha = RING_BASE_ALPHA + RING_BREATH_ALPHA * breath
         drawCircle(colors.accent.copy(alpha = alpha), ringR, center, style = Stroke(RING_STROKE_DP.dp.toPx()))
     } else if (feedback == VoiceFeedback.DOWNLOAD) {
         val ringR = orbR + ARC_GAP_DP.dp.toPx()
@@ -222,16 +243,16 @@ private fun DrawScope.drawVoiceOrbScene(
         val sweep = FULL_CIRCLE_DEGREES * (state.downloadPct.coerceIn(0, FULL_PERCENT.toInt()) / FULL_PERCENT)
         drawCircle(colors.line, ringR, center, style = stroke)
         drawArc(colors.accent, START_ANGLE_TOP, sweep, false, topLeft, arcSize, style = stroke)
-    } else if (feedback == VoiceFeedback.PROCESSING && frame.animatorsEnabled) {
+    } else if (feedback == VoiceFeedback.PROCESSING && motion.animatorsEnabled) {
         val ringR = orbR + ARC_GAP_DP.dp.toPx()
         val topLeft = Offset(center.x - ringR, center.y - ringR)
         val arcSize = Size(ringR * 2f, ringR * 2f)
         val stroke = Stroke(width = ARC_STROKE_DP.dp.toPx(), cap = StrokeCap.Round)
         drawCircle(colors.line, ringR, center, style = stroke)
-        drawArc(colors.accent, frame.spin, SPINNER_SWEEP_DEGREES, false, topLeft, arcSize, style = stroke)
+        drawArc(colors.accent, spin, SPINNER_SWEEP_DEGREES, false, topLeft, arcSize, style = stroke)
     }
 
-    val coreR = orbR * if (listening && frame.animatorsEnabled) 1f + ORB_PULSE_SCALE * frame.level else 1f
+    val coreR = orbR * if (listening && motion.animatorsEnabled) 1f + ORB_PULSE_SCALE * level else 1f
     drawCircle(
         brush = Brush.linearGradient(
             colors = listOf(colors.accent, colors.accentStrong),

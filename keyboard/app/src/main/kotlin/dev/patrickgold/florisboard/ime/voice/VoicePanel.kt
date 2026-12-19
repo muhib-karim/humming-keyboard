@@ -279,7 +279,7 @@ private fun voiceCleanChip(clean: Boolean, colors: VoiceStripColors, onToggle: (
 @Composable
 private fun voiceRecDot(color: Color) {
     val transition = rememberInfiniteTransition(label = "voiceRecDot")
-    val alpha by transition.animateFloat(
+    val alphaState = transition.animateFloat(
         initialValue = 1f,
         targetValue = REC_MIN_ALPHA,
         animationSpec = infiniteRepeatable(tween(REC_BLINK_MS), RepeatMode.Reverse),
@@ -288,7 +288,7 @@ private fun voiceRecDot(color: Color) {
     Box(
         modifier = Modifier
             .size(8.dp)
-            .graphicsLayer { this.alpha = alpha }
+            .graphicsLayer { alpha = alphaState.value }
             .clip(CircleShape)
             .background(color),
     )

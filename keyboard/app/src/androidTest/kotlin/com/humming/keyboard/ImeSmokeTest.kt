@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.provider.Settings
@@ -153,29 +154,7 @@ class ImeSmokeTest {
         shot("10_practice_keyboard_before_voice")
 
         try {
-            showVoiceFixture()
-            val stop = By.text("Stop")
-            assertTrue("Inline Stop visible", device.wait(Until.hasObject(stop), TIMEOUT))
-            assertTrue("Voice orb visible", device.wait(Until.hasObject(By.desc("Stop dictating")), TIMEOUT))
-            assertTrue("Synthetic audio is labeled", device.wait(Until.hasObject(By.text("Test mode")), TIMEOUT))
-            assertTrue(
-                "The spoken preview lives in the keyboard, not the editor",
-                device.wait(Until.hasObject(By.text(VOICE_FIXTURE_TEXT)), TIMEOUT),
-            )
-            assertTrue(
-                "Keyboard keys are replaced in-scope while voice is active",
-                device.wait(Until.gone(keyboardKey), TIMEOUT),
-            )
-            val listeningNode = device.wait(Until.findObject(By.text("Listening")), TIMEOUT)
-            assertNotNull("Listening label visible", listeningNode)
-            assertTrue(
-                "Voice panel stays within keyboard scope (${listeningNode!!.visibleBounds.top} vs $keyboardTopBefore)",
-                listeningNode.visibleBounds.top >= keyboardTopBefore - SCOPE_TOLERANCE_PX,
-            )
-            assertTrue(
-                "Voice preview did not replace the editor",
-                device.wait(Until.hasObject(originalEditor), TIMEOUT),
-            )
+            assertInlineVoiceActive(keyboardKey, originalEditor, keyboardTopBefore)
             assertMotionScreenshots()
 
             val cancel = device.wait(Until.findObject(By.text("Cancel")), TIMEOUT)
@@ -184,13 +163,58 @@ class ImeSmokeTest {
             assertTrue("Normal keyboard restored", device.wait(Until.hasObject(keyboardKey), TIMEOUT))
             assertTrue("Cancel preserved the edit field", device.wait(Until.hasObject(originalEditor), TIMEOUT))
             shot("12_practice_keyboard_after_cancel")
+        } catch (e: AssertionError) {
+            runCatching { shot("failure_voice_panel") }
+            throw e
         } finally {
             inst.runOnMainSync { HummingVoice.close() }
         }
     }
 
+    private fun assertInlineVoiceActive(
+        keyboardKey: androidx.test.uiautomator.BySelector,
+        originalEditor: androidx.test.uiautomator.BySelector,
+        keyboardTopBefore: Int,
+    ) {
+        showVoiceFixture()
+        val stop = By.text("Stop")
+        val stopFound = device.wait(Until.hasObject(stop), STOP_FIRST_WAIT_MS) || run {
+            clearA11yCache()
+            device.wait(Until.hasObject(stop), TIMEOUT)
+        }
+        assertTrue("Inline Stop visible", stopFound)
+        assertTrue("Voice orb visible", device.wait(Until.hasObject(By.desc("Stop dictating")), TIMEOUT))
+        assertTrue("Synthetic audio is labeled", device.wait(Until.hasObject(By.text("Test mode")), TIMEOUT))
+        assertTrue(
+            "The spoken preview lives in the keyboard, not the editor",
+            device.wait(Until.hasObject(By.text(VOICE_FIXTURE_TEXT)), TIMEOUT),
+        )
+        assertTrue(
+            "Keyboard keys are replaced in-scope while voice is active",
+            device.wait(Until.gone(keyboardKey), TIMEOUT),
+        )
+        val listeningNode = device.wait(Until.findObject(By.text("Listening")), TIMEOUT)
+        assertNotNull("Listening label visible", listeningNode)
+        assertTrue(
+            "Voice panel stays within keyboard scope (${listeningNode!!.visibleBounds.top} vs $keyboardTopBefore)",
+            listeningNode.visibleBounds.top >= keyboardTopBefore - SCOPE_TOLERANCE_PX,
+        )
+        assertTrue(
+            "Voice preview did not replace the editor",
+            device.wait(Until.hasObject(originalEditor), TIMEOUT),
+        )
+    }
+
+    private fun clearA11yCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            inst.uiAutomation.clearCache()
+        }
+    }
+
     private fun showVoiceFixture() {
         inst.runOnMainSync { HummingVoice.previewListening(VOICE_FIXTURE_TEXT) }
+        SystemClock.sleep(FIXTURE_SETTLE_MS)
+        clearA11yCache()
     }
 
     private fun assertMotionScreenshots() {
@@ -394,6 +418,8 @@ class ImeSmokeTest {
     private companion object {
         const val SHOTS = "/data/local/tmp/humming"
         const val TIMEOUT = 20_000L
+        const val STOP_FIRST_WAIT_MS = 5_000L
+        const val FIXTURE_SETTLE_MS = 200L
         const val STEP_TIMEOUT = 2_000L
         const val ANIMATOR_TIMEOUT = 5_000L
         const val SETUP_TIMEOUT = 45_000L

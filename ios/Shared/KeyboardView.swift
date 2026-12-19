@@ -1,3 +1,4 @@
+import HummingCore
 import SwiftUI
 
 /// Humming keyboard layout shared between the keyboard extension and the app's Keyboard tab preview.
