@@ -215,7 +215,7 @@ jobs:
           SIGNED: ${{ steps.sign.outputs.signed }}
         run: |
           mkdir -p out
-          find desktop/src-tauri/target -path '*/release/bundle/*' -type f \
+          find desktop/src-tauri/target -path '*/release/bundle/*' -type f -name 'Humming*' \
             \( -name '*.dmg' -o -name '*.msi' -o -name '*-setup.exe' -o -name '*.AppImage' -o -name '*.deb' \
                -o -name '*.app.tar.gz' -o -name '*.sig' \) -exec cp {} out/ \;
           cd out
