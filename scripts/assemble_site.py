@@ -14,7 +14,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Every image the pages reference under img/ (and a few older names kept so old links keep working).
 IMAGES = {
     "docs/banner.png": "banner.png",
+    "docs/banner-light.png": "banner-light.png",
     "docs/poster.png": "poster.png",
+    "docs/poster-light.png": "poster-light.png",
     "landing/icon.png": "icon.png",
     "docs/social-preview.png": "social-preview.png",
     "docs/showcase-platforms-dark.png": "showcase-platforms-dark.png",
@@ -25,6 +27,8 @@ IMAGES = {
     "docs/showcase-pipeline-light.png": "showcase-pipeline-light.png",
     "docs/showcase-benchmarks-dark.png": "showcase-benchmarks-dark.png",
     "docs/showcase-benchmarks-light.png": "showcase-benchmarks-light.png",
+    "docs/showcase-downloads-dark.png": "showcase-downloads-dark.png",
+    "docs/showcase-downloads-light.png": "showcase-downloads-light.png",
 }
 SCREENSHOTS = [
     "android_dictation.gif", "android_dictation_listening.png", "android_dictation_typed.png", "android_swipe.gif",

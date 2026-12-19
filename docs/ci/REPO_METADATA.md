@@ -1,18 +1,17 @@
-# GitHub repository metadata (proposed)
+# GitHub repository metadata (v3.1.0)
 
-For the repository's **About** box and social preview. Nothing here is applied automatically: the owner sets these in
-the repository's settings (or with `gh repo edit`, which needs write access). Every claim matches the README.
+Applied to the repository's **About** box via GitHub REST API (or `gh repo edit`). The custom **Social preview** image
+is uploaded manually under Settings > General > Social preview (GitHub exposes no upload API for it). Every claim matches
+the README.
 
-## About (description, 327 of 350 characters)
+## About (description)
 
-> Private keyboard with offline voice typing. Talk and it types, on your device: Android keyboard (FlorisBoard-based,
-> NVIDIA Parakeet on sherpa-onnx) plus iPhone, Windows, macOS and Linux apps. Lists, "scratch that" and word
-> replacements by voice. No account, no analytics, no word caps. Bangla phonetic typing. Free, Apache-2.0.
+> Offline voice keyboard, Smart Lock dictation, botless dual-track meetings, native CLI & 10-tool MCP across Android, iOS, Windows, macOS & Linux — 0.31% WER, 8.5 MB, Apache-2.0.
 
 Plain text to paste:
 
 ```
-Private keyboard with offline voice typing. Talk and it types, on your device: Android keyboard (FlorisBoard-based, NVIDIA Parakeet on sherpa-onnx) plus iPhone, Windows, macOS and Linux apps. Lists, "scratch that" and word replacements by voice. No account, no analytics, no word caps. Bangla phonetic typing. Free, Apache-2.0.
+Offline voice keyboard, Smart Lock dictation, botless dual-track meetings, native CLI & 10-tool MCP across Android, iOS, Windows, macOS & Linux — 0.31% WER, 8.5 MB, Apache-2.0.
 ```
 
 ## Website
@@ -24,25 +23,24 @@ https://muhib-karim.github.io/humming-keyboard/
 ## Topics (20)
 
 ```
-keyboard android-keyboard voice-typing speech-to-text dictation offline-first privacy on-device-ai parakeet
-sherpa-onnx florisboard jetpack-compose tauri rust swiftui bangla bangla-keyboard avro-phonetic asr open-source
+android-keyboard avro-phonetic bangla-keyboard dictation florisboard ios linux local-first macos mcp-server
+meeting-notes offline-speech-recognition on-device-ai open-source parakeet privacy rust sherpa-onnx tauri voice-typing
 ```
 
 All lowercase, hyphenated, under 50 characters each (GitHub's limits), 20 topics (GitHub allows up to 20).
 
 ## Social preview
 
-Upload `docs/social-preview.png` (1280 x 640, real Android and iPhone captures; source `docs/social-preview.svg`,
-rendered by `scripts/render_social_preview.py`) under Settings > General > Social preview. The website already uses
-the same image for OpenGraph and Twitter cards.
+Upload `docs/social-preview.png` (1280 x 640, Obsidian Velour Atelier preview with real Android 14 and iPhone captures,
+rendered by `scripts/render_social_preview.py`) under Settings > General > Social preview. The website already uses the
+same image for OpenGraph and Twitter cards.
 
 ## Command (owner, with write access)
 
 ```sh
 gh repo edit muhib-karim/humming-keyboard \
-  --description 'Private keyboard with offline voice typing. Talk and it types, on your device: Android keyboard (FlorisBoard-based, NVIDIA Parakeet on sherpa-onnx) plus iPhone, Windows, macOS and Linux apps. Lists, "scratch that" and word replacements by voice. No account, no analytics, no word caps. Bangla phonetic typing. Free, Apache-2.0.' \
+  --description 'Offline voice keyboard, Smart Lock dictation, botless dual-track meetings, native CLI & 10-tool MCP across Android, iOS, Windows, macOS & Linux — 0.31% WER, 8.5 MB, Apache-2.0.' \
   --homepage "https://muhib-karim.github.io/humming-keyboard/" \
-  --add-topic keyboard,android-keyboard,voice-typing,speech-to-text,dictation,offline-first,privacy,on-device-ai \
-  --add-topic parakeet,sherpa-onnx,florisboard,jetpack-compose,tauri,rust,swiftui,bangla,bangla-keyboard \
-  --add-topic avro-phonetic,asr,open-source
+  --add-topic android-keyboard,avro-phonetic,bangla-keyboard,dictation,florisboard,ios,linux,local-first,macos,mcp-server \
+  --add-topic meeting-notes,offline-speech-recognition,on-device-ai,open-source,parakeet,privacy,rust,sherpa-onnx,tauri,voice-typing
 ```

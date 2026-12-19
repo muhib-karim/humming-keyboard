@@ -104,7 +104,7 @@
         </div>
         <div class="telemetry-cell">
           <dt class="sr-only">Desktop Footprint</dt>
-          <dd class="telemetry-value">9.5 MB Installer</dd>
+          <dd class="telemetry-value">8.5 MB Installer</dd>
           <dd class="telemetry-label">Windows x64 .exe · Models load on demand</dd>
         </div>
         <div class="telemetry-cell">
@@ -425,6 +425,21 @@
           </figcaption>
         </figure>
       </div>
+
+      <details class="tech-drawer">
+        <summary>View v3.1 Launch Poster &amp; Press Graphics</summary>
+        <div class="tech-drawer-body poster-drawer-media">
+          <picture class="shot-light"><img src="img/poster-light.png" width="1600" height="2000" loading="lazy" alt="Humming Keyboard v3.1 Launch Poster in light Archival Alabaster theme."></picture>
+          <picture class="shot-dark"><img src="img/poster.png" width="1600" height="2000" loading="lazy" alt="Humming Keyboard v3.1 Launch Poster in dark Obsidian Velour theme."></picture>
+          <p class="poster-drawer-links">
+            <a href="img/poster.png">Poster (Dark PNG)</a>
+            <a href="img/poster-light.png">Poster (Light PNG)</a>
+            <a href="img/banner.png">Banner (Dark PNG)</a>
+            <a href="img/banner-light.png">Banner (Light PNG)</a>
+            <a href="img/social-preview.png">Social Preview (1280×640)</a>
+          </p>
+        </div>
+      </details>
     </div>
   </section>
 
@@ -432,7 +447,7 @@
     <div class="wrap">
       <header class="section-head">
         <p class="section-index">04 / Signal Flow &amp; Benchmarks</p>
-        <h2 id="bench-title">Measured CPU accuracy, 9.5 MB footprint, and FastAnything v3.</h2>
+        <h2 id="bench-title">Measured CPU accuracy, 8.5 MB footprint, and FastAnything v3.</h2>
       </header>
 
       <figure class="visual-frame arch-visual">
@@ -558,7 +573,7 @@
               <th scope="row">Humming v3.1<span class="row-sub">Win · macOS · Linux · Android · iOS</span></th>
               <td><span class="dot-pill dot-yes">Yes · Parakeet</span></td><td><span class="dot-pill dot-yes">Yes · Android + iOS</span></td>
               <td><span class="dot-pill dot-yes">Yes · Offline</span></td><td><span class="dot-pill dot-yes">Yes · 10-tool MCP</span></td>
-              <td class="num is-best">9.5 MB</td><td>$0 · Apache-2.0</td>
+              <td class="num is-best">8.5 MB</td><td>$0 · Apache-2.0</td>
             </tr>
             <tr>
               <th scope="row">Hex (Anomaly)<span class="row-sub">macOS · Win · Linux</span></th>
@@ -605,6 +620,17 @@
         <p>Verified installers and <code>SHA256SUMS.txt</code> on <a href="https://github.com/muhib-karim/humming-keyboard/releases/latest">GitHub Releases</a>. <span class="dl-head-note" id="dl-version"></span></p>
       </header>
 
+      <figure class="visual-frame">
+        <figcaption class="visual-frame-bar">
+          <span class="visual-frame-kicker">Multi-platform release assets</span>
+          <span class="visual-frame-meta">16 verified files · SHA-256 · Ed25519</span>
+        </figcaption>
+        <div class="visual-frame-media">
+          <picture class="shot-light"><img src="img/showcase-downloads-light.png" width="1600" height="500" loading="lazy" alt="Humming v3.1.0 multi-platform installers in light Atelier theme for Android, iPhone and iPad, Windows, macOS, and Linux."></picture>
+          <picture class="shot-dark"><img src="img/showcase-downloads-dark.png" width="1600" height="500" loading="lazy" alt="Humming v3.1.0 multi-platform installers in dark Obsidian Velour theme for Android, iPhone and iPad, Windows, macOS, and Linux."></picture>
+        </div>
+      </figure>
+
       <div class="dl-dock">
         <article class="dl" id="android" data-platform="android">
           <div class="dl-head">
@@ -614,6 +640,7 @@
           <p class="dl-desc">Full FlorisBoard IME with offline Parakeet voice strip and Avro Bangla.</p>
           <span class="file" data-file>Latest GitHub APK</span>
           <a class="btn btn-primary" href="https://github.com/muhib-karim/humming-keyboard/releases/latest" data-link>Get Android APK</a>
+          <a class="dl-alt" href="https://github.com/muhib-karim/humming-keyboard/releases/latest" data-alt-link>Google Play AAB</a>
         </article>
         <article class="dl" id="ios" data-platform="ios">
           <div class="dl-head">
@@ -621,17 +648,19 @@
             <div><h3>iPhone &amp; iPad</h3><p class="platform-meta">iOS 16+ · Unsigned IPA</p></div>
           </div>
           <p class="dl-desc">Sideload with AltStore, Sideloadly, or Xcode using Apple on-device speech.</p>
-          <span class="file">Sideload instructions</span>
-          <a class="btn btn-ghost" href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/IOS_SIDELOAD.md">Open sideload guide</a>
+          <span class="file" data-file>Latest iOS unsigned .ipa</span>
+          <a class="btn btn-ghost" href="https://github.com/muhib-karim/humming-keyboard/releases/latest" data-link>Get Unsigned IPA</a>
+          <a class="dl-alt" href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/IOS_SIDELOAD.md">Sideload guide</a>
         </article>
         <article class="dl" id="windows" data-platform="windows">
           <div class="dl-head">
             <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><use href="#ic-win"/></svg></span>
-            <div><h3>Windows</h3><p class="platform-meta">Win 10 / 11 · 9.5 MB x64 .exe</p></div>
+            <div><h3>Windows</h3><p class="platform-meta">Win 10 / 11 · 8.5 MB x64 .exe</p></div>
           </div>
           <p class="dl-desc">Tauri + Rust app with native WASAPI meeting loopback, CLI, and 10-tool MCP.</p>
           <span class="file" data-file>Latest Windows installer</span>
-          <a class="btn btn-ghost" href="https://github.com/muhib-karim/humming-keyboard/releases/latest" data-link>Get Windows installer</a>
+          <a class="btn btn-ghost" href="https://github.com/muhib-karim/humming-keyboard/releases/latest" data-link>Get Windows .exe</a>
+          <a class="dl-alt" href="https://github.com/muhib-karim/humming-keyboard/releases/latest" data-alt-link>MSI installer</a>
         </article>
         <article class="dl" id="macos" data-platform="macos">
           <div class="dl-head">
@@ -641,6 +670,7 @@
           <p class="dl-desc">Apple Silicon &amp; Intel bundle with CoreML option, CLI, and Smart Lock.</p>
           <span class="file" data-file>Latest macOS .dmg</span>
           <a class="btn btn-ghost" href="https://github.com/muhib-karim/humming-keyboard/releases/latest" data-link>Get macOS DMG</a>
+          <a class="dl-alt" href="https://github.com/muhib-karim/humming-keyboard/releases/latest" data-alt-link>Updater .app.tar.gz</a>
         </article>
         <article class="dl" id="linux" data-platform="linux">
           <div class="dl-head">
@@ -650,13 +680,14 @@
           <p class="dl-desc">PipeWire loopback capture, CLI WAV transcription, and loopback HTTP/MCP.</p>
           <span class="file" data-file>Latest Linux AppImage</span>
           <a class="btn btn-ghost" href="https://github.com/muhib-karim/humming-keyboard/releases/latest" data-link>Get Linux AppImage</a>
+          <a class="dl-alt" href="https://github.com/muhib-karim/humming-keyboard/releases/latest" data-alt-link>Debian / Ubuntu .deb</a>
         </article>
       </div>
 
       <details class="tech-drawer">
         <summary>Verify SHA-256 checksums &amp; Android signing certificate</summary>
         <div class="tech-drawer-body verify-box">
-          <p>Every release asset ships with <code>SHA256SUMS.txt</code>, and Android builds are gated by CI to match the repository upload key.</p>
+          <p>Every release asset ships with <a href="updates/SHA256SUMS.txt">SHA256SUMS.txt</a>, and Android builds are gated by CI to match the repository upload key.</p>
           <pre class="verify-code"><code>sha256sum -c SHA256SUMS.txt --ignore-missing
 apksigner verify --print-certs Humming-*.apk</code></pre>
           <p class="small">Android signing cert SHA-256: <code class="fingerprint">8C:8B:68:BB:E6:3A:A4:2A:85:61:59:AA:A5:B0:C9:0C:D9:54:EE:F7:8A:98:0D:39:BC:B6:69:41:75:3E:1F:C6</code></p>

@@ -63,6 +63,13 @@
     if (label) label.textContent = file;
     return true;
   }
+  function setAltLink(platform, file, tag, ext) {
+    var card = $('.dl[data-platform="' + platform + '"]');
+    if (!card || !validVersion(tag) || file !== (platform === "android" ? "Humming-" : "Humming_") + tag + ext) return false;
+    var link = $("[data-alt-link]", card);
+    if (link) link.href = REPO + "v" + tag + "/" + encodeURIComponent(file);
+    return true;
+  }
   var releaseVersions = {};
   function showVersion(platform, v) {
     releaseVersions[platform] = v;
@@ -77,13 +84,20 @@
       var v = desk.version, p = desk.platforms;
       var asset = function (k) { return assetName(p[k] && p[k].url, v); };
       var win = setReleaseLink("windows", asset("windows-x86_64-nsis"), v, "_x64-setup.exe");
+      setAltLink("windows", asset("windows-x86_64-msi"), v, "_x64_en-US.msi");
       var lin = setReleaseLink("linux", asset("linux-x86_64-appimage"), v, "_amd64.AppImage");
+      setAltLink("linux", "Humming_" + v + "_amd64.deb", v, "_amd64.deb");
       var app = asset("darwin-aarch64-app");
       var mac = app.endsWith(".app.tar.gz") && setReleaseLink("macos", app.replace(/\.app\.tar\.gz$/, ".dmg"), v, "_universal.dmg");
+      if (app) setAltLink("macos", app, v, "_universal.app.tar.gz");
+      setReleaseLink("ios", "Humming_" + v + "_unsigned.ipa", v, "_unsigned.ipa");
       if (win || lin || mac) showVersion("Desktop", v);
     }).catch(function () {});
     json("updates/android.json").then(function (android) {
-      if (android && setReleaseLink("android", android.apk, android.versionName, ".apk")) showVersion("Android", android.versionName);
+      if (android && setReleaseLink("android", android.apk, android.versionName, ".apk")) {
+        setAltLink("android", "Humming-" + android.versionName + ".aab", android.versionName, ".aab");
+        showVersion("Android", android.versionName);
+      }
     }).catch(function () {});
   }
 
