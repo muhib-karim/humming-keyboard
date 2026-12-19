@@ -78,10 +78,15 @@ class SherpaEngine(private val model: VoiceModel, dir: File, threads: Int) : Loc
     override fun warmup(): String = transcribe(FloatArray(16000), 16000).let { lastTiming }
     override fun close() = recognizer.release()
 }
+
+@Suppress("TooManyFunctions") // Coordinates engine lifecycle, thread sizing, trim policy, and active-key queries.
 object CoreLoader {
     private const val TRIM_RUNNING_LOW = 10
+    private const val TRIM_UI_HIDDEN = 20
     private var engine: LocalEngine? = null
     private var engineKey: String? = null
+
+    @Volatile private var loadedKey: String? = null
     private val uses = UseCount()
     val lock = Any()
 
@@ -112,15 +117,18 @@ object CoreLoader {
         engine?.let { if (engineKey == key) return it }
         synchronized(lock) { engine?.close() }
         engine = null
+        loadedKey = null
         val t = threads()
         val e = SherpaEngine(m, ModelStore.dir(ctx, m), t)
         Log.i("HUMMING", "HUMMING_ENGINE loaded ${m.id} load_ms=${e.loadMs} threads=$t")
         engine = e
         engineKey = key
+        loadedKey = key
         variant = m.id
         return e
     }
     fun loaded(): Boolean = engine != null
+    fun isLoaded(modelId: String): Boolean = loadedKey == modelId
 
     @Synchronized
     fun acquire(ctx: Context, model: VoiceModel = ModelStore.current(ctx)): LocalEngine =
@@ -136,7 +144,7 @@ object CoreLoader {
         Log.i("HUMMING", "HUMMING_ENGINE unloaded (memory trim)")
         return true
     }
-    fun shouldUnloadOnTrim(level: Int): Boolean = level >= TRIM_RUNNING_LOW
+    fun shouldUnloadOnTrim(level: Int): Boolean = level >= TRIM_RUNNING_LOW && level != TRIM_UI_HIDDEN
     fun lastRaw(): String = engine?.lastRaw ?: ""
 
     @Synchronized
@@ -144,6 +152,7 @@ object CoreLoader {
         synchronized(lock) { engine?.close() }
         engine = null
         engineKey = null
+        loadedKey = null
         variant = "none"
     }
 }

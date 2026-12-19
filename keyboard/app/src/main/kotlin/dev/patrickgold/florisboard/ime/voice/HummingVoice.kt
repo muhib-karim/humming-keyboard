@@ -212,7 +212,7 @@ object HummingVoice {
             val previous = _state.value
             if (previous.phase == VoiceState.Phase.RECOVERABLE) return@post
             _state.update { modelDownloadFeedback(it, st, m.transferBytes) }
-            if (!st.running && st.ready && previous.downloadPct >= 0) prewarmer.schedule()
+            if (!st.running && st.ready && previous.downloadPct >= 0) prewarmer.schedule(0L)
         }
     }
 

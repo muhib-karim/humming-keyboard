@@ -102,14 +102,19 @@ class FlorisApplication : Application() {
     }
 
     fun init() {
-        cacheDir?.deleteContentsRecursively()
-        scope.launch {
+        scope.launch(Dispatchers.IO) {
             val result = FlorisPreferenceStore.initAndroid(
                 context = this@FlorisApplication,
                 datastoreName = FlorisPreferenceModel.NAME,
             )
             Log.i("PREFS", result.toString())
             preferenceStoreLoaded.value = true
+        }
+        scope.launch(Dispatchers.IO) {
+            val cutoff = System.currentTimeMillis() - STALE_CACHE_MS
+            cacheDir?.listFiles()?.forEach { entry ->
+                if (entry.lastModified() < cutoff) entry.deleteRecursively()
+            }
         }
         extensionManager.value.init()
         clipboardManager.value.initializeForContext(this)
@@ -133,16 +138,16 @@ class FlorisApplication : Application() {
     }
 }
 
-private tailrec fun Context.florisApplication(): FlorisApplication {
-    return when (this) {
-        is FlorisApplication -> this
-        is ContextWrapper -> when {
-            this.baseContext != null -> this.baseContext.florisApplication()
-            else -> FlorisApplicationReference.get()!!
-        }
-        else -> tryOrNull { this.applicationContext as FlorisApplication } ?: FlorisApplicationReference.get()!!
+private tailrec fun Context.florisApplication(): FlorisApplication = when (this) {
+    is FlorisApplication -> this
+    is ContextWrapper -> when {
+        this.baseContext != null -> this.baseContext.florisApplication()
+        else -> FlorisApplicationReference.get()!!
     }
+    else -> tryOrNull { this.applicationContext as FlorisApplication } ?: FlorisApplicationReference.get()!!
 }
+
+private const val STALE_CACHE_MS = 30_000L
 
 fun Context.appContext() = lazyOf(this.florisApplication())
 

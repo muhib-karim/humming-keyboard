@@ -38,7 +38,7 @@ import org.florisboard.lib.compose.observeAsState
 
 private const val DELIMITER = ':'
 private const val IME_SERVICE_CLASS_NAME = "dev.patrickgold.florisboard.FlorisImeService"
-private const val TIMED_QUERY_DELAY = 500L
+private const val TIMED_QUERY_DELAY = 200L
 
 object InputMethodUtils {
     fun isFlorisboardEnabled(context: Context): Boolean {
@@ -132,8 +132,18 @@ object InputMethodUtils {
     @RequiresApi(api = 34)
     @Composable
     private fun timedObserveIsFlorisBoardEnabled(): State<Boolean> {
-        val state = remember { mutableStateOf(false) }
         val context = LocalContext.current
+        val state = remember { mutableStateOf(isFlorisboardEnabled(context)) }
+        val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+        androidx.compose.runtime.DisposableEffect(lifecycleOwner, context) {
+            val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                    state.value = isFlorisboardEnabled(context)
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        }
         LaunchedEffect(Unit) {
             while (true) {
                 state.value = isFlorisboardEnabled(context)
@@ -146,8 +156,18 @@ object InputMethodUtils {
     @RequiresApi(api = 34)
     @Composable
     private fun timedObserveIsFlorisBoardSelected(): State<Boolean> {
-        val state = remember { mutableStateOf(false) }
         val context = LocalContext.current
+        val state = remember { mutableStateOf(isFlorisboardSelected(context)) }
+        val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+        androidx.compose.runtime.DisposableEffect(lifecycleOwner, context) {
+            val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                    state.value = isFlorisboardSelected(context)
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        }
         LaunchedEffect(Unit) {
             while (true) {
                 state.value = isFlorisboardSelected(context)

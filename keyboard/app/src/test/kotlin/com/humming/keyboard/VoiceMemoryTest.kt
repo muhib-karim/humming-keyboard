@@ -22,10 +22,12 @@ class VoiceMemoryTest {
         assertFalse(CoreLoader.shouldUnloadOnTrim(5)) // RUNNING_MODERATE
         assertTrue(CoreLoader.shouldUnloadOnTrim(10)) // RUNNING_LOW
         assertTrue(CoreLoader.shouldUnloadOnTrim(15)) // RUNNING_CRITICAL
+        assertFalse(CoreLoader.shouldUnloadOnTrim(20)) // UI_HIDDEN
         assertTrue(CoreLoader.shouldUnloadOnTrim(40)) // BACKGROUND
     }
 
     @Test fun nothingToUnloadWhenNoModelIsLoaded() {
+        assertFalse(CoreLoader.isLoaded("fast"))
         assertFalse(CoreLoader.releaseIfIdle())
     }
 }

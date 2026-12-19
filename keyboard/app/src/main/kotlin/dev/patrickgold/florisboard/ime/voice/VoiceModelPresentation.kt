@@ -2,13 +2,12 @@ package dev.patrickgold.florisboard.ime.voice
 
 import android.content.Context
 import android.os.Handler
-import android.util.Log
 import com.humming.keyboard.CoreLoader
 import com.humming.keyboard.ModelDownloader
 import com.humming.keyboard.ModelStore
 import com.humming.keyboard.Prefs
+import com.humming.keyboard.VoiceModel
 import com.humming.keyboard.VoiceModels
-import dev.patrickgold.florisboard.BuildConfig
 
 internal fun modelDownloadFeedback(
     current: VoiceState,
@@ -64,41 +63,42 @@ private fun readyDownloadState(current: VoiceState): VoiceState = when {
 
 /** Idle local warmup is deliberately deferred and never required to start dictation. */
 internal class VoiceModelPrewarmer(private val main: Handler, currentContext: () -> Context?) {
-    @Volatile private var warmed = false
+    @Volatile private var warming = false
 
     private val task = Runnable {
         val app = currentContext() ?: return@Runnable
         val local = Prefs.engine(app) == Prefs.ENGINE_OFFLINE && Prefs.mode(app) == Prefs.MODE_DEVICE
-        if (local && !warmed && Runtime.getRuntime().availableProcessors() >= MIN_CORES) warm(app)
+        val model = ModelStore.current(app)
+        if (!local || warming || CoreLoader.isLoaded(model.id)) return@Runnable
+        if (Runtime.getRuntime().availableProcessors() >= MIN_CORES) warm(app, model)
     }
 
-    fun schedule() {
+    fun schedule(delayMs: Long = WARM_DELAY_MS) {
         cancel()
-        main.postDelayed(task, WARM_DELAY_MS)
+        main.postDelayed(task, delayMs)
     }
 
     fun cancel() {
         main.removeCallbacks(task)
     }
 
-    private fun warm(app: Context) {
+    private fun warm(app: Context, model: VoiceModel) {
+        warming = true
         Thread({
-            runCatching {
-                if (!ModelStore.ready(app)) return@runCatching
-                val engine = CoreLoader.engine(app)
-                if (!warmed) {
-                    warmed = true
-                    val duration = synchronized(CoreLoader.lock) { engine.warmup() }
-                    if (BuildConfig.DEBUG) {
-                        Log.i("HUMMING", "HUMMING_WARM variant=${CoreLoader.variant} warmup=$duration")
+            try {
+                runCatching {
+                    if (ModelStore.ready(app, model) && !CoreLoader.isLoaded(model.id)) {
+                        CoreLoader.engine(app, model)
                     }
                 }
+            } finally {
+                warming = false
             }
-        }, "humming-warm").apply { priority = Thread.MIN_PRIORITY }.start()
+        }, "humming-warm").apply { priority = Thread.NORM_PRIORITY - 1 }.start()
     }
 
     private companion object {
         const val MIN_CORES = 4
-        const val WARM_DELAY_MS = 3000L
+        const val WARM_DELAY_MS = 400L
     }
 }

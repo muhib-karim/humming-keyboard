@@ -141,13 +141,13 @@ class NlpManager(context: Context) {
     fun preload(subtype: Subtype) {
         scope.launch {
             emojiSuggestionProvider.preload(subtype)
-            providers.withLock { providers ->
-                subtype.nlpProviders.forEach { _, providerId ->
-                    providers[providerId]?.let { provider ->
-                        provider.createIfNecessary()
-                        provider.preload(subtype)
-                    }
-                }
+            // Snapshot providers before slow dictionary I/O so main-thread lookups never block.
+            val targets = providers.withLock { map ->
+                buildSet { subtype.nlpProviders.forEach { _, id -> map[id]?.let(::add) } }
+            }
+            targets.forEach { provider ->
+                provider.createIfNecessary()
+                provider.preload(subtype)
             }
         }
     }

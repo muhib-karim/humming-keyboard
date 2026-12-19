@@ -28,6 +28,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Helper object which manages two separate EmojiCompat instances, something EmojiCompat by default does not want us
@@ -46,24 +47,44 @@ import kotlinx.coroutines.launch
  *  achieving the same result than the current implementation does.
  */
 object FlorisEmojiCompat {
-    private lateinit var instanceNoReplace: InstanceHandler
-    private lateinit var instanceReplaceAll: InstanceHandler
+    private val flowNoReplace = MutableStateFlow<EmojiCompat?>(null)
+    private val flowReplaceAll = MutableStateFlow<EmojiCompat?>(null)
 
-    private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     /**
      * Initialize this helper and its EmojiCompat instances with given [context]. Immediately begins loading the emoji
      * metadata in a background thread. After this method has been called, it is safe to call [getAsFlow].
      */
     fun init(context: Context) {
-        instanceNoReplace = InstanceHandler(context, replaceAll = false)
-        instanceReplaceAll = InstanceHandler(context, replaceAll = true)
+        val app = context.applicationContext
+        initInstance(app, replaceAll = false, flowNoReplace)
+        initInstance(app, replaceAll = true, flowReplaceAll)
+    }
 
+    private fun initInstance(app: Context, replaceAll: Boolean, target: MutableStateFlow<EmojiCompat?>) {
         scope.launch {
-            instanceNoReplace.load()
-        }
-        scope.launch {
-            instanceReplaceAll.load()
+            val config = DefaultEmojiCompatConfig.create(app) ?: return@launch
+            config.setReplaceAll(replaceAll)
+            config.setMetadataLoadStrategy(EmojiCompat.LOAD_STRATEGY_MANUAL)
+            val holder = arrayOfNulls<EmojiCompat>(1)
+            config.registerInitCallback(object : EmojiCompat.InitCallback() {
+                override fun onInitialized() {
+                    super.onInitialized()
+                    flogInfo { "EmojiCompat(replaceAll=$replaceAll) successfully loaded!" }
+                    target.value = holder[0]
+                }
+
+                override fun onFailed(throwable: Throwable?) {
+                    super.onFailed(throwable)
+                    flogError { "EmojiCompat(replaceAll=$replaceAll) failed to load: $throwable" }
+                }
+            })
+            val instance = withContext(Dispatchers.Main.immediate) {
+                EmojiCompat.reset(config)
+            }
+            holder[0] = instance
+            instance.load()
         }
     }
 
@@ -76,11 +97,7 @@ object FlorisEmojiCompat {
      */
     @SuppressLint("RestrictedApi")
     fun getAsFlow(replaceAll: Boolean, setAsDefaultInstance: Boolean = true): StateFlow<EmojiCompat?> {
-        val instanceFlow = if (replaceAll) {
-            instanceReplaceAll.publishedInstanceFlow
-        } else {
-            instanceNoReplace.publishedInstanceFlow
-        }
+        val instanceFlow = if (replaceAll) flowReplaceAll else flowNoReplace
         val instance = instanceFlow.value
         if (setAsDefaultInstance && instance != null) {
             flogInfo { "Set default EmojiCompat instance to $instance(replaceAll=$replaceAll)" }
@@ -89,39 +106,5 @@ object FlorisEmojiCompat {
             EmojiCompat.reset(instance)
         }
         return instanceFlow
-    }
-
-    private class InstanceHandler(context: Context, replaceAll: Boolean = false) {
-        private val initCallback: EmojiCompat.InitCallback = object : EmojiCompat.InitCallback() {
-            override fun onInitialized() {
-                super.onInitialized()
-                flogInfo { "EmojiCompat(replaceAll=$replaceAll) successfully loaded!" }
-                publishedInstanceFlow.value = instance
-            }
-
-            override fun onFailed(throwable: Throwable?) {
-                super.onFailed(throwable)
-                flogError { "EmojiCompat(replaceAll=$replaceAll) failed to load: $throwable" }
-            }
-        }
-
-        private val config: EmojiCompat.Config? = DefaultEmojiCompatConfig.create(context)?.apply {
-            setReplaceAll(replaceAll)
-            setMetadataLoadStrategy(EmojiCompat.LOAD_STRATEGY_MANUAL)
-            registerInitCallback(initCallback)
-        }
-
-        // Despite its name, `EmojiCompat.reset()` actually creates a new instance, exactly what we need
-        private val instance: EmojiCompat? = if (config != null) EmojiCompat.reset(config) else null
-        val publishedInstanceFlow = MutableStateFlow<EmojiCompat?>(null)
-
-        /**
-         * Manually loads the EmojiCompat instance. Call this method on a background thread to avoid blocking main.
-         *
-         * @see EmojiCompat.load
-         */
-        fun load() {
-            instance?.load()
-        }
     }
 }
