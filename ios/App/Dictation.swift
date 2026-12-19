@@ -15,6 +15,8 @@ final class Dictation: ObservableObject {
     var canClear: Bool { !committed.isEmpty || !partial.isEmpty || !session.utterance.isEmpty }
     @Published var committed = ""
     @Published var partial = ""
+    @Published var waveLevels: [Float] = Array(repeating: 0, count: VoiceWaveBuffer.barCount)
+    @Published var currentLevel: Float = 0
 
     private var transcript = ""
     weak var settings: AppSettings?
@@ -24,6 +26,8 @@ final class Dictation: ObservableObject {
     private var hasTap = false, activatedAudio = false, failures = 0
     private var finishTimeout: DispatchWorkItem?
     private var peakLevel: Float?
+    private var waveBuffer = VoiceWaveBuffer()
+    private var levelTimer: Timer?
     #if DEBUG && targetEnvironment(simulator)
     private var demoTimer: Timer?
     private var demoFinalOnStop: String?
@@ -43,12 +47,35 @@ final class Dictation: ObservableObject {
     }
 
     func toggle() {
+        #if DEBUG && targetEnvironment(simulator)
+        if Demo.mode == "keyboard" {
+            if phase == .listening {
+                let text = partial.isEmpty ? "Meet at 4pm on Friday." : partial
+                commit(text)
+                stop()
+            } else {
+                demo(committed: committed, partial: "Meet at 4pm on Friday.", listening: true)
+            }
+            return
+        }
+        #endif
         switch phase {
         case .preparing: stop()
         case .listening: finish()
         case .finishing: break
         case .idle, .unavailable: start()
         }
+    }
+
+    func startFromKeyboardHandoff() {
+        switch phase {
+        case .idle, .unavailable: start()
+        case .preparing, .listening, .finishing: break
+        }
+    }
+
+    func cancelCurrent() {
+        stop(discard: true)
     }
 
     func clear() {
@@ -96,8 +123,22 @@ final class Dictation: ObservableObject {
                 guard let self = self else { return }
                 self.withLock(self.lock) { self.request }?.append(buffer); self.measureMicrophone(buffer)
             }
-            hasTap = true; engine.prepare(); try engine.start(); failures = 0; startTask()
+            hasTap = true; engine.prepare(); try engine.start(); failures = 0; startLevelTimer(); startTask()
         } catch { stop(error: "Couldn't start the microphone: \(error.localizedDescription)") }
+    }
+
+    private func startLevelTimer() {
+        levelTimer?.invalidate()
+        waveBuffer.reset()
+        waveLevels = waveBuffer.samples
+        currentLevel = 0
+        levelTimer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
+            guard let self = self else { return }
+            guard let next = self.takeMicrophoneLevel() else { return }
+            self.waveBuffer.push(next)
+            self.waveLevels = self.waveBuffer.samples
+            self.currentLevel = self.waveBuffer.current
+        }
     }
 
     private func startTask() {
@@ -160,6 +201,8 @@ final class Dictation: ObservableObject {
     }
 
     private func releaseMicrophone() {
+        levelTimer?.invalidate(); levelTimer = nil
+        waveBuffer.reset(); waveLevels = waveBuffer.samples; currentLevel = 0
         if hasTap { engine.stop(); engine.inputNode.removeTap(onBus: 0); hasTap = false }
         let previous = withLock(lock) { let r = request; request = nil; return r }
         _ = takeMicrophoneLevel(); previous?.endAudio()
@@ -179,7 +222,12 @@ final class Dictation: ObservableObject {
     #if DEBUG && targetEnvironment(simulator)
     func demo(committed: String, partial: String, listening: Bool = false) {
         self.committed = committed; transcript = committed; self.partial = partial; session.end()
-        if listening { _ = session.prepare(); _ = session.nextChunk() }
+        if listening {
+            _ = session.prepare(); _ = session.nextChunk()
+            waveLevels = VoiceWaveBuffer.demoSamples(); currentLevel = 0.62
+        } else {
+            waveBuffer.reset(); waveLevels = waveBuffer.samples; currentLevel = 0
+        }
     }
     func demoDelayedFinal() { demo(committed: "", partial: "Meet at four", listening: true); demoFinalOnStop = "Meet at 4pm on Friday." }
     func demoFinishingScreen() { demo(committed: "", partial: "Meet at 4pm on Friday", listening: true); _ = session.beginFinishing() }

@@ -13,10 +13,13 @@ import {
 } from "../src/meeting-helpers.ts";
 import {
   METER_FLOOR,
+  WAVE_BAR_COUNT,
   describeCapture,
   draftTail,
   formatElapsed,
+  isLockedStatus,
   meterHeight,
+  waveShape,
 } from "../src/overlay-model.ts";
 import {
   THEME_STORAGE_KEY,
@@ -49,6 +52,21 @@ test("overlay-model formats timer, RMS meter, capture states, and rolling draft"
   });
   assert.equal(describeCapture({ state: "no_model" }, "dictate").state, "error");
   assert.ok(draftTail("word ".repeat(30)).startsWith("… "));
+
+  assert.equal(isLockedStatus({ state: "recording", message: "Listening (locked · tap to stop)" }), true);
+  assert.equal(isLockedStatus({ state: "recording", message: "Listening" }), false);
+
+  const activeBars = waveShape(0.8, 1.2, WAVE_BAR_COUNT, false);
+  assert.equal(activeBars.length, WAVE_BAR_COUNT);
+  assert.ok(activeBars.every((h) => h >= METER_FLOOR && h <= 1));
+  const peakCenter = Math.max(activeBars[3], activeBars[4], activeBars[5]);
+  const peakEdge = Math.max(activeBars[0], activeBars[WAVE_BAR_COUNT - 1]);
+  assert.ok(peakCenter > peakEdge, `expected center peak ${peakCenter} > edge peak ${peakEdge}`);
+
+  const busyBars = waveShape(0, 0.7, WAVE_BAR_COUNT, true);
+  assert.equal(busyBars.length, WAVE_BAR_COUNT);
+  assert.ok(busyBars.every((h) => h >= METER_FLOOR && h <= 1));
+  assert.ok(busyBars.some((h) => h > METER_FLOOR));
 });
 
 test("Avro Bangla bridge transliterates phonetic Latin deterministically offline", () => {

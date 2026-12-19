@@ -2,20 +2,38 @@ package dev.patrickgold.florisboard.ime.voice
 
 import android.animation.ValueAnimator
 import android.os.SystemClock
-import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -24,33 +42,43 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.patrickgold.florisboard.ime.text.textInputLayout
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.time.Duration.Companion.seconds
 
 private const val FULL_PERCENT = 100
 private const val SECONDS_PER_MINUTE = 60L
-private const val BAR_MIDPOINT = 0.5f
+private const val REC_BLINK_MS = 700
+private const val REC_MIN_ALPHA = 0.25f
+private const val CHIP_BG_ALPHA = 0.14f
+private const val CONTROL_SIDE_MIN_DP = 84
+private const val PILL_CORNER_PERCENT = 50
+private const val BUTTON_CORNER_DP = 10
+private const val MIN_TOUCH_DP = 48
+private const val DRAFT_MAX_LINES = 3
 
 internal data class VoiceStripColors(
     val surface: Color,
@@ -58,9 +86,9 @@ internal data class VoiceStripColors(
     val muted: Color,
     val line: Color,
     val accent: Color,
+    val accentStrong: Color = accent,
+    val rec: Color = accent,
 )
-
-private data class StripAction(val name: String, val enabled: Boolean = true, val run: () -> Unit)
 
 @Suppress("MagicNumber") // Color tokens shared with the app and site.
 private val LightVoiceStrip = VoiceStripColors(
@@ -69,6 +97,8 @@ private val LightVoiceStrip = VoiceStripColors(
     muted = Color(0xFF5C5750),
     line = Color(0xFFE5E0D8),
     accent = Color(0xFFB8385C),
+    accentStrong = Color(0xFFA02E4F),
+    rec = Color(0xFFC42344),
 )
 
 @Suppress("MagicNumber") // Color tokens shared with the app and site.
@@ -78,66 +108,129 @@ private val DarkVoiceStrip = VoiceStripColors(
     muted = Color(0xFFB5AFA7),
     line = Color(0xFF2A2730),
     accent = Color(0xFFE56B8A),
+    accentStrong = Color(0xFFC23E61),
+    rec = Color(0xFFFF5270),
 )
 
-/** Keep the preceding keyboard height as a floor, with the ordinary keys still visible. */
+/** Full in-scope voice panel matching the keyboard's exact measured height (never stacked over keys). */
 @Composable
 internal fun voiceInputLayout(isNight: Boolean, height: Dp) {
-    val voiceState = HummingVoice.state.collectAsState()
-    val blocksKeys by remember {
-        derivedStateOf { voiceStripBlocksKeys(voiceState.value.phase) }
-    }
-    textInputLayout(
-        modifier = Modifier.heightIn(min = height),
-        voiceBar = { voiceInputStrip(isNight) },
-        voiceBlocksKeys = blocksKeys,
-    )
-}
-
-@Composable
-private fun voiceInputStrip(isNight: Boolean) {
     val context = LocalContext.current
     val state by HummingVoice.state.collectAsState()
     val colors = if (isNight) DarkVoiceStrip else LightVoiceStrip
     val feedback = VoiceFeedback.from(state.phase, state.downloadPct)
+    val compact = isCompactVoicePanel(height.value)
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(colors.surface)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+            .height(height)
+            .background(colors.surface),
     ) {
-        voiceStripStatus(state, feedback, colors)
-        voiceStripSignal(state, feedback, colors)
-        voiceStripMessage(state, feedback, colors)
-        voiceStripActions(state, feedback, colors)
-        if (feedback == VoiceFeedback.ERROR) {
-            TextButton(onClick = { openVoiceSettings(context) }) {
-                Text("Voice settings", color = colors.accent)
+        HorizontalDivider(color = colors.line)
+        if (feedback == VoiceFeedback.RECOVERY) {
+            voiceRecoveryContent(state, colors)
+        } else {
+            val padV = if (compact) 6.dp else 8.dp
+            val gap = if (compact) 4.dp else 6.dp
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 14.dp, vertical = padV),
+                verticalArrangement = Arrangement.spacedBy(gap),
+            ) {
+                voiceTopBar(state, feedback, colors)
+                voiceTranscriptArea(state, feedback, colors, Modifier.weight(1f)) {
+                    openVoiceSettings(context)
+                }
+                voiceControlDeck(state, feedback, colors, compact)
             }
         }
-        HorizontalDivider(color = colors.line)
     }
 }
 
 @Composable
-private fun voiceStripStatus(state: VoiceState, feedback: VoiceFeedback, colors: VoiceStripColors) {
+private fun voiceRecoveryContent(state: VoiceState, colors: VoiceStripColors) {
+    val instruction = if (state.recoveryCanInsert) {
+        "Nothing was inserted. Choose where to place the result."
+    } else {
+        "Place the cursor without selecting text to insert dictation."
+    }
+    Column(
+        modifier = Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                text = VoiceFeedback.RECOVERY.label,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.ink,
+            )
+            Text(text = instruction, style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(
+                modifier = Modifier.heightIn(min = MIN_TOUCH_DP.dp),
+                onClick = HummingVoice::discardRecoveredDraft,
+            ) {
+                Text("Discard", color = colors.ink)
+            }
+            Spacer(Modifier.width(8.dp))
+            voiceStripPrimaryAction(
+                label = "Insert dictation",
+                available = state.recoveryCanInsert,
+                onClick = HummingVoice::insertRecoveredDraft,
+                modifier = Modifier.heightIn(min = MIN_TOUCH_DP.dp),
+                colors = colors,
+            )
+        }
+    }
+}
+
+@Composable
+private fun voiceTopBar(state: VoiceState, feedback: VoiceFeedback, colors: VoiceStripColors) {
+    val context = LocalContext.current
     val waitingForAudio = feedback == VoiceFeedback.LISTENING && state.levels.isEmpty()
+    val statusText = if (waitingForAudio) "Starting microphone" else feedback.label
+    val meta = buildList {
+        if (state.routeLabel.isNotBlank()) add(state.routeLabel)
+        if (state.headset != null) add("Headset")
+        if (state.incognito) add(if (state.offline) "Private" else "No history")
+    }.joinToString(" · ")
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            text = if (waitingForAudio) "Starting microphone" else feedback.label,
-            modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
-            style = MaterialTheme.typography.titleSmall,
-            color = if (feedback == VoiceFeedback.LISTENING && !waitingForAudio) colors.accent else colors.ink,
-        )
-        if (state.routeLabel.isNotBlank()) {
-            Text(state.routeLabel, color = colors.muted, style = MaterialTheme.typography.labelSmall)
+        voiceCleanChip(state.clean, colors) { HummingVoice.toggleClean(context) }
+        if (meta.isNotBlank()) {
+            Text(
+                text = meta,
+                color = colors.muted,
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
+        Spacer(Modifier.weight(1f))
+        if (feedback == VoiceFeedback.LISTENING && ValueAnimator.areAnimatorsEnabled()) {
+            voiceRecDot(colors.rec)
+        }
+        Text(
+            text = statusText,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = if (feedback == VoiceFeedback.LISTENING && !waitingForAudio) colors.accent else colors.ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         if (feedback == VoiceFeedback.LISTENING && !waitingForAudio) {
             voiceElapsed(state.startedAt, colors.muted)
         }
@@ -145,103 +238,170 @@ private fun voiceStripStatus(state: VoiceState, feedback: VoiceFeedback, colors:
 }
 
 @Composable
-private fun voiceStripSignal(state: VoiceState, feedback: VoiceFeedback, colors: VoiceStripColors) {
-    if (feedback == VoiceFeedback.DOWNLOAD) {
-        LinearProgressIndicator(
-            progress = { state.downloadPct.coerceIn(0, FULL_PERCENT).toFloat() / FULL_PERCENT },
-            modifier = Modifier.fillMaxWidth(),
-            color = colors.accent,
-            trackColor = colors.line,
-        )
-    } else if (
-        feedback == VoiceFeedback.LISTENING && state.levels.isNotEmpty() && ValueAnimator.areAnimatorsEnabled()
-    ) {
-        voiceSignalBars(colors.accent, state.levels)
-    }
-}
-
-@Composable
-private fun voiceStripMessage(state: VoiceState, feedback: VoiceFeedback, colors: VoiceStripColors) {
-    val draft = state.transcript.takeIf { feedback == VoiceFeedback.LISTENING && !state.incognito }
-    val text = if (feedback == VoiceFeedback.RECOVERY && !state.recoveryCanInsert) {
-        "Place the cursor without selecting text to insert dictation."
-    } else {
-        draft?.takeIf { it.isNotBlank() } ?: state.message.ifBlank {
-            when (feedback) {
-                VoiceFeedback.LISTENING -> "Tap Stop when you’re done."
-                VoiceFeedback.PROCESSING -> "Finishing your words…"
-                VoiceFeedback.RECOVERY -> "Nothing was inserted. Choose where to place the result."
-                VoiceFeedback.NO_SPEECH -> "Nothing was inserted."
-                else -> ""
+private fun voiceCleanChip(clean: Boolean, colors: VoiceStripColors, onToggle: () -> Unit) {
+    val haptic = LocalHapticFeedback.current
+    val shape = RoundedCornerShape(PILL_CORNER_PERCENT)
+    val label = if (clean) "Clean" else "Verbatim"
+    Row(
+        modifier = Modifier
+            .clip(shape)
+            .then(
+                if (clean) {
+                    Modifier.background(colors.accent.copy(alpha = CHIP_BG_ALPHA))
+                } else {
+                    Modifier.border(1.dp, colors.line, shape)
+                },
+            )
+            .clickable(role = Role.Switch) {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onToggle()
             }
-        }
-    }
-    if (text.isNotBlank()) {
+            .semantics { stateDescription = "$label mode" }
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.AutoAwesome,
+            contentDescription = null,
+            tint = if (clean) colors.accent else colors.muted,
+            modifier = Modifier.size(14.dp),
+        )
         Text(
-            text = text,
-            color = if (draft.isNullOrBlank()) colors.muted else colors.ink,
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = if (draft.isNullOrBlank()) Int.MAX_VALUE else 2,
-            overflow = TextOverflow.Ellipsis,
+            text = label,
+            color = if (clean) colors.accent else colors.muted,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
         )
     }
 }
 
 @Composable
-private fun voiceStripActions(state: VoiceState, feedback: VoiceFeedback, colors: VoiceStripColors) {
-    val context = LocalContext.current
-    if (feedback == VoiceFeedback.PROCESSING) return
-    if (feedback == VoiceFeedback.RECOVERY) {
-        voiceStripButtons(
-            colors = colors,
-            secondary = "Discard",
-            onSecondary = HummingVoice::discardRecoveredDraft,
-            primary = StripAction("Insert dictation", state.recoveryCanInsert, HummingVoice::insertRecoveredDraft),
-        )
-        return
-    }
-
-    val listening = feedback == VoiceFeedback.LISTENING
-    val name = when {
-        listening -> "Stop"
-        feedback == VoiceFeedback.READY -> "Start dictation"
-        feedback.canAct -> "Try again"
-        else -> null
-    }
-    voiceStripButtons(
-        colors = colors,
-        secondary = if (listening) "Cancel" else "Close",
-        onSecondary = HummingVoice::cancel,
-        primary = name?.let { StripAction(it) { if (listening) HummingVoice.done() else HummingVoice.start(context) } },
+private fun voiceRecDot(color: Color) {
+    val transition = rememberInfiniteTransition(label = "voiceRecDot")
+    val alphaState = transition.animateFloat(
+        initialValue = 1f,
+        targetValue = REC_MIN_ALPHA,
+        animationSpec = infiniteRepeatable(tween(REC_BLINK_MS), RepeatMode.Reverse),
+        label = "recAlpha",
+    )
+    Box(
+        modifier = Modifier
+            .size(8.dp)
+            .graphicsLayer { alpha = alphaState.value }
+            .clip(CircleShape)
+            .background(color),
     )
 }
 
+private fun voiceTranscriptText(state: VoiceState, feedback: VoiceFeedback): String {
+    val draft = state.transcript.takeIf { feedback == VoiceFeedback.LISTENING && !state.incognito && it.isNotBlank() }
+    return draft ?: state.message.ifBlank {
+        when (feedback) {
+            VoiceFeedback.LISTENING -> "Start speaking…"
+            VoiceFeedback.PROCESSING -> "Finishing your words…"
+            VoiceFeedback.NO_SPEECH -> "Nothing was inserted."
+            VoiceFeedback.READY -> "Tap the circle to start dictating."
+            else -> ""
+        }
+    }
+}
+
 @Composable
-private fun voiceStripButtons(
+private fun voiceTranscriptArea(
+    state: VoiceState,
+    feedback: VoiceFeedback,
     colors: VoiceStripColors,
-    secondary: String,
-    onSecondary: () -> Unit,
-    primary: StripAction?,
+    modifier: Modifier,
+    onSettings: () -> Unit,
 ) {
+    val scroll = rememberScrollState()
+    LaunchedEffect(state.transcript) { scroll.scrollTo(scroll.maxValue) }
+    val hasDraft = feedback == VoiceFeedback.LISTENING && !state.incognito && state.transcript.isNotBlank()
+    val text = voiceTranscriptText(state, feedback)
+
+    Column(
+        modifier = modifier.fillMaxWidth().verticalScroll(scroll).padding(horizontal = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        if (text.isNotBlank()) {
+            Text(
+                text = text,
+                color = if (hasDraft) colors.ink else colors.muted,
+                fontSize = if (hasDraft) 18.sp else 14.sp,
+                lineHeight = if (hasDraft) 24.sp else 20.sp,
+                fontWeight = if (hasDraft) FontWeight.Medium else FontWeight.Normal,
+                maxLines = if (hasDraft) DRAFT_MAX_LINES else Int.MAX_VALUE,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (feedback == VoiceFeedback.DOWNLOAD) {
+            LinearProgressIndicator(
+                progress = { state.downloadPct.coerceIn(0, FULL_PERCENT).toFloat() / FULL_PERCENT },
+                modifier = Modifier.fillMaxWidth(),
+                color = colors.accent,
+                trackColor = colors.line,
+            )
+        }
+        if (feedback == VoiceFeedback.ERROR) {
+            TextButton(onClick = onSettings) {
+                Text("Voice settings", color = colors.accent)
+            }
+        }
+    }
+}
+
+@Composable
+private fun voiceControlDeck(state: VoiceState, feedback: VoiceFeedback, colors: VoiceStripColors, compact: Boolean) {
+    val context = LocalContext.current
+    val listening = feedback == VoiceFeedback.LISTENING
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        TextButton(
-            modifier = Modifier.heightIn(min = 48.dp),
-            onClick = onSecondary,
-        ) {
-            Text(secondary, color = colors.ink)
+        Box(modifier = Modifier.widthIn(min = CONTROL_SIDE_MIN_DP.dp), contentAlignment = Alignment.CenterStart) {
+            TextButton(
+                modifier = Modifier.heightIn(min = MIN_TOUCH_DP.dp),
+                enabled = feedback != VoiceFeedback.PROCESSING,
+                onClick = HummingVoice::cancel,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = null,
+                    tint = colors.ink,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(if (listening) "Cancel" else "Close", color = colors.ink)
+            }
         }
-        if (primary != null) {
-            voiceStripPrimaryAction(
-                label = primary.name,
-                available = primary.enabled,
-                onClick = primary.run,
-                modifier = Modifier.heightIn(min = 48.dp).weight(1f, fill = false),
-                colors = colors,
-            )
+        voiceMicOrb(
+            state = state,
+            feedback = feedback,
+            colors = colors,
+            compact = compact,
+            onClick = { if (listening) HummingVoice.done() else HummingVoice.start(context) },
+        )
+        Box(modifier = Modifier.widthIn(min = CONTROL_SIDE_MIN_DP.dp), contentAlignment = Alignment.CenterEnd) {
+            val actionLabel = when {
+                listening -> "Stop"
+                feedback == VoiceFeedback.READY -> "Start"
+                feedback.canAct -> "Try again"
+                else -> null
+            }
+            if (actionLabel != null) {
+                Button(
+                    modifier = Modifier.heightIn(min = MIN_TOUCH_DP.dp),
+                    shape = RoundedCornerShape(PILL_CORNER_PERCENT),
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.ink, contentColor = colors.surface),
+                    onClick = { if (listening) HummingVoice.done() else HummingVoice.start(context) },
+                ) {
+                    Text(actionLabel)
+                }
+            } else {
+                Spacer(Modifier.width(CONTROL_SIDE_MIN_DP.dp))
+            }
         }
     }
 }
@@ -254,7 +414,7 @@ internal fun voiceStripPrimaryAction(
     modifier: Modifier = Modifier,
     colors: VoiceStripColors = LightVoiceStrip,
 ) {
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(BUTTON_CORNER_DP.dp)
     if (available) {
         Button(
             modifier = modifier,
@@ -270,21 +430,6 @@ internal fun voiceStripPrimaryAction(
             Box(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
                 Text(label, style = MaterialTheme.typography.labelLarge)
             }
-        }
-    }
-}
-
-@Composable
-private fun voiceSignalBars(tone: Color, levels: List<Float>) {
-    Canvas(Modifier.fillMaxWidth().height(12.dp)) {
-        val center = size.height / 2
-        val bars = (size.width / 3.dp.toPx()).toInt().coerceIn(1, VoiceWaveform.BAR_COUNT)
-        val step = size.width / bars
-        for (bar in 0 until bars) {
-            val level = VoiceWaveform.barLevel(levels, bar, bars)
-            val half = 1.dp.toPx() + level * (center - 2.dp.toPx())
-            val x = (bar + BAR_MIDPOINT) * step
-            drawLine(tone, Offset(x, center - half), Offset(x, center + half), 2.dp.toPx(), StrokeCap.Round)
         }
     }
 }

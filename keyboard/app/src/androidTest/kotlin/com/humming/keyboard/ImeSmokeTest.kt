@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.provider.Settings
@@ -147,25 +148,13 @@ class ImeSmokeTest {
         device.wait(Until.findObject(editor), TIMEOUT)?.text = originalText
         val originalEditor = editor.text(originalText)
         assertTrue("Practice editor contains the original text", device.wait(Until.hasObject(originalEditor), TIMEOUT))
+        val micBefore = device.wait(Until.findObject(By.desc(Pattern.compile("^Dictate with Humming\\..*"))), TIMEOUT)
+        assertNotNull("Smartbar mic visible before dictation", micBefore)
+        val keyboardTopBefore = micBefore!!.visibleBounds.top
         shot("10_practice_keyboard_before_voice")
 
         try {
-            showVoiceFixture()
-            val stop = By.text("Stop")
-            assertTrue("Inline Stop visible", device.wait(Until.hasObject(stop), TIMEOUT))
-            assertTrue("Synthetic audio is labeled", device.wait(Until.hasObject(By.text("Test mode")), TIMEOUT))
-            assertTrue(
-                "The spoken preview lives in the keyboard, not the editor",
-                device.wait(Until.hasObject(By.text(VOICE_FIXTURE_TEXT)), TIMEOUT),
-            )
-            assertTrue(
-                "Keyboard input is suspended while voice owns editing",
-                device.wait(Until.gone(keyboardKey), TIMEOUT),
-            )
-            assertTrue(
-                "Voice preview did not replace the editor",
-                device.wait(Until.hasObject(originalEditor), TIMEOUT),
-            )
+            assertInlineVoiceActive(keyboardKey, originalEditor, keyboardTopBefore)
             assertMotionScreenshots()
 
             val cancel = device.wait(Until.findObject(By.text("Cancel")), TIMEOUT)
@@ -174,13 +163,58 @@ class ImeSmokeTest {
             assertTrue("Normal keyboard restored", device.wait(Until.hasObject(keyboardKey), TIMEOUT))
             assertTrue("Cancel preserved the edit field", device.wait(Until.hasObject(originalEditor), TIMEOUT))
             shot("12_practice_keyboard_after_cancel")
+        } catch (e: AssertionError) {
+            runCatching { shot("failure_voice_panel") }
+            throw e
         } finally {
             inst.runOnMainSync { HummingVoice.close() }
         }
     }
 
+    private fun assertInlineVoiceActive(
+        keyboardKey: androidx.test.uiautomator.BySelector,
+        originalEditor: androidx.test.uiautomator.BySelector,
+        keyboardTopBefore: Int,
+    ) {
+        showVoiceFixture()
+        val stop = By.text("Stop")
+        val stopFound = device.wait(Until.hasObject(stop), STOP_FIRST_WAIT_MS) || run {
+            clearA11yCache()
+            device.wait(Until.hasObject(stop), TIMEOUT)
+        }
+        assertTrue("Inline Stop visible", stopFound)
+        assertTrue("Voice orb visible", device.wait(Until.hasObject(By.desc("Stop dictating")), TIMEOUT))
+        assertTrue("Synthetic audio is labeled", device.wait(Until.hasObject(By.text("Test mode")), TIMEOUT))
+        assertTrue(
+            "The spoken preview lives in the keyboard, not the editor",
+            device.wait(Until.hasObject(By.text(VOICE_FIXTURE_TEXT)), TIMEOUT),
+        )
+        assertTrue(
+            "Keyboard keys are replaced in-scope while voice is active",
+            device.wait(Until.gone(keyboardKey), TIMEOUT),
+        )
+        val listeningNode = device.wait(Until.findObject(By.text("Listening")), TIMEOUT)
+        assertNotNull("Listening label visible", listeningNode)
+        assertTrue(
+            "Voice panel stays within keyboard scope (${listeningNode!!.visibleBounds.top} vs $keyboardTopBefore)",
+            listeningNode.visibleBounds.top >= keyboardTopBefore - SCOPE_TOLERANCE_PX,
+        )
+        assertTrue(
+            "Voice preview did not replace the editor",
+            device.wait(Until.hasObject(originalEditor), TIMEOUT),
+        )
+    }
+
+    private fun clearA11yCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            inst.uiAutomation.clearCache()
+        }
+    }
+
     private fun showVoiceFixture() {
         inst.runOnMainSync { HummingVoice.previewListening(VOICE_FIXTURE_TEXT) }
+        SystemClock.sleep(FIXTURE_SETTLE_MS)
+        clearA11yCache()
     }
 
     private fun assertMotionScreenshots() {
@@ -226,19 +260,20 @@ class ImeSmokeTest {
     }
 
     private fun captureMeterPixels(name: String): List<Int> {
-        val listening = device.wait(Until.findObject(By.text("Listening")), TIMEOUT)
-            ?: error("Listening status missing")
-        val transcript = device.wait(Until.findObject(By.text(VOICE_FIXTURE_TEXT)), TIMEOUT)
-            ?: error("Synthetic voice preview missing")
+        val orb = device.wait(Until.findObject(By.desc("Stop dictating")), TIMEOUT)
+            ?: error("Voice orb missing")
         shot(name)
         val imageFile = inst.uiAutomation.executeShellCommand("cat $SHOTS/$name.png")
         val bitmap = ParcelFileDescriptor.AutoCloseInputStream(imageFile).use(BitmapFactory::decodeStream)
             ?: error("Unable to decode $name screenshot")
         return try {
-            val top = listening.visibleBounds.bottom.coerceIn(0, bitmap.height)
-            val bottom = transcript.visibleBounds.top.coerceIn(top, bitmap.height)
+            val bounds = orb.visibleBounds
+            val left = bounds.left.coerceIn(0, bitmap.width)
+            val right = bounds.right.coerceIn(left, bitmap.width)
+            val top = bounds.top.coerceIn(0, bitmap.height)
+            val bottom = (bounds.top + (bounds.height() * ORB_SCAN_FRACTION).toInt()).coerceIn(top, bitmap.height)
             val colors = listOf(Color.parseColor("#B8385C"), Color.parseColor("#E56B8A"))
-            val heights = (0 until bitmap.width).map { x ->
+            val heights = (left until right).map { x ->
                 (top until bottom).count { y -> matchesMeterInk(bitmap.getPixel(x, y), colors) }
             }
             meterBarHeights(heights)
@@ -383,6 +418,8 @@ class ImeSmokeTest {
     private companion object {
         const val SHOTS = "/data/local/tmp/humming"
         const val TIMEOUT = 20_000L
+        const val STOP_FIRST_WAIT_MS = 5_000L
+        const val FIXTURE_SETTLE_MS = 200L
         const val STEP_TIMEOUT = 2_000L
         const val ANIMATOR_TIMEOUT = 5_000L
         const val SETUP_TIMEOUT = 45_000L
@@ -390,8 +427,10 @@ class ImeSmokeTest {
         const val ANIMATOR_SCALE = "global animator_duration_scale"
         const val ANIMATOR_POLL = 50L
         const val COLOR_TOLERANCE = 12
-        const val MIN_BARS = 8
-        const val MIN_BAR_HEIGHTS = 3
+        const val SCOPE_TOLERANCE_PX = 16
+        const val ORB_SCAN_FRACTION = 0.18f
+        const val MIN_BARS = 5
+        const val MIN_BAR_HEIGHTS = 2
         const val VOICE_FIXTURE_TEXT = "Synthetic voice preview"
         const val NEW_TASK = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
     }

@@ -287,7 +287,7 @@ fn show_main(app: &AppHandle, tab: Option<&str>) {
     }
 }
 
-fn start_dictation(app: &AppHandle, to_focused_app: bool, command_mode: bool) -> Result<(), String> {
+fn start_dictation(app: &AppHandle, to_focused_app: bool, command_mode: bool, locked: bool) -> Result<(), String> {
     let state = app.state::<AppState>();
     let _transition = state.capture_transition.lock().map_err(|_| "Dictation is unavailable.".to_string())?;
     if state.is_capturing() { return Ok(()); }
@@ -327,7 +327,15 @@ fn start_dictation(app: &AppHandle, to_focused_app: bool, command_mode: bool) ->
     if let Some(tx) = started { let _ = tx.send(()); }
     if state.copy_recovery.clear() { let _ = app.emit_to("main", "dictation-copy-offer", ()); }
     state.preview_capture.store(capture_id, Ordering::SeqCst);
-    capture_status(app, capture_id, "recording", if command_mode { "Command Mode: speak instruction" } else { "Listening" });
+    let rec_msg = match (command_mode, locked, s.whisper_mode) {
+        (true, true, _) => "Command Mode (locked · tap to stop)",
+        (true, false, _) => "Command Mode: speak instruction",
+        (false, true, true) => "Whisper listening (locked · tap to stop)",
+        (false, true, false) => "Listening (locked · tap to stop)",
+        (false, false, true) => "Whisper listening",
+        (false, false, false) => "Listening",
+    };
+    capture_status(app, capture_id, "recording", rec_msg);
     if s.audio_feedback { audio::play_cue(true); }
     if s.show_overlay && to_focused_app { show_overlay(app); }
     if s.live_preview && s.show_overlay && to_focused_app && !command_mode {
@@ -479,20 +487,17 @@ fn on_hotkey(app: &AppHandle, pressed: bool, command_mode: bool) {
         };
         match action {
             SmartAction::Noop => {}
-            SmartAction::Start => if let Err(e) = start_dictation(app, true, command_mode) { state.reset_smart(); set_status(app, "error", e); },
-            SmartAction::StartLocked => match start_dictation(app, true, locked_cmd) {
-                Ok(()) => if state.recorder.is_recording() {
-                    let msg = if locked_cmd { "Command Mode (locked · tap to stop)" } else { "Listening (locked · tap to stop)" };
-                    capture_status(app, state.preview_capture.load(Ordering::SeqCst), "recording", msg);
-                } else { state.reset_smart(); },
+            SmartAction::Start => if let Err(e) = start_dictation(app, true, command_mode, false) { state.reset_smart(); set_status(app, "error", e); },
+            SmartAction::StartLocked => match start_dictation(app, true, locked_cmd, true) {
+                Ok(()) => if !state.recorder.is_recording() { state.reset_smart(); },
                 Err(e) => { state.reset_smart(); set_status(app, "error", e); }
             },
             SmartAction::Stop => stop_dictation(app),
         }
     } else if mode == "toggle" {
-        if pressed { if recording { stop_dictation(app); } else if let Err(e) = start_dictation(app, true, command_mode) { set_status(app, "error", e); } }
+        if pressed { if recording { stop_dictation(app); } else if let Err(e) = start_dictation(app, true, command_mode, false) { set_status(app, "error", e); } }
     } else if pressed {
-        if !recording { if let Err(e) = start_dictation(app, true, command_mode) { set_status(app, "error", e); } }
+        if !recording { if let Err(e) = start_dictation(app, true, command_mode, false) { set_status(app, "error", e); } }
     } else if recording { stop_dictation(app); }
 }
 
@@ -678,7 +683,7 @@ async fn transcribe_wav_bytes(app: AppHandle, bytes: Vec<u8>, clean: Option<bool
 }
 #[tauri::command] fn dismiss_dictation_copy_offer(window: tauri::WebviewWindow, state: State<'_, AppState>, id: u32) { if window.label() == "main" { state.copy_recovery.dismiss(id); } }
 #[tauri::command] fn copy_text(text: String) -> Result<(), String> { insert::copy(&text) }
-#[tauri::command] fn test_start(app: AppHandle) -> Result<(), String> { start_dictation(&app, false, false) }
+#[tauri::command] fn test_start(app: AppHandle) -> Result<(), String> { start_dictation(&app, false, false, false) }
 #[tauri::command] fn test_stop(app: AppHandle) { stop_dictation(&app); }
 #[tauri::command] fn preview_cleanup(state: State<'_, AppState>, text: String) -> String { finalize_text(&text, &state.settings_snap()) }
 #[tauri::command]

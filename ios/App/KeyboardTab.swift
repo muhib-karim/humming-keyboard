@@ -7,6 +7,8 @@ struct KeyboardTab: View {
     @EnvironmentObject var settings: AppSettings
     @State private var tryText = ""
     @State private var autoCorrectSession = AutoCorrectSession()
+    @State private var inlineVoiceActive = false
+    @State private var baselineCommitted = ""
     @State private var banglaPadExpanded = false
     @State private var banglaInput = ""
     @State private var copiedBangla: String?
@@ -52,9 +54,38 @@ struct KeyboardTab: View {
             }
             .background(Brand.paper)
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                KeyboardView(dictation: dictation.committed, showGlobe: true, onInsert: applyPreviewInsert,
-                             onBackspace: applyPreviewBackspace,
-                             onInsertDictation: { autoCorrectSession.invalidatePending(); tryText += $0 })
+                KeyboardView(
+                    dictation: dictation.committed,
+                    showGlobe: true,
+                    onInsert: applyPreviewInsert,
+                    onBackspace: applyPreviewBackspace,
+                    onInsertDictation: { autoCorrectSession.invalidatePending(); tryText += $0 },
+                    voicePhase: inlineVoiceActive ? dictation.phase : .idle,
+                    voicePartial: dictation.partial,
+                    voiceLevels: dictation.waveLevels,
+                    voiceLevel: dictation.currentLevel,
+                    onMicTap: handleMicTap,
+                    onVoiceCancel: {
+                        inlineVoiceActive = false
+                        dictation.cancelCurrent()
+                    }
+                )
+            }
+            .onChange(of: dictation.phase) { newPhase in
+                guard inlineVoiceActive, newPhase == .idle else { return }
+                let latest = dictation.committed
+                let appended: String
+                if latest.hasPrefix(baselineCommitted) {
+                    appended = String(latest.dropFirst(baselineCommitted.count)).trimmingCharacters(in: .whitespaces)
+                } else {
+                    appended = latest
+                }
+                if !appended.isEmpty {
+                    autoCorrectSession.invalidatePending()
+                    if !tryText.isEmpty && !tryText.hasSuffix(" ") && !tryText.hasSuffix("\n") { tryText += " " }
+                    tryText += appended
+                }
+                inlineVoiceActive = false
             }
             .atelierNavBar("Keyboard")
         }
@@ -91,6 +122,14 @@ struct KeyboardTab: View {
             HStack(spacing: 8) { AtelierHeading(text: "Bangla Phonetic Quick Pad"); Spacer(minLength: 8); AtelierPill(text: "Avro · Offline") }
         }
         .tint(Brand.accentText).atelierCard()
+    }
+
+    private func handleMicTap() {
+        if !inlineVoiceActive {
+            inlineVoiceActive = true
+            baselineCommitted = dictation.committed
+        }
+        dictation.toggle()
     }
 
     private func applyPreviewInsert(_ text: String) {

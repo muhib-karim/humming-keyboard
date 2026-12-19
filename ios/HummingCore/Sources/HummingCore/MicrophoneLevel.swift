@@ -15,3 +15,37 @@ public enum MicrophoneLevel {
         return Float(min(1, max(0, (db + 60) / 48)))
     }
 }
+
+/// Fixed-length trailing ring of sanitized microphone levels for the radial voice orb.
+public struct VoiceWaveBuffer: Equatable, Sendable {
+    public static let barCount = 32
+    public private(set) var samples: [Float]
+    public private(set) var current: Float = 0
+
+    public init() {
+        samples = Array(repeating: 0, count: Self.barCount)
+    }
+
+    public mutating func push(_ rawLevel: Float) {
+        let clamped = rawLevel.isFinite ? min(1, max(0, rawLevel)) : 0
+        current = clamped
+        if samples.count >= Self.barCount {
+            samples.removeFirst(samples.count - Self.barCount + 1)
+        }
+        samples.append(clamped)
+    }
+
+    public mutating func reset() {
+        samples = Array(repeating: 0, count: Self.barCount)
+        current = 0
+    }
+
+    /// Deterministic non-zero waveform used only in simulator UI-test fixtures.
+    public static func demoSamples() -> [Float] {
+        (0..<barCount).map { i in
+            let wave = abs(sin(Double(i) * 0.55))
+            let weight = 0.5 + 0.5 * Double((i * 37) % 11) / 10.0
+            return Float(min(1, max(0.22, 0.22 + 0.64 * wave * weight)))
+        }
+    }
+}

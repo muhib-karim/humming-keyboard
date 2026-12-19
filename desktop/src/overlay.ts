@@ -1,5 +1,5 @@
 import { listen } from "@tauri-apps/api/event";
-import { describeCapture, draftTail, formatElapsed } from "./overlay-model";
+import { describeCapture, draftTail, formatElapsed, isLockedStatus } from "./overlay-model";
 import { makeLevelMeter } from "./level-meter";
 import { CaptureEventGate, recordingClock } from "./capture-events";
 import { initTheme } from "./theme";
@@ -10,16 +10,15 @@ initTheme();
 const strip = document.querySelector<HTMLElement>(".bar")!;
 const status = document.getElementById("status")!;
 const modeLabel = document.getElementById("mode")!;
+const lockBadge = document.getElementById("lock-badge")!;
 const timer = document.getElementById("timer")!;
 const detail = document.getElementById("detail")!;
 const detailText = document.getElementById("detail-text")!;
 const capture = new CaptureEventGate();
-let state: CaptureState = "ready", mode: Mode = "dictate", draft = "", receivingInput = false;
+let state: CaptureState = "ready", mode: Mode = "dictate", draft = "";
 
 const meter = makeLevelMeter(document.getElementById("meter")!, (present) => {
-  receivingInput = present;
   strip.dataset.input = present ? "live" : "waiting";
-  if (state === "recording") renderRecordingDetail();
 });
 const clock = recordingClock(
   () => performance.now(),
@@ -33,7 +32,7 @@ function setDetail(kind: "draft" | "hint", text: string) {
 }
 function renderRecordingDetail() {
   if (draft) setDetail("draft", draft);
-  else setDetail("hint", receivingInput ? "Speak when you’re ready." : "Waiting for microphone input…");
+  else setDetail("hint", "");
 }
 
 function onStatus(value: OverlayStatus & { capture_id: number }) {
@@ -45,15 +44,22 @@ function onStatus(value: OverlayStatus & { capture_id: number }) {
   const nextMode = mode === "command" ? "Command" : mode === "whisper" ? "Whisper" : "Dictate";
   if (modeLabel.textContent !== nextMode) modeLabel.textContent = nextMode;
   modeLabel.hidden = mode === "dictate" || (state !== "recording" && value.state !== "transcribing");
+  lockBadge.hidden = !(state === "recording" && isLockedStatus(value));
 
-  if (state === "recording") { timer.hidden = false; draft = ""; meter.reset(); clock.start(); return; }
+  if (state === "recording") {
+    timer.hidden = false; draft = "";
+    meter.setMode("recording");
+    renderRecordingDetail();
+    clock.start();
+    return;
+  }
   const seconds = clock.stop();
-  draft = ""; meter.reset();
-  // A transcription can take time, but the timer describes capture, not work.
-  const finishing = value.state === "transcribing" && seconds !== undefined;
-  if (finishing) timer.textContent = formatElapsed(seconds);
-  timer.hidden = !finishing;
-  setDetail("hint", value.state === "transcribing" ? "Finishing your words…" : next.hint);
+  draft = "";
+  const finishing = value.state === "transcribing";
+  if (finishing && seconds !== undefined) timer.textContent = formatElapsed(seconds);
+  timer.hidden = !(finishing && seconds !== undefined);
+  meter.setMode(finishing ? "processing" : "idle");
+  setDetail("hint", finishing ? "Finishing your words…" : next.hint);
 }
 
 void Promise.all([
@@ -62,7 +68,7 @@ void Promise.all([
   listen<OverlayStatus & { capture_id: number }>("capture-status", ({ payload }) => onStatus(payload)),
 ]).catch((error: unknown) => {
   clock.stop(); state = "error"; document.body.dataset.state = state;
-  status.textContent = "Could not finish"; timer.hidden = true; modeLabel.hidden = true; meter.reset();
+  status.textContent = "Could not finish"; timer.hidden = true; modeLabel.hidden = true; lockBadge.hidden = true; meter.setMode("idle");
   setDetail("hint", "Open Humming for details.");
   console.error("Humming overlay could not subscribe to dictation status", error);
 });

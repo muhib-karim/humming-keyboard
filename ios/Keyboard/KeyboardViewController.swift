@@ -9,6 +9,7 @@ final class KeyboardViewController: UIInputViewController {
     private var lastDictationDocument: UUID?
     private let autoCorrectSession = AutoCorrectSession()
     private var isApplyingEdit = false
+    private var handoffNotice: String?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -44,8 +45,54 @@ final class KeyboardViewController: UIInputViewController {
                 self.autoCorrectSession.invalidatePending()
                 self.textDocumentProxy.insertText(s)
             },
-            onInsertDictation: { [weak self] s in self?.insertDictation(s) }
+            onInsertDictation: { [weak self] s in self?.insertDictation(s) },
+            voiceHandoffNotice: handoffNotice,
+            onMicTap: { [weak self] in self?.handleMicTap() },
+            onDismissNotice: { [weak self] in self?.showHandoffNotice(nil) }
         )
+    }
+
+    private func showHandoffNotice(_ message: String?) {
+        handoffNotice = message
+        host?.rootView = makeView()
+    }
+
+    private func handleMicTap() {
+        guard hasFullAccess else {
+            showHandoffNotice("Enable Allow Full Access in Settings > Keyboards > Humming for one-tap mic handoff, or dictate in the Humming app.")
+            return
+        }
+        guard let url = URL(string: "humming://dictate") else { return }
+        extensionContext?.open(url) { [weak self] opened in
+            guard !opened else { return }
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                if !self.openViaResponderChain(url) {
+                    self.showHandoffNotice("Couldn't open Humming automatically. Open the Humming app to dictate.")
+                }
+            }
+        }
+    }
+
+    private func openViaResponderChain(_ url: URL) -> Bool {
+        let selOptions = NSSelectorFromString("openURL:options:completionHandler:")
+        let selLegacy = NSSelectorFromString("openURL:")
+        var responder: UIResponder? = self
+        while let current = responder {
+            if current.responds(to: selOptions) {
+                let method = current.method(for: selOptions)
+                typealias OpenFn = @convention(c) (AnyObject, Selector, NSURL, NSDictionary, AnyObject?) -> Void
+                let open = unsafeBitCast(method, to: OpenFn.self)
+                open(current, selOptions, url as NSURL, NSDictionary(), nil)
+                return true
+            }
+            if current.responds(to: selLegacy) {
+                _ = current.perform(selLegacy, with: url)
+                return true
+            }
+            responder = current.next
+        }
+        return false
     }
 
     private func applyInsert(_ s: String) {

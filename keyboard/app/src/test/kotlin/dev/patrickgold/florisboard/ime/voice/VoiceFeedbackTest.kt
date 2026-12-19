@@ -59,4 +59,25 @@ class VoiceFeedbackTest {
         assertEquals(VoiceFeedback.RECOVERY, VoiceFeedback.from(VoiceState.Phase.RECOVERABLE, -1))
         assertEquals(VoiceFeedback.NO_SPEECH, VoiceFeedback.from(VoiceState.Phase.NO_SPEECH, -1))
     }
+
+    @Test
+    fun radialLevelMapsNewestSampleFirstAndSanitizesInvalidValues() {
+        val samples = listOf(0.2f, 0.7f)
+        assertEquals(0.7f, VoiceWaveform.radialLevel(samples, 0), 0f)
+        assertEquals(0.2f, VoiceWaveform.radialLevel(samples, 1), 0f)
+        assertEquals(0f, VoiceWaveform.radialLevel(samples, 2), 0f)
+        assertEquals(0f, VoiceWaveform.radialLevel(samples, -1), 0f)
+        assertEquals(0f, VoiceWaveform.radialLevel(samples, VoiceWaveform.RADIAL_BAR_COUNT), 0f)
+        assertEquals(0f, VoiceWaveform.radialLevel(listOf(Float.NaN), 0), 0f)
+        assertEquals(0f, VoiceWaveform.radialLevel(listOf(Float.POSITIVE_INFINITY), 0), 0f)
+        assertEquals(0f, VoiceWaveform.radialLevel(listOf(-2f), 0), 0f)
+        assertEquals(1f, VoiceWaveform.radialLevel(listOf(3f), 0), 0f)
+    }
+
+    @Test
+    fun compactPanelThresholdFollowsKeyboardHeight() {
+        assertTrue(isCompactVoicePanel(180f))
+        assertFalse(isCompactVoicePanel(220f))
+        assertFalse(isCompactVoicePanel(280f))
+    }
 }

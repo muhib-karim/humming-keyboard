@@ -21,9 +21,7 @@ enum Demo {
 #endif
 
 struct RootView: View {
-    #if DEBUG && targetEnvironment(simulator)
     @EnvironmentObject var dictation: Dictation
-    #endif
     @State private var tab = 0
 
     var body: some View {
@@ -31,6 +29,11 @@ struct RootView: View {
             DictateView().tabItem { Label("Dictate", systemImage: "mic.fill") }.tag(0)
             KeyboardTab().tabItem { Label("Keyboard", systemImage: "keyboard") }.tag(1)
             SettingsView().tabItem { Label("Settings", systemImage: "gearshape") }.tag(2)
+        }
+        .onOpenURL { url in
+            guard url.scheme?.lowercased() == "humming", url.host?.lowercased() == "dictate" else { return }
+            tab = 0
+            dictation.startFromKeyboardHandoff()
         }
         #if DEBUG && targetEnvironment(simulator)
         .onAppear {
