@@ -73,6 +73,7 @@ private const val SPINNER_STROKE_DP = 2
 private const val ICON_DP = 20
 private const val DOT_SCOPE_MIN_WIDTH_DP = 76
 private const val TEST_BADGE_ALPHA = 0.14f
+private const val TEST_MODE_LABEL = "Test mode"
 
 internal data class VoiceStripColors(
     val bg: Color,
@@ -162,6 +163,7 @@ internal fun voiceCapsuleWell(
     modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(PILL_CORNER_PERCENT)
+    val isPureWaveform = isFullWidthWaveform(state, feedback)
     Row(
         modifier = modifier
             .fillMaxHeight()
@@ -169,8 +171,9 @@ internal fun voiceCapsuleWell(
             .clip(shape)
             .background(colors.surface)
             .border(1.dp, colors.line, shape)
+            .semantics { if (state.routeLabel.isNotBlank()) contentDescription = state.routeLabel }
             .then(if (feedback == VoiceFeedback.ERROR) Modifier.clickable(onClick = onErrorTap) else Modifier)
-            .padding(horizontal = 10.dp),
+            .padding(horizontal = if (isPureWaveform) 8.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -194,18 +197,43 @@ internal fun voiceCapsuleWell(
     }
 }
 
+private fun isFullWidthWaveform(state: VoiceState, feedback: VoiceFeedback): Boolean =
+    state.routeLabel != TEST_MODE_LABEL &&
+        scopeModeFor(feedback) != ScopeMode.IDLE &&
+        ValueAnimator.areAnimatorsEnabled()
+
 @Composable
 private fun androidx.compose.foundation.layout.RowScope.voiceActiveWell(
     state: VoiceState,
     feedback: VoiceFeedback,
     colors: VoiceStripColors,
 ) {
+    val scopeMode = scopeModeFor(feedback)
+    when {
+        state.routeLabel == TEST_MODE_LABEL -> voiceTestModeWell(state, feedback, colors, scopeMode)
+        scopeMode != ScopeMode.IDLE && ValueAnimator.areAnimatorsEnabled() -> voiceDotScopeCanvas(
+            mode = scopeMode,
+            levels = state.levels,
+            tick = state.levelTick,
+            dotColor = colors.accent,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+        )
+        else -> voiceReducedMotionWell(state, feedback, colors)
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.voiceTestModeWell(
+    state: VoiceState,
+    feedback: VoiceFeedback,
+    colors: VoiceStripColors,
+    scopeMode: ScopeMode,
+) {
     val hasDraft = feedback == VoiceFeedback.LISTENING && !state.incognito && state.transcript.isNotBlank()
     val labelText = activeWellLabel(state, feedback, hasDraft)
-    val scopeMode = scopeModeFor(feedback)
-    if (state.routeLabel.isNotBlank()) {
-        voiceRouteBadge(state.routeLabel, colors)
-    }
+    voiceRouteBadge(state.routeLabel, colors)
     Text(
         text = labelText,
         color = if (hasDraft) colors.ink else colors.muted,
@@ -234,14 +262,38 @@ private fun androidx.compose.foundation.layout.RowScope.voiceActiveWell(
 }
 
 @Composable
+private fun androidx.compose.foundation.layout.RowScope.voiceReducedMotionWell(
+    state: VoiceState,
+    feedback: VoiceFeedback,
+    colors: VoiceStripColors,
+) {
+    val hasDraft = feedback == VoiceFeedback.LISTENING && !state.incognito && state.transcript.isNotBlank()
+    val labelText = activeWellLabel(state, feedback, hasDraft)
+    Text(
+        text = labelText,
+        color = if (hasDraft) colors.ink else colors.muted,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Medium,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+            .weight(1f)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+    )
+    if (feedback == VoiceFeedback.LISTENING) {
+        voiceElapsed(state.startedAt, colors.muted)
+    }
+}
+
+@Composable
 private fun voiceRouteBadge(label: String, colors: VoiceStripColors) {
     val badgeColor = when (label) {
-        "Test mode" -> colors.accent
+        TEST_MODE_LABEL -> colors.accent
         "Connected" -> colors.rec
         else -> colors.muted
     }
     val badgeBg = when (label) {
-        "Test mode" -> colors.accent.copy(alpha = TEST_BADGE_ALPHA)
+        TEST_MODE_LABEL -> colors.accent.copy(alpha = TEST_BADGE_ALPHA)
         "Connected" -> colors.rec.copy(alpha = TEST_BADGE_ALPHA)
         else -> colors.surface2
     }

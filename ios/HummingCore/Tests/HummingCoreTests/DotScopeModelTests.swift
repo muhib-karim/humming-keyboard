@@ -69,9 +69,10 @@ final class DotScopeModelTests: XCTestCase {
         let tick = 5
         let rowOffset = 1
 
-        let expectedWave = Float(0.9) * sin(Float(col + tick) * 0.55) * 2.65
-        let expectedEdge = max(0, min(1, 1 - abs(Float(rowOffset) - expectedWave)))
-        let expectedAlpha = (26.0 + 220.0 * expectedEdge) / 255.0
+        let ripple: Float = 0.72 + 0.28 * sin(Float(col + tick) * 0.55)
+        let span = Float(0.9) * 3.1 * ripple
+        let lit = max(0, min(1, (span - Float(abs(rowOffset)) + 0.85) / 1.85))
+        let expectedAlpha = (20.0 + 235.0 * lit) / 255.0
 
         let actual = DotScopeModel.dotAlpha(
             col: col,
@@ -83,7 +84,18 @@ final class DotScopeModelTests: XCTestCase {
             sweepPos: 0,
             breath: 0
         )
+        let mirror = DotScopeModel.dotAlpha(
+            col: col,
+            cols: cols,
+            rowOffset: -rowOffset,
+            levels: levels,
+            tick: tick,
+            mode: .recording,
+            sweepPos: 0,
+            breath: 0
+        )
         XCTAssertEqual(actual, expectedAlpha, accuracy: 0.0001)
+        XCTAssertEqual(actual, mirror, accuracy: 0.0001)
     }
 
     func testPreparingBreathesCenterRowOnly() {

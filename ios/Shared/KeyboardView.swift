@@ -113,18 +113,20 @@ struct KeyboardView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Cancel dictation")
 
-            HStack(spacing: 8) {
-                Text(voiceStripText)
-                    .font(.footnote.weight(voicePartial.isEmpty ? .regular : .medium))
-                    .foregroundColor(voicePartial.isEmpty ? Brand.muted : Brand.ink)
-                    .lineLimit(1)
-                    .truncationMode(.head)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                DotScopeView(phase: voicePhase, levels: voiceLevels, tick: voiceTick)
-                    .frame(width: 72, height: 32)
+            Group {
+                if !reduceMotion && !isUnavailableVoicePhase {
+                    DotScopeView(phase: voicePhase, levels: voiceLevels, tick: voiceTick)
+                        .frame(maxWidth: .infinity, minHeight: 32, maxHeight: 32)
+                } else {
+                    Text(voiceStripText)
+                        .font(.footnote.weight(voicePartial.isEmpty ? .regular : .medium))
+                        .foregroundColor(voicePartial.isEmpty ? Brand.muted : Brand.ink)
+                        .lineLimit(1)
+                        .truncationMode(.head)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
-            .padding(.horizontal, 12)
+            .padding(.horizontal, !reduceMotion && !isUnavailableVoicePhase ? 8 : 12)
             .frame(height: 34)
             .frame(maxWidth: .infinity)
             .background {
@@ -436,6 +438,11 @@ struct KeyboardView: View {
             .accessibilityLabel("\u{232B}")
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { onBackspace() }
+    }
+
+    private var isUnavailableVoicePhase: Bool {
+        if case .unavailable = voicePhase { return true }
+        return false
     }
 
     private var voiceStripText: String {

@@ -48,9 +48,15 @@ public enum DotScopeModel {
             let sampleIndex = levels.count - cols + col
             let rawLevel = (sampleIndex >= 0 && sampleIndex < levels.count) ? levels[sampleIndex] : 0
             let level = clampUnit(rawLevel)
-            let wave = level * sin(Float(col &+ tick) * 0.55) * 2.65
-            let edge = max(0, min(1, 1 - abs(Float(rowOffset) - wave)))
-            alpha = (26.0 + 220.0 * edge) / 255.0
+            let ripple: Float = 0.72 + 0.28 * sin(Float(col &+ tick) * 0.55)
+            let span = level * 3.1 * ripple
+            let lit: Float
+            if rowOffset == 0 {
+                lit = 0.35 + 0.65 * clampUnit(level * ripple)
+            } else {
+                lit = clampUnit((span - Float(abs(rowOffset)) + 0.85) / 1.85)
+            }
+            alpha = (20.0 + 235.0 * lit) / 255.0
 
         case .processing:
             let s = clampUnit(sweepPos)

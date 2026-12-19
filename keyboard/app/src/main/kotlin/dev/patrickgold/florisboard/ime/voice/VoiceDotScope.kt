@@ -39,10 +39,15 @@ internal object DotScopeMath {
     const val HALF_ROWS = 3
 
     private const val WAVE_FREQ = 0.55f
-    private const val WAVE_AMPLITUDE = 2.65f
-    private const val BASE_ALPHA = 26f
-    private const val EDGE_ALPHA = 220f
+    private const val WAVE_AMPLITUDE = 3.1f
+    private const val BASE_ALPHA = 20f
+    private const val EDGE_ALPHA = 235f
     private const val ALPHA_SCALE = 255f
+    private const val CENTER_IDLE = 0.35f
+    private const val RIPPLE_BASE = 0.72f
+    private const val RIPPLE_AMP = 0.28f
+    private const val EDGE_BIAS = 0.85f
+    private const val EDGE_SPREAD = 1.85f
     private const val BREATH_BASE = 0.25f
     private const val BREATH_RANGE = 0.55f
     private const val BREATH_SIDE = 0.08f
@@ -59,6 +64,18 @@ internal object DotScopeMath {
         mode: ScopeMode,
         sweepPos: Float,
         breath: Float,
+    ): Float = dotAlphaFloat(col, cols, rowOffset, levels, tick.toFloat(), mode, sweepPos, breath)
+
+    @Suppress("LongParameterList") // Matches canonical pure dot shader signature.
+    fun dotAlphaFloat(
+        col: Int,
+        cols: Int,
+        rowOffset: Int,
+        levels: List<Float>,
+        tick: Float,
+        mode: ScopeMode,
+        sweepPos: Float,
+        breath: Float,
     ): Float {
         val invalidCol = cols <= 0 || col !in 0 until cols
         if (invalidCol || abs(rowOffset) > HALF_ROWS) return 0f
@@ -70,12 +87,18 @@ internal object DotScopeMath {
         }.coerceIn(0f, 1f)
     }
 
-    private fun listeningAlpha(col: Int, cols: Int, rowOffset: Int, levels: List<Float>, tick: Long): Float {
+    private fun listeningAlpha(col: Int, cols: Int, rowOffset: Int, levels: List<Float>, tick: Float): Float {
         val raw = levels.getOrNull(levels.size - cols + col)
         val level = if (raw != null && raw.isFinite()) raw.coerceIn(0f, 1f) else 0f
-        val wave = level * sin((col + tick).toFloat() * WAVE_FREQ) * WAVE_AMPLITUDE
-        val edge = (1f - abs(rowOffset - wave)).coerceIn(0f, 1f)
-        return (BASE_ALPHA + EDGE_ALPHA * edge) / ALPHA_SCALE
+        val safeTick = if (tick.isFinite()) tick else 0f
+        val ripple = RIPPLE_BASE + RIPPLE_AMP * sin((col.toFloat() + safeTick) * WAVE_FREQ)
+        val span = level * WAVE_AMPLITUDE * ripple
+        val lit = if (rowOffset == 0) {
+            CENTER_IDLE + (1f - CENTER_IDLE) * (level * ripple).coerceIn(0f, 1f)
+        } else {
+            ((span - abs(rowOffset).toFloat() + EDGE_BIAS) / EDGE_SPREAD).coerceIn(0f, 1f)
+        }
+        return (BASE_ALPHA + EDGE_ALPHA * lit) / ALPHA_SCALE
     }
 
     private fun preparingAlpha(rowOffset: Int, breath: Float): Float {
@@ -96,13 +119,16 @@ internal object DotScopeMath {
     }
 }
 
-private const val DOT_STEP_DP = 5f
-private const val DOT_RADIUS_DP = 1f
+private const val DOT_STEP_X_DP = 4.8f
+private const val DOT_STEP_Y_DP = 4.2f
+private const val DOT_RADIUS_DP = 1.45f
+private const val RADIUS_MIN_SCALE = 0.72f
+private const val RADIUS_ALPHA_BOOST = 0.38f
 private const val HALF = 0.5f
 private const val BREATH_MS = 1400
 private const val SWEEP_MS = 1100
-private const val PHASE_CYCLE_MS = 2400
-private const val PHASE_TICKS = 12f
+private const val PHASE_CYCLE_MS = 1800
+private const val PHASE_TICKS = 11.423973f // 2 * PI / 0.55 for seamless wrap.
 private const val TWO_PI = 2f * PI.toFloat()
 
 private class ScopeAnimations(val breath: State<Float>, val sweep: State<Float>, val phase: State<Float>)
@@ -157,19 +183,20 @@ internal fun voiceDotScopeCanvas(
     val animations = rememberScopeAnimations(mode)
     Canvas(modifier = modifier.semantics { contentDescription = "Voice waveform" }) {
         if (!ValueAnimator.areAnimatorsEnabled() || mode == ScopeMode.IDLE) return@Canvas
-        val stepPx = DOT_STEP_DP.dp.toPx()
+        val stepXPx = DOT_STEP_X_DP.dp.toPx()
+        val stepYPx = DOT_STEP_Y_DP.dp.toPx()
         val radiusPx = DOT_RADIUS_DP.dp.toPx()
-        val cols = floor(size.width / stepPx).toInt().coerceAtLeast(0)
+        val cols = floor(size.width / stepXPx).toInt().coerceAtLeast(0)
         if (cols == 0) return@Canvas
-        val startX = (size.width - (cols - 1) * stepPx) * HALF
+        val startX = (size.width - (cols - 1) * stepXPx) * HALF
         val centerY = size.height * HALF
         val breathValue = (sin(animations.breath.value) + 1f) * HALF
         val sweepValue = animations.sweep.value
-        val effectiveTick = tick + animations.phase.value.toLong()
+        val effectiveTick = tick.toFloat() + animations.phase.value
         for (col in 0 until cols) {
-            val x = startX + col * stepPx
+            val x = startX + col * stepXPx
             for (rowOffset in -DotScopeMath.HALF_ROWS..DotScopeMath.HALF_ROWS) {
-                val alpha = DotScopeMath.dotAlpha(
+                val alpha = DotScopeMath.dotAlphaFloat(
                     col = col,
                     cols = cols,
                     rowOffset = rowOffset,
@@ -182,8 +209,8 @@ internal fun voiceDotScopeCanvas(
                 if (alpha > 0f) {
                     drawCircle(
                         color = dotColor.copy(alpha = alpha),
-                        radius = radiusPx,
-                        center = Offset(x, centerY + rowOffset * stepPx),
+                        radius = radiusPx * (RADIUS_MIN_SCALE + RADIUS_ALPHA_BOOST * alpha),
+                        center = Offset(x, centerY + rowOffset * stepYPx),
                     )
                 }
             }

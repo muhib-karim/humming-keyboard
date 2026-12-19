@@ -18,6 +18,7 @@ class WavRecorder(
 ) {
     companion object {
         const val SAMPLE_RATE = 16_000
+        private const val READ_CHUNK_BYTES = 1024
     }
 
     @Volatile private var running = false
@@ -103,7 +104,7 @@ class WavRecorder(
         running = true
         val maxBytes = if (maxSeconds > 0) SAMPLE_RATE * 2L * maxSeconds else Long.MAX_VALUE
         thread = Thread({
-            val buf = ByteArray(bufSize)
+            val buf = ByteArray(minOf(bufSize, READ_CHUNK_BYTES))
             while (running) {
                 val n = rec.read(buf, 0, buf.size)
                 if (n > 0) {

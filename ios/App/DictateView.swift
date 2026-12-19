@@ -75,20 +75,25 @@ struct DictateView: View {
                 .accessibilityLabel("Cancel dictation")
             }
 
-            HStack(spacing: 10) {
-                if dictation.phase == .listening {
-                    DictationElapsedLabel(color: palette.muted)
+            Group {
+                if !reduceMotion && active {
+                    DotScopeView(phase: dictation.phase, levels: dictation.waveLevels, tick: dictation.levelTick)
+                        .frame(maxWidth: .infinity, minHeight: 32, maxHeight: 32)
                 } else {
-                    Text(phaseCopy.capsuleHint)
-                        .font(.system(.caption, design: .monospaced).weight(.medium))
-                        .foregroundColor(palette.muted)
-                        .lineLimit(1)
+                    HStack(spacing: 10) {
+                        if dictation.phase == .listening {
+                            DictationElapsedLabel(color: palette.muted)
+                        } else {
+                            Text(phaseCopy.capsuleHint)
+                                .font(.system(.caption, design: .monospaced).weight(.medium))
+                                .foregroundColor(palette.muted)
+                                .lineLimit(1)
+                        }
+                        Spacer(minLength: 4)
+                    }
                 }
-                Spacer(minLength: 4)
-                DotScopeView(phase: dictation.phase, levels: dictation.waveLevels, tick: dictation.levelTick)
-                    .frame(minWidth: 72, maxWidth: .infinity, minHeight: 32, maxHeight: 32)
             }
-            .padding(.horizontal, 14)
+            .padding(.horizontal, !reduceMotion && active ? 10 : 14)
             .frame(height: 44)
             .frame(maxWidth: .infinity)
             .background {

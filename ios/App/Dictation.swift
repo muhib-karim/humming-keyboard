@@ -134,7 +134,7 @@ final class Dictation: ObservableObject {
         waveLevels = waveBuffer.samples
         currentLevel = 0
         levelTick = 0
-        levelTimer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
+        levelTimer = Timer.scheduledTimer(withTimeInterval: 0.032, repeats: true) { [weak self] _ in
             guard let self = self else { return }
             guard let next = self.takeMicrophoneLevel() else { return }
             self.waveBuffer.push(next)

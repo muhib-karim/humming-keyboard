@@ -10,6 +10,7 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlin.math.sqrt
 
 /** Opt-in online speech mode via Android's [SpeechRecognizer] (off by default). */
 class OnlineSession(
@@ -32,7 +33,7 @@ class OnlineSession(
     companion object {
         private const val RMS_OFFSET = 2f
         private const val RESTART_DELAY_MS = 150L
-        private const val RMS_RANGE = 12f
+        private const val RMS_RANGE = 10f
         fun available(ctx: Context): Boolean = SpeechRecognizer.isRecognitionAvailable(ctx)
         private val RESTART = setOf(
             SpeechRecognizer.ERROR_NO_MATCH,
@@ -52,7 +53,7 @@ class OnlineSession(
     private val listener = object : RecognitionListener {
         override fun onReadyForSpeech(params: Bundle?) = Unit
         override fun onBeginningOfSpeech() = Unit
-        override fun onRmsChanged(rmsdB: Float) = onLevel(((rmsdB + RMS_OFFSET) / RMS_RANGE).coerceIn(0f, 1f))
+        override fun onRmsChanged(rmsdB: Float) = onLevel(sqrt(((rmsdB + RMS_OFFSET) / RMS_RANGE).coerceIn(0f, 1f)))
         override fun onBufferReceived(buffer: ByteArray?) = Unit
         override fun onEndOfSpeech() = Unit
         override fun onEvent(eventType: Int, params: Bundle?) = Unit

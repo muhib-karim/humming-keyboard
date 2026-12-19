@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.3.1] - 2026-12-19
+
+Full-width, ultra-responsive symmetric dot-matrix waveform strip across Android, iOS, Desktop, and Rust Core. Versions: Android `3.3.1` (`versionCode 3301`), desktop / core / `humming-core-fast` `3.3.1`, iOS `3.3.1` (build `3301`).
+
+- **Full-Width Dictation Waveform Strip (`keyboard/`, `ios/`)**: During active normal-motion dictation, the capsule pill left of `✕` and `✓` now dedicates **100% of its width** to the live 7-row dot-matrix waveform (removing the `[Connected]`/`[On-device]` badge, `"Listening"` label, live draft text, and timer clutter while preserving TalkBack route semantics, reduced-motion calm status fallback, and synthetic debug preview labels). Also applies to Android's Quick Settings bottom sheet and iOS `DictateView`'s bottom dock.
+- **Bold Symmetric Column-Fill & 31 FPS Metering (`keyboard/`, `ios/`, `desktop/`, `rust/humming-core/`)**: Replaced the single-dot sine curve with a symmetric vertical column-fill waveform featuring alpha-scaled dot radii (`1.45dp` / `1.45pt`), tighter vertical spacing, seamless `2π/0.55` phase wrapping, **96-sample** Android / **64-sample** iOS level buffers, **32 ms (~31 FPS)** `WavRecorder` read chunks and `VoiceLevelMeter` updates (`LEVEL_GAIN = 20.0`), **32 ms** iOS level timer, and a perceptual `sqrt` RMS curve for Android Connected (`SpeechRecognizer`) mode.
+
 ## [3.3.0] - 2026-12-19
 
 Unified **Hex-style Suggestion-Strip Dot-Matrix Voice UI** across all five platforms (keys stay stationary and visible while dictating), shared **Spoken Numbers ITN** (57 cross-platform parity vectors), **FastAnything** zero-regex core extensions, **Ctrl/Cmd+K Quick Palette**, **Tray Speech Model Switcher**, **`POST /v1/process` + 11-tool MCP**, and Hex mobile keyboard ergonomics (`SteadyStrip`, spacebar trackpad, delete-slide, undo dictation, `JustCopied`, push-to-talk, Quick Settings tile, offline synthesized sound cues). Versions: Android `3.3.0` (`versionCode 3300`), desktop / core / `humming-core-fast` `3.3.0`, iOS `3.3.0` (build `3300`).

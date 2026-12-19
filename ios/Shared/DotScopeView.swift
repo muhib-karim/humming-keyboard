@@ -27,10 +27,11 @@ struct DotScopeView: View {
             let t = timeline.date.timeIntervalSinceReferenceDate
             Canvas { ctx, size in
                 guard !reduceMotion, mode != .idle else { return }
-                let step: CGFloat = 5
-                let radius: CGFloat = 1
-                let cols = max(1, Int(size.width / step))
-                let usedWidth = CGFloat(cols - 1) * step
+                let stepX: CGFloat = 4.8
+                let stepY: CGFloat = 4.2
+                let baseRadius: CGFloat = 1.45
+                let cols = max(1, Int(size.width / stepX))
+                let usedWidth = CGFloat(cols - 1) * stepX
                 let startX = (size.width - usedWidth) * 0.5
                 let centerY = size.height * 0.5
                 let breath = Float((sin(t * 2.4) + 1) * 0.5)
@@ -39,10 +40,9 @@ struct DotScopeView: View {
                 let effectiveTick = mode == .recording ? (tick > 0 ? tick : Int(t * 20)) : 0
 
                 for col in 0..<cols {
-                    let x = startX + CGFloat(col) * step
+                    let x = startX + CGFloat(col) * stepX
                     for rowOffset in -DotScopeModel.halfRows...DotScopeModel.halfRows {
-                        let y = centerY + CGFloat(rowOffset) * step
-                        guard y - radius >= 0, y + radius <= size.height else { continue }
+                        let y = centerY + CGFloat(rowOffset) * stepY
                         let alpha = DotScopeModel.dotAlpha(
                             col: col,
                             cols: cols,
@@ -54,6 +54,8 @@ struct DotScopeView: View {
                             breath: breath
                         )
                         guard alpha > 0.004 else { continue }
+                        let radius = baseRadius * (0.72 + 0.38 * CGFloat(alpha))
+                        guard y - radius >= 0, y + radius <= size.height else { continue }
                         let rect = CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2)
                         ctx.fill(Path(ellipseIn: rect), with: .color(Brand.accent.opacity(Double(alpha))))
                     }

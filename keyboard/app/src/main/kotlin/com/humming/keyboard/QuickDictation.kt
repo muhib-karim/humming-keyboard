@@ -288,7 +288,7 @@ class QuickDictationActivity : ComponentActivity() {
     }
 
     private companion object {
-        const val LEVEL_HISTORY = 40
+        const val LEVEL_HISTORY = 96
         const val MS_PER_SECOND = 1000L
         const val CLOSE_DELAY_MS = 1200L
     }
