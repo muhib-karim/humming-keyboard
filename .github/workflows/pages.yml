@@ -9,7 +9,8 @@ name: pages
 on:
   push:
     branches: ["main"]
-    paths: ["play/site/**", "docs/banner.png", "docs/social-preview.png", "docs/screenshots/**", "landing/icon.png",
+    paths: ["play/site/**", "docs/banner.png", "docs/banner-light.png", "docs/poster.png", "docs/poster-light.png",
+            "docs/showcase-*.png", "docs/social-preview.png", "docs/screenshots/**", "landing/icon.png",
             ".github/workflows/pages.yml", "scripts/assemble_site.py", "scripts/check_site.py", "scripts/verify_updater.py"]
   workflow_call:
   workflow_dispatch:

@@ -205,7 +205,7 @@ def render_pipeline(root, mode, bench_fast):
 
 def render_benchmarks(root, mode, bench_wer, bench_ab, bench_fast):
     w, h, t = 1600, 780, THEMES[mode]
-    header = section_header("04 · DATA-DRIVEN BENCHMARKS", "CPU int8 accuracy, 9.5 MB footprint, and FastAnything v3.", "LIBRISPEECH · INSTALLERS · WASM", t, ky=58, ty=92, pill_y=52, rule_y=110)
+    header = section_header("04 · DATA-DRIVEN BENCHMARKS", "CPU int8 accuracy, 8.5 MB footprint, and FastAnything v3.", "LIBRISPEECH · INSTALLERS · WASM", t, ky=58, ty=92, pill_y=52, rule_y=110)
 
     pa_x, pa_y, pa_w, track_w = 52, 126, 736, 688
     panel_a = [panel_box(pa_x, pa_y, pa_w, 308, "PANEL A · CLEAN ACCURACY (WER %, LOWER IS BETTER)", "test-clean (n=30)", t)]
@@ -228,13 +228,13 @@ def render_benchmarks(root, mode, bench_wer, bench_ab, bench_fast):
     pb_x, pb_y, pb_w = 812, 126, 736
     panel_b = [panel_box(pb_x, pb_y, pb_w, 308, "PANEL B · DESKTOP INSTALLER FOOTPRINT", "Windows x64 .exe (MB)", t)]
     size_rows = [
-        ("Humming v3.1 (Win x64 .exe)", 9.5, "18× smaller vs Granola", t["ok"], True),
+        ("Humming v3.1 (Win x64 .exe)", 8.5, "20× smaller vs Granola", t["ok"], True),
         ("Hex (Anomaly v3.5.0 Win .exe)", 77.2, "", t["bar_neutral"], False),
         ("Granola (v7.853.5 Win .exe)", 171.4, "", t["bar_neutral"], False),
     ]
     for idx, (label, mb, badge, fill_col, hi) in enumerate(size_rows):
         ry = pb_y + 76 + idx * 58
-        b_svg = (rect(pb_x + pb_w - 248, ry - 15, 154, 22, t["ok_tint"], t["border"], 1, 4) + txt(pb_x + pb_w - 171, ry, badge, MONO, 11, t["ok"], "700", "middle")) if badge else ""
+        b_svg = (rect(pb_x + pb_w - 262, ry - 15, 168, 22, t["ok_tint"], t["border"], 1, 4) + txt(pb_x + pb_w - 178, ry, badge, MONO, 11, t["ok"], "700", "middle")) if badge else ""
         panel_b.append(
             txt(pb_x + 24, ry, label, SANS, 14, t["ink"] if hi else t["muted"], "600" if hi else "400") + b_svg
             + txt(pb_x + pb_w - 24, ry, f"{mb:.1f} MB", MONO, 14, fill_col if hi else t["muted"], "700", "end")
@@ -298,6 +298,49 @@ def render_benchmarks(root, mode, bench_wer, bench_ab, bench_fast):
     return out, (w, h)
 
 
+def render_downloads(root, mode):
+    w, h, t = 1600, 500, THEMES[mode]
+    header = section_header("05 · MULTI-PLATFORM RELEASES · v3.1.0", "Native installers for all five platforms.", "16 VERIFIED ASSETS · SHA-256", t, ky=60, ty=95, title_size=29, pill_y=54, rule_y=112)
+    cards_data = [
+        ("Android", "ARM64", "Android 8.0+ · Signed APK", "32.9 MB", "Humming-3.1.0.apk", "Play AAB (37.1 MB)", "FlorisBoard IME + Parakeet", t["ok"]),
+        ("iPhone & iPad", "iOS 16+", "Sideload · Unsigned IPA", "0.7 MB", "Humming_3.1.0_unsigned.ipa", "AltStore / Sideloadly / Xcode", "Apple on-device + Bangla", t["accent"]),
+        ("Windows", "x64", "Windows 10 / 11 · NSIS", "8.5 MB", "Humming_3.1.0_x64-setup.exe", "MSI (12.0 MB) · Minisign", "WASAPI loopback + CLI / MCP", t["ok"]),
+        ("macOS", "Universal", "macOS 11+ · ARM + Intel", "24.4 MB", "Humming_3.1.0_universal.dmg", "Updater .tar.gz (25.0 MB)", "Apple Silicon + CoreML", t["ok"]),
+        ("Linux", "x86-64", "Debian / Ubuntu / AppImage", "17.4 MB", "Humming_3.1.0_amd64.deb", "AppImage (94.2 MB) · .sig", "PipeWire loopback + CLI", t["ok"]),
+    ]
+    x0, y0, cw, ch, gap, els = 52, 138, 286, 236, 16.5, []
+    for i, (name, arch, sub, size, fname, alt, note, dot_col) in enumerate(cards_data):
+        cx = x0 + i * (cw + gap)
+        sz_col = t["ok"] if dot_col == t["ok"] else t["accent_ink"]
+        arch_w = round(len(arch) * 6.8 + 26)
+        ax = cx + cw - 16 - arch_w
+        els.append(
+            rect(cx, y0, cw, ch, t["card"], t["border_strong"], 1.25, 6)
+            + f'  <path d="M {cx + 6} {y0} H {cx + cw - 6} a 6 6 0 0 1 6 6 V {y0 + 42} H {cx} V {y0 + 6} a 6 6 0 0 1 6 -6 z" fill="{t["recessed"]}"/>\n'
+            + line(cx, y0 + 42, cx + cw, y0 + 42, t["border"])
+            + txt(cx + 16, y0 + 26.5, name, SANS, 14.5, t["ink"], "600")
+            + rect(ax, y0 + 9, arch_w, 24, t["card"], t["border"], 1, 4)
+            + f'  <circle cx="{ax + 10}" cy="{y0 + 21}" r="3" fill="{dot_col}"/>\n'
+            + txt(ax + 19, y0 + 25, arch, MONO, 10.5, t["ink"], "600")
+            + txt(cx + 16, y0 + 68, sub, MONO, 11, t["muted"])
+            + txt(cx + 16, y0 + 106, size, MONO, 28, sz_col, "700")
+            + rect(cx + 16, y0 + 122, cw - 32, 32, t["recessed"], t["border"], 1, 4)
+            + txt(f"{cx + cw / 2:.1f}", y0 + 142, fname, MONO, 10.5, t["ink"], "600", "middle")
+            + txt(cx + 16, y0 + 178, alt, MONO, 10.8, t["muted"])
+            + line(cx + 16, y0 + 194, cx + cw - 16, y0 + 194, t["border"])
+            + txt(cx + 16, y0 + 217, note, SANS, 12.2, t["ink"])
+        )
+    footer = (
+        rect(52, 396, 1496, 56, t["card"], t["border_strong"], 1, 6)
+        + f'  <circle cx="76" cy="424" r="4" fill="{t["ok"]}"/>\n'
+        + txt(90, 428.5, "SHA256SUMS.txt  ·  Ed25519 Tauri Minisign  ·  Android Cert 8C:8B:68:BB…3E:1F:C6  ·  Apache-2.0 · Zero Telemetry", MONO, 12, t["ok"], "600")
+        + txt(1524, 428.5, "releases/tag/v3.1.0", MONO, 12, t["accent_ink"], "700", "end")
+    )
+    out = os.path.join(root, f"docs/showcase-downloads-{mode}.png")
+    render_svg(svg_open(w, h, t) + header + "".join(els) + footer + "</svg>\n", out, w, h)
+    return out, (w, h)
+
+
 def main():
     default_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     ap = argparse.ArgumentParser(description="Render v3.1 visual showcase PNGs in dark & light themes.")
@@ -307,7 +350,7 @@ def main():
     bench_ab = load_json(os.path.join(args.root, "docs/bench/v3-ab-gate.json"))
     bench_fast = load_json(os.path.join(args.root, "docs/bench/v3-fastanything-bench.json"))
     for mode in ("dark", "light"):
-        for path, size in (render_platforms(args.root, mode), render_features(args.root, mode), render_pipeline(args.root, mode, bench_fast), render_benchmarks(args.root, mode, bench_wer, bench_ab, bench_fast)):
+        for path, size in (render_platforms(args.root, mode), render_features(args.root, mode), render_pipeline(args.root, mode, bench_fast), render_benchmarks(args.root, mode, bench_wer, bench_ab, bench_fast), render_downloads(args.root, mode)):
             print(f"wrote {os.path.relpath(path, args.root)} ({size[0]}x{size[1]})")
 
 
