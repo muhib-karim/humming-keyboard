@@ -1,5 +1,20 @@
 # Changelog
 
+## [3.4.3] - 2026-12-19
+
+Brings zero-unpack parallel direct model downloads, RAM-aware first-run model selection, and faster standby wake to Desktop, hardens iOS cold-launch handoff and audio lifecycle recovery, and guards the Android emulator smoke test against blank-screen flakes. Versions: Android `3.4.3` (`versionCode 3403`), desktop / core / `humming-core-fast` `3.4.3`, iOS `3.4.3` (build `3403`).
+
+- **Desktop Parallel Direct Downloads & RAM-Aware Auto Selection (`desktop/`)**:
+  - Ported zero-unpack **4-stream parallel HTTP Range** direct downloads (`ModelFile`, `BEST_DIRECT`, `MULTI_DIRECT`) with pinned immutable Hugging Face commits, cross-host redirect Range preservation, `.chunks` resume, per-file SHA-256 verification, atomic staging commit (Windows-safe file replacement), and automatic fallback to streaming `.tar.bz2` archives on transport/HTTP errors (never falling back on checksum mismatches).
+  - Added cross-platform cached RAM detection (`total_ram_mb()` via `/proc/meminfo` on Linux, `sysctlbyname("hw.memsize")` on macOS, `GlobalMemoryStatusEx` on Windows), wired `recommended()` into first-run setup defaults when `settings.json` does not yet exist, and exposed `transfer_bytes` and `recommended` in `list_models` and the Desktop UI (`Recommended` pill + accurate transfer sizes).
+  - Skipped redundant dummy `warmup()` inference during synchronous on-demand wake (`ensure_engine_sync()`), keeping warmup strictly on the background `load_engine()` thread.
+  - Added 6 unit tests covering pinned descriptors, redirect resolution, `/proc/meminfo` parsing + RAM scaling, 4-stream parallel redirected Range downloads, `.chunks` resume, fatal checksum mismatch skipping archive fallback, and transport fallback to `.tar.bz2`.
+- **iOS Cold-Launch Handoff & Audio Lifecycle Hardening (`ios/`)**:
+  - Wired `dictation.settings = settings` inside `HummingApp.init()` and before `startFromKeyboardHandoff()` in `RootView.onOpenURL` so cold-launch `humming://dictate` handoffs immediately honor user settings and custom words.
+  - Added `AVAudioSession.interruptionNotification`, `AVAudioSession.routeChangeNotification` (`.oldDeviceUnavailable`), and `UIApplication.didEnterBackgroundNotification` observers in `Dictation.swift` (cleaned up in `deinit`) to finish/preserve active recordings or abort pending permission setup, and called `engine.reset()` in `releaseMicrophone()` to clear stale Bluetooth/route format caches.
+  - Added `testInterruptionAndBackgroundTransitionsPreservePartialOrAbortPrepare` in `DictationSessionTests.swift`.
+- **Android Emulator Smoke Reliability (`keyboard/`)**: Relaunched Humming in `ImeSmokeTest.homePreviewField()` if another package holds focus (matching `openInputMethodSettingsAndFindHumming()`), and added `KEYCODE_WAKEUP` + `wm dismiss-keyguard` at startup in `emulator_run.sh`.
+
 ## [3.4.2] - 2026-12-19
 
 Fixes the Android `ForegroundServiceDidNotStartInTimeException` crash in `DictationService` reported on Android 17 (`sdk=37`) and eliminates initial keyboard and voice activation stalls. Versions: Android `3.4.2` (`versionCode 3402`), desktop / core / `humming-core-fast` `3.4.2`, iOS `3.4.2` (build `3402`).

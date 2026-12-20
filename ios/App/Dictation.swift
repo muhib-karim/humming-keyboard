@@ -3,6 +3,7 @@ import Combine
 import Foundation
 import HummingCore
 import Speech
+import UIKit
 
 /// On-device dictation via `SFSpeechRecognizer(requiresOnDeviceRecognition: true)`. Never falls back to a server.
 final class Dictation: ObservableObject {
@@ -29,10 +30,45 @@ final class Dictation: ObservableObject {
     private var peakLevel: Float?
     private var waveBuffer = VoiceWaveBuffer()
     private var levelTimer: Timer?
+    private var observers: [NSObjectProtocol] = []
     #if DEBUG && targetEnvironment(simulator)
     private var demoTimer: Timer?
     private var demoFinalOnStop: String?
     #endif
+
+    init() {
+        let center = NotificationCenter.default
+        observers = [
+            center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
+                let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+                guard raw == AVAudioSession.InterruptionType.began.rawValue else { return }
+                DispatchQueue.main.async { [weak self] in
+                    guard let self = self else { return }
+                    if self.phase == .listening { self.finish() }
+                    else if self.phase == .preparing { self.stop() }
+                }
+            },
+            center.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] note in
+                let raw = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
+                guard raw == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue else { return }
+                DispatchQueue.main.async { [weak self] in
+                    guard let self = self else { return }
+                    if self.phase == .listening { self.finish() }
+                }
+            },
+            center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+                DispatchQueue.main.async { [weak self] in
+                    guard let self = self else { return }
+                    if self.phase == .listening { self.finish() }
+                    else if self.phase == .preparing { self.stop() }
+                }
+            },
+        ]
+    }
+
+    deinit {
+        observers.forEach(NotificationCenter.default.removeObserver)
+    }
 
     private func withLock<T>(_ l: NSLock, _ body: () -> T) -> T { l.lock(); defer { l.unlock() }; return body() }
     private func onMainIfActive(_ ticket: Int, _ body: @escaping (Dictation) -> Void) {
@@ -206,7 +242,7 @@ final class Dictation: ObservableObject {
     private func releaseMicrophone() {
         levelTimer?.invalidate(); levelTimer = nil
         waveBuffer.reset(); waveLevels = waveBuffer.samples; currentLevel = 0; levelTick = 0
-        if hasTap { engine.stop(); engine.inputNode.removeTap(onBus: 0); hasTap = false }
+        if hasTap { engine.stop(); engine.inputNode.removeTap(onBus: 0); engine.reset(); hasTap = false }
         let previous = withLock(lock) { let r = request; request = nil; return r }
         _ = takeMicrophoneLevel(); previous?.endAudio()
         if activatedAudio { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation); activatedAudio = false }

@@ -29,7 +29,7 @@ type Settings = {
 };
 type UpdateStatus = { state: string; current: string; latest: string | null; notes: string | null; message: string; done: number; total: number; last_checked: number; can_install: boolean };
 type Status = { state: string; message: string };
-type Model = { id: string; label: string; blurb: string; download_bytes: number; disk_bytes: number; ram_mb: number; wer_pct: number | null; downloaded: boolean; active: boolean };
+type Model = { id: string; label: string; blurb: string; download_bytes: number; transfer_bytes?: number; disk_bytes: number; ram_mb: number; wer_pct: number | null; recommended?: boolean; downloaded: boolean; active: boolean };
 type Entry = { id: number; ts: number; text: string; raw: string; audio_ms: number; latency_ms: number; model: string; inserted: boolean };
 type DictationEvent = { entry: Entry; to_focused_app: boolean; error: string | null };
 type WavTranscribeResult = { text: string; raw?: string; audio_ms?: number; latency_ms?: number; model?: string };
@@ -172,14 +172,16 @@ onClick("#dictation-recovery-dismiss", () => {
 // ---------------- models ----------------
 const packDownload = $<HTMLButtonElement>("#speech-pack-download"), packProgress = $<HTMLProgressElement>("#speech-pack-progress");
 const packLanguage = (m: Model) => m.id === "multi" ? "English + 24 European languages" : "English";
+const modelTransferBytes = (m: Model) => m.transfer_bytes ?? m.download_bytes;
+const recommendedModel = (models: Model[]) => models.find((m) => m.recommended) ?? models.find((m) => m.id === "fast");
 
 function renderSpeechPack(models: Model[]) {
   const installed = models.find((m) => m.active && m.downloaded) ?? [...models].reverse().find((m) => m.downloaded);
-  const rec = models.find((m) => m.id === "fast");
+  const rec = recommendedModel(models);
   $("#speech-language").textContent = installed ? packLanguage(installed) : "English · Recommended";
   $("#speech-pack-status").textContent = downloadError || (downloading
     ? (installed ? "Downloading another pack. Your installed pack is still available." : "Downloading the language pack…")
-    : installed ? "Installed on this computer." : rec ? `One-time ${mb(rec.download_bytes)} download.` : "No language packs available.");
+    : installed ? "Installed on this computer." : rec ? `One-time ${mb(modelTransferBytes(rec))} download.` : "No language packs available.");
   packDownload.hidden = !rec || !!installed; packDownload.disabled = !!downloading;
   packDownload.textContent = downloading ? "Downloading…" : "Download English";
   packProgress.hidden = !downloading;
@@ -195,7 +197,7 @@ async function startPackDownload(id: string) {
   try { await loadModels(); await invoke("download_model", { id }); }
   catch { downloading = null; downloadError = "Couldn't start the download. Please try again."; await loadModels(); }
 }
-packDownload.addEventListener("click", () => void startPackDownload("fast"));
+packDownload.addEventListener("click", () => void startPackDownload(recommendedModel(modelsCache)?.id ?? "fast"));
 
 async function loadModels() {
   const models = await invoke<Model[]>("list_models");
@@ -203,7 +205,7 @@ async function loadModels() {
   renderSpeechPack(models);
   $("#model-list").innerHTML = models.map((m) => `
     <div class="model ${m.active ? "active" : ""}">
-      <div><b>${esc(m.label)}</b> <span class="muted">${packLanguage(m)} &middot; ${mb(m.download_bytes)} download &middot; ${m.wer_pct == null ? "word error rate not measured" : `${m.wer_pct}% word error rate`} &middot; ~${m.ram_mb} MB RAM</span><br/><span class="muted small">${esc(m.blurb)}</span></div>
+      <div><b>${esc(m.label)}</b>${m.recommended ? ` <span class="pill">Recommended</span>` : ""} <span class="muted">${packLanguage(m)} &middot; ${mb(modelTransferBytes(m))} download &middot; ${m.wer_pct == null ? "word error rate not measured" : `${m.wer_pct}% word error rate`} &middot; ~${m.ram_mb} MB RAM</span><br/><span class="muted small">${esc(m.blurb)}</span></div>
       <div class="row">${m.downloaded ? (m.active ? `<span class="pill ready">selected</span>` : `<button data-use="${m.id}" aria-label="Use ${esc(m.label)}">Use</button>`) + ` <button class="link" data-del="${m.id}" aria-label="Delete ${esc(m.label)}">Delete</button>` : `<button data-get="${m.id}" aria-label="Download ${esc(m.label)}" ${downloading ? "disabled" : ""}>${m.id === downloading ? "Downloading…" : "Download"}</button>`}</div>
     </div>`).join("");
 }

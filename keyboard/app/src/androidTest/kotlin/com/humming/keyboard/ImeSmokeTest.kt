@@ -393,6 +393,13 @@ class ImeSmokeTest {
                     it.click()
                 }
             }
+            if (device.findObject(By.pkg(ctx.packageName)) == null &&
+                device.findObject(By.pkg("com.android.permissioncontroller")) == null
+            ) {
+                ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)
+                    ?.addFlags(NEW_TASK)
+                    ?.let(ctx::startActivity)
+            }
         }
         return null
     }
