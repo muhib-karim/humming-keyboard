@@ -72,7 +72,7 @@
     if (link) link.href = REPO + "v" + tag + "/" + encodeURIComponent(file);
     return true;
   }
-  var releaseVersions = { Android: "3.4.2", Desktop: "3.4.2" };
+  var releaseVersions = { Android: "3.4.3", Desktop: "3.4.3" };
   function showVersion(platform, v) {
     releaseVersions[platform] = v;
     var ver = $("#dl-version");
