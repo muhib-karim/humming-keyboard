@@ -122,4 +122,23 @@ final class DictationSessionTests: XCTestCase {
         XCTAssertFalse(DictationSession.validInput(sampleRate: 44_100, channels: 0))
         XCTAssertTrue(DictationSession.validInput(sampleRate: 48_000, channels: 2))
     }
+
+    func testInterruptionAndBackgroundTransitionsPreservePartialOrAbortPrepare() throws {
+        var session = DictationSession()
+        _ = try XCTUnwrap(session.prepare())
+        let active = try XCTUnwrap(session.nextChunk())
+        XCTAssertEqual(session.beginFinishing(), active)
+        let kept = try XCTUnwrap(session.finishingText(for: active, final: nil, partial: "Keep these words"))
+        XCTAssertEqual(kept, "Keep these words")
+        session.append(kept)
+        session.end()
+        XCTAssertEqual(session.phase, .idle)
+        XCTAssertEqual(session.utterance, "Keep these words")
+
+        let pending = try XCTUnwrap(session.prepare())
+        XCTAssertEqual(session.phase, .preparing)
+        session.end()
+        XCTAssertEqual(session.phase, .idle)
+        XCTAssertFalse(session.accepts(pending))
+    }
 }

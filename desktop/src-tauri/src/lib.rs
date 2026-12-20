@@ -114,7 +114,7 @@ pub struct Status { pub state: String, pub message: String }
 #[derive(Clone, Serialize)]
 struct CaptureStatus { capture_id: u64, #[serde(flatten)] status: Status }
 #[derive(Debug, Clone, Serialize)]
-struct ModelRow { #[serde(flatten)] info: models::VoiceModel, downloaded: bool, active: bool }
+struct ModelRow { #[serde(flatten)] info: models::VoiceModel, transfer_bytes: u64, recommended: bool, downloaded: bool, active: bool }
 #[derive(Debug, Clone, Serialize)]
 struct Progress { id: String, done: u64, total: u64 }
 #[derive(Debug, Clone, Serialize)]
@@ -154,10 +154,10 @@ fn has_usable_model(app: &AppHandle) -> bool {
     models::usable(&state.settings_snap().model, |m| models::is_downloaded(&state.models_dir, m)).is_some()
 }
 
-fn install_engine(state: &AppState, info: &'static models::VoiceModel, provider: &str) -> Result<Arc<SherpaEngine>, String> {
+fn install_engine(state: &AppState, info: &'static models::VoiceModel, provider: &str, warmup: bool) -> Result<Arc<SherpaEngine>, String> {
     let loaded = SherpaEngine::load_with_provider(&state.models_dir, info, provider)
         .map_err(|e| format!("Could not load the speech model: {e}"))?;
-    loaded.warmup();
+    if warmup { loaded.warmup(); }
     let arc = Arc::new(loaded);
     if let Ok(mut g) = state.engine.lock() { *g = Some(LoadedEngine { engine: arc.clone(), key: format!("{}:{}", info.id, provider) }); }
     state.touch_engine();
@@ -172,7 +172,7 @@ fn ensure_engine_sync(app: &AppHandle) -> Result<(Arc<SherpaEngine>, String), St
     let s = state.settings_snap();
     let info = models::usable(&s.model, |m| models::is_downloaded(&state.models_dir, m)).ok_or("Download a speech model first")?;
     if !state.is_capturing() { set_status(app, "loading", format!("Waking {} model", info.label)); }
-    let arc = install_engine(&state, info, &s.stt_provider)?;
+    let arc = install_engine(&state, info, &s.stt_provider, false)?;
     let _ = app.emit("engine-loaded", arc.active_provider.clone());
     if !state.is_capturing() { set_status(app, "ready", ""); }
     Ok((arc, info.id.to_string()))
@@ -212,7 +212,7 @@ fn load_engine(app: &AppHandle) {
         }
         if !state.is_capturing() { set_status(&app, "loading", "Loading the speech model"); }
         if let Ok(mut g) = state.engine.lock() { *g = None; }
-        match install_engine(&state, info, &s.stt_provider) {
+        match install_engine(&state, info, &s.stt_provider, true) {
             Ok(arc) => {
                 let _ = app.emit("engine-loaded", arc.active_provider.clone());
                 if !state.is_capturing() { set_status(&app, "ready", ""); }
@@ -662,7 +662,11 @@ fn save_settings(app: AppHandle, state: State<'_, AppState>, settings: Settings)
 #[tauri::command] fn get_status(state: State<'_, AppState>) -> Status { state.status_snap() }
 #[tauri::command] fn list_models(state: State<'_, AppState>) -> Vec<ModelRow> {
     let active = state.settings_snap().model;
-    models::CATALOG.iter().map(|m| ModelRow { info: m.clone(), downloaded: models::is_downloaded(&state.models_dir, m), active: m.id == active }).collect()
+    let rec = models::recommended().id;
+    models::CATALOG.iter().map(|m| ModelRow {
+        info: m.clone(), transfer_bytes: m.transfer_bytes(), recommended: m.id == rec,
+        downloaded: models::is_downloaded(&state.models_dir, m), active: m.id == active,
+    }).collect()
 }
 #[tauri::command]
 fn download_model(app: AppHandle, state: State<'_, AppState>, id: String) -> Result<(), String> {
@@ -927,7 +931,9 @@ pub fn run() {
             let handle = app.handle().clone();
             let (config_dir, data_dir) = (app.path().app_config_dir()?, app.path().app_data_dir()?);
             let settings_path = config_dir.join("settings.json");
+            let first_run = !settings_path.exists();
             let mut settings = Settings::load(&settings_path);
+            if first_run { settings.model = models::recommended().id.into(); }
             if settings.local_api_enabled && settings.local_api_token.trim().is_empty() {
                 settings.local_api_token = local_api::generate_token();
                 let _ = settings.save(&settings_path);

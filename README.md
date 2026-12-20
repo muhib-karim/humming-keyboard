@@ -4,25 +4,25 @@
 
 **Offline voice typing for your phone and desktop.** Dictate a quick reply on Android or talk through a draft at your desk. Once offline speech is set up, Humming can turn your voice into text on your device. Free and open source.
 
-[![Release: v3.4.2](docs/assets/brand/badge-release.svg)](https://github.com/muhib-karim/humming-keyboard/releases/tag/v3.4.2)
+[![Release: v3.4.3](docs/assets/brand/badge-release.svg)](https://github.com/muhib-karim/humming-keyboard/releases/tag/v3.4.3)
 [![Licence: Apache 2.0](docs/assets/brand/badge-license.svg)](LICENSE)
 [![Platforms: 5](docs/assets/brand/badge-platforms.svg)](#download)
 
-**[↓ Download the signed Android APK](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.2/Humming-3.4.2.apk)** · [All platforms](#download) · [Product site](https://muhib-karim.github.io/humming-keyboard/)
+**[↓ Download the signed Android APK](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/Humming-3.4.3.apk)** · [All platforms](#download) · [Product site](https://muhib-karim.github.io/humming-keyboard/)
 
 ## Download
 
 <a id="install"></a>
 
-These links download **v3.4.2** directly from GitHub. See the [latest release](https://github.com/muhib-karim/humming-keyboard/releases/latest) for release notes and the full asset list.
+These links download **v3.4.3** directly from GitHub. See the [latest release](https://github.com/muhib-karim/humming-keyboard/releases/latest) for release notes and the full asset list.
 
-- **Android 8+ (ARM64)** · [Signed APK](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.2/Humming-3.4.2.apk). Install it, enable Humming as a keyboard and download a speech model for offline use. **F-Droid: not listed · Galaxy Store: not listed.**
-- **macOS 11+ (Apple silicon and Intel)** · [DMG](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.2/Humming_3.4.2_universal.dmg). Ad-hoc signed, not notarised. The [setup guide](docs/USER_GUIDE.md#windows-macos-and-linux) explains the first-launch prompt.
-- **Windows 10/11 (x64)** · [EXE](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.2/Humming_3.4.2_x64-setup.exe) or [MSI](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.2/Humming_3.4.2_x64_en-US.msi). Unsigned; SmartScreen may warn.
-- **Linux (x86-64)** · [AppImage](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.2/Humming_3.4.2_amd64.AppImage) or [DEB](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.2/Humming_3.4.2_amd64.deb) for Debian/Ubuntu.
-- **iPhone and iPad (iOS/iPadOS 16+)** · [Unsigned IPA](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.2/Humming_3.4.2_unsigned.ipa). Sign it with your own Apple ID and follow the [sideload guide](docs/IOS_SIDELOAD.md). No App Store listing.
+- **Android 8+ (ARM64)** · [Signed APK](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/Humming-3.4.3.apk). Install it, enable Humming as a keyboard and download a speech model for offline use. **F-Droid: not listed · Galaxy Store: not listed.**
+- **macOS 11+ (Apple silicon and Intel)** · [DMG](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/Humming_3.4.3_universal.dmg). Ad-hoc signed, not notarised. The [setup guide](docs/USER_GUIDE.md#windows-macos-and-linux) explains the first-launch prompt.
+- **Windows 10/11 (x64)** · [EXE](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/Humming_3.4.3_x64-setup.exe) or [MSI](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/Humming_3.4.3_x64_en-US.msi). Unsigned; SmartScreen may warn.
+- **Linux (x86-64)** · [AppImage](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/Humming_3.4.3_amd64.AppImage) or [DEB](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/Humming_3.4.3_amd64.deb) for Debian/Ubuntu.
+- **iPhone and iPad (iOS/iPadOS 16+)** · [Unsigned IPA](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/Humming_3.4.3_unsigned.ipa). Sign it with your own Apple ID and follow the [sideload guide](docs/IOS_SIDELOAD.md). No App Store listing.
 
-[Setup guide](docs/USER_GUIDE.md) · [SHA-256 checksums](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.2/SHA256SUMS.txt) · [Signing and verification](docs/RELEASE_SIGNING.md)
+[Setup guide](docs/USER_GUIDE.md) · [SHA-256 checksums](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/SHA256SUMS.txt) · [Signing and verification](docs/RELEASE_SIGNING.md)
 
 ## See it work
 

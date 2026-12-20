@@ -2,8 +2,16 @@ import SwiftUI
 
 @main
 struct HummingApp: App {
-    @StateObject private var settings = AppSettings()
-    @StateObject private var dictation = Dictation()
+    @StateObject private var settings: AppSettings
+    @StateObject private var dictation: Dictation
+
+    init() {
+        let s = AppSettings()
+        let d = Dictation()
+        d.settings = s
+        _settings = StateObject(wrappedValue: s)
+        _dictation = StateObject(wrappedValue: d)
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -21,6 +29,7 @@ enum Demo {
 #endif
 
 struct RootView: View {
+    @EnvironmentObject var settings: AppSettings
     @EnvironmentObject var dictation: Dictation
     @State private var tab = 0
 
@@ -33,6 +42,7 @@ struct RootView: View {
         .onOpenURL { url in
             guard url.scheme?.lowercased() == "humming", url.host?.lowercased() == "dictate" else { return }
             tab = 0
+            dictation.settings = settings
             dictation.startFromKeyboardHandoff()
         }
         #if DEBUG && targetEnvironment(simulator)

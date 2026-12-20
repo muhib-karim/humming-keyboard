@@ -23,6 +23,8 @@ COLD_RUNS=10
 FIXTURE_URL="https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet_tdt_ctc_110m-en-36000-int8.tar.bz2"
 
 adb wait-for-device
+adb shell input keyevent KEYCODE_WAKEUP || true
+adb shell wm dismiss-keyguard || true
 adb shell settings put secure anr_show_background 0 || true
 adb shell mkdir -p /data/local/tmp/humming
 adb shell getprop ro.build.fingerprint > "$OUT/device.txt"
