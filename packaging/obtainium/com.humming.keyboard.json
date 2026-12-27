@@ -1,0 +1,16 @@
+{
+    "config": {
+        "id": "com.humming.keyboard",
+        "url": "https://github.com/muhib-karim/humming-keyboard",
+        "author": "Muhib Karim",
+        "name": "Humming"
+    },
+    "icon": "https://raw.githubusercontent.com/muhib-karim/humming-keyboard/main/play/graphics/icon-512.png",
+    "categories": [
+        "keyboard",
+        "utilities"
+    ],
+    "description": {
+        "en": "Offline voice typing for your phone and desktop. Humming turns speech into text on your own device. Hold the desktop shortcut or tap the Android keyboard mic, talk, and see your words typed into the app you are already using. Speech models run locally with sherpa-onnx, so dictation works offline. Free and open source (Apache-2.0), built on FlorisBoard for Android."
+    }
+}

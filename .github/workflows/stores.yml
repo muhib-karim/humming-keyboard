@@ -1,0 +1,189 @@
+name: stores
+
+# Fan every final release out to the stores that can take it. release.yml already created the GitHub Release
+# (all 16 assets); this workflow adds the store uploads/submissions and feed syncs that need credentials and records
+# the status of every channel. GitHub Releases, Obtainium, Komi Store, the Homebrew tap
+# (muhib-karim/homebrew-humming) and the Scoop bucket (muhib-karim/scoop-humming) all read the GitHub release feed.
+#   - Google Play: uploads Humming-X.Y.Z.aab when PLAY_SERVICE_ACCOUNT_JSON is configured.
+#   - WinGet: submits a winget-pkgs PR for MuhibKarim.Humming when WINGET_TOKEN is configured. The first
+#     manifest version has to exist in microsoft/winget-pkgs once (packaging/winget/ has it).
+#   - Feeds: dispatches the tap/bucket sync immediately and pings Komi to re-index; STORE_SYNC_TOKEN makes the
+#     cross-repo dispatch instant (without it the tap and bucket sync hourly on their own).
+#   - F-Droid, IzzyOnDroid, Flathub, Snap and the rest: one-time enrollments; see docs/STORE_DISTRIBUTION.md.
+# release.yml calls this for final releases only (-rc tags never go to stores).
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: "Release tag to distribute (e.g. v3.4.3)"
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to distribute (e.g. v3.4.3)"
+        required: true
+        type: string
+
+# Least privilege: nothing by default; each job asks for what it needs.
+permissions: {}
+
+concurrency:
+  group: stores-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      enabled: ${{ steps.creds.outputs.configured }}
+    steps:
+      - name: Check Google Play credentials
+        id: creds
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -n "$PLAY_SERVICE_ACCOUNT_JSON" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Google Play: skipped (add PLAY_SERVICE_ACCOUNT_JSON to enable)."
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: steps.creds.outputs.configured == 'true'
+        with:
+          persist-credentials: false
+      - name: Download the Play bundle
+        if: steps.creds.outputs.configured == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir dist -p 'Humming-*.aab'
+          ls -l dist
+      - name: Upload to Google Play
+        if: steps.creds.outputs.configured == 'true'
+        uses: r0adkll/upload-google-play@c7576f6fe7e467d708efffc1bb8b6c4744e06e95 # v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.humming.keyboard
+          releaseFiles: dist/Humming-*.aab
+          tracks: ${{ vars.PLAY_TRACK || 'production' }}
+          status: completed
+          releaseName: ${{ inputs.tag }}
+
+  winget:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      enabled: ${{ steps.creds.outputs.configured }}
+    steps:
+      - name: Check WinGet token
+        id: creds
+        env:
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          if [ -n "$WINGET_TOKEN" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "WinGet: skipped (add a classic WINGET_TOKEN secret with public_repo + workflow scopes to enable)."
+          fi
+      - name: Submit the WinGet update
+        if: steps.creds.outputs.configured == 'true'
+        uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54 # main
+        with:
+          identifier: MuhibKarim.Humming
+          installers-regex: '_x64-setup\.exe$'
+          max-versions-to-keep: 10
+          release-repository: ${{ github.repository }}
+          release-tag: ${{ inputs.tag }}
+          token: ${{ secrets.WINGET_TOKEN }}
+
+  feeds:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      enabled: ${{ steps.token.outputs.configured }}
+    steps:
+      - name: Check cross-repo store token
+        id: token
+        env:
+          STORE_SYNC_TOKEN: ${{ secrets.STORE_SYNC_TOKEN }}
+        run: |
+          if [ -n "$STORE_SYNC_TOKEN" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Feed sync: STORE_SYNC_TOKEN not set; the Homebrew tap and Scoop bucket sync hourly on their own."
+          fi
+      - name: Dispatch the Homebrew tap and Scoop bucket syncs now
+        if: steps.token.outputs.configured == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.STORE_SYNC_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh workflow run sync.yml --repo muhib-karim/homebrew-humming --ref main
+          gh workflow run sync.yml --repo muhib-karim/scoop-humming --ref main
+      - name: Ask Komi Store to refresh this repository
+        run: |
+          set -euo pipefail
+          curl -fsS -m 30 -X POST "https://api.github-store.org/v1/repo/${GITHUB_REPOSITORY}/refresh" > /dev/null \
+            || echo "Komi refresh is unavailable right now; its daily crawl still picks the release up."
+
+  report:
+    needs: [play, winget, feeds]
+    # Runs even when a store upload failed or had no token, so the summary always names every channel.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Record store distribution status
+        env:
+          TAG: ${{ inputs.tag }}
+          PLAY_RESULT: ${{ needs.play.result }}
+          PLAY_ENABLED: ${{ needs.play.outputs.enabled }}
+          WINGET_RESULT: ${{ needs.winget.result }}
+          WINGET_ENABLED: ${{ needs.winget.outputs.enabled }}
+          FEEDS_ENABLED: ${{ needs.feeds.outputs.enabled }}
+        run: |
+          set -euo pipefail
+          link=$(python3 scripts/store_distribution.py obtainium-link)
+          play="token not set (PLAY_SERVICE_ACCOUNT_JSON)"
+          if [ "$PLAY_ENABLED" = "true" ]; then
+            if [ "$PLAY_RESULT" = "success" ]; then play="uploaded"; else play="$PLAY_RESULT"; fi
+          fi
+          winget="token not set (WINGET_TOKEN)"
+          if [ "$WINGET_ENABLED" = "true" ]; then
+            if [ "$WINGET_RESULT" = "success" ]; then winget="submitted"; else winget="$WINGET_RESULT"; fi
+          fi
+          if [ "$FEEDS_ENABLED" = "true" ]; then
+            feeds="tap + bucket dispatched now; Komi refresh requested"
+          else
+            feeds="tap + bucket sync hourly; Komi daily crawl"
+          fi
+          {
+            echo "### Humming ${TAG} store distribution"
+            echo ""
+            echo "| Channel | Status |"
+            echo "|---|---|"
+            echo "| GitHub Releases | published (all platform assets) |"
+            echo "| Obtainium | one-click add: ${link} |"
+            echo "| Komi Store | auto-indexed from GitHub release topics and installers; refresh pinged |"
+            echo "| Homebrew tap | muhib-karim/homebrew-humming Casks/humming.rb — ${feeds} |"
+            echo "| Scoop bucket | muhib-karim/scoop-humming bucket/humming.json — ${feeds} |"
+            echo "| Google Play | ${play} |"
+            echo "| WinGet | ${winget} |"
+            echo ""
+            echo "F-Droid, IzzyOnDroid, Flathub and Snap are one-time enrollments: see docs/STORE_DISTRIBUTION.md."
+          } >> "$GITHUB_STEP_SUMMARY"

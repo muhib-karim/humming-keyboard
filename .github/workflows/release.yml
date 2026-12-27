@@ -9,6 +9,8 @@ name: release
 #   - for a final release, redeploys the website, which mirrors the latest final release's update files to /updates/
 #     (the apps read their update feeds from the public Pages site, so they need no GitHub login) and checks the live
 #     feed end to end. Pre-releases are never mirrored, so no installed app updates to a release candidate.
+#   - for a final release, fans the same release out to the stores through stores.yml (Google Play, WinGet, and the
+#     release-feed channels Obtainium, Komi Store, Homebrew tap and Scoop bucket).
 on:
   push:
     tags: ["v*"]
@@ -87,3 +89,16 @@ jobs:
     uses: ./.github/workflows/pages.yml
     with:
       release_tag: ${{ github.ref_name }}
+
+  stores:
+    # Every final release fans out to the stores: Google Play and WinGet upload/submit when their tokens are
+    # configured, and the release-feed channels (Obtainium, Komi Store, Homebrew tap, Scoop bucket) pick the
+    # new release up on their own. Pre-releases never reach a store.
+    needs: publish
+    if: ${{ !cancelled() && needs.publish.result == 'success' && needs.publish.outputs.prerelease == 'false' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/stores.yml
+    with:
+      tag: ${{ github.ref_name }}
+    secrets: inherit

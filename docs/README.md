@@ -26,6 +26,7 @@ Start with the [project README](../README.md) for an overview, screenshots and b
 | Document | Contents |
 |---|---|
 | [RELEASING.md](RELEASING.md) | Versioning, changelog, signing, release assets, update feeds, tag and GitHub Release |
+| [STORE_DISTRIBUTION.md](STORE_DISTRIBUTION.md) | Automatic multi-store distribution on every tag: Obtainium, Komi Store, Homebrew, Scoop, WinGet, Google Play, F-Droid and the rest |
 | [RELEASE_SIGNING.md](RELEASE_SIGNING.md) | Which signing keys exist, how CI uses them, and the options for desktop code signing |
 | [FIREBASE_SETUP.md](FIREBASE_SETUP.md) | Preparation notes only: Humming ships with no Firebase |
 | [../play/PLAY_CHECKLIST.md](../play/PLAY_CHECKLIST.md) | Google Play listing material and checklist |

@@ -10,7 +10,8 @@ release note.
 - [4. Release assets](#4-release-assets)
 - [5. Update feeds](#5-update-feeds)
 - [6. Tag and publish](#6-tag-and-publish)
-- [7. After the release](#7-after-the-release)
+- [7. Store distribution](#7-store-distribution)
+- [8. After the release](#8-after-the-release)
 
 ## 1. Versions
 
@@ -146,6 +147,8 @@ With GitHub Actions available, a release is one tag:
      release notes then say which platform is not included.
 4. For a final release, `release.yml` then runs `pages.yml`, which redeploys the website and the `/updates/` mirror
    and checks the live feed. Pre-releases skip this step.
+5. For a final release, `release.yml` also calls `stores.yml`, which fans the release out to every store channel
+   (section 7). Pre-releases never reach a store.
 
 Check the release script locally (no keys, fake artifacts): `python3 -m unittest scripts/test_assemble_release.py`.
 
@@ -158,7 +161,28 @@ need a Mac, so a release built on Linux leaves the previous macOS and iOS files 
 to 1.6.3, with the desktop app on 1.6.0) cannot go through it unchanged; write `android.json` and `SHA256SUMS.txt`
 in the same format.
 
-## 7. After the release
+## 7. Store distribution
+
+**Rule: every tagged multi-platform release is published to every store that can accept it, automatically on the tag
+push.** This is part of the release, not a follow-up task. `release.yml` calls `stores.yml` for every final release,
+and the store channels listed below are wired into that call or read the GitHub release feed on their own.
+
+| Channel | Automatic? | Detail |
+|---|---|---|
+| GitHub Releases | yes | `release.yml` creates the release with all assets and update feeds |
+| Obtainium | yes | one-click `obtainium://` redirect link; Obtainium reads the GitHub release feed |
+| Komi Store | yes | indexed automatically from the release topics and installers |
+| Homebrew tap (`muhib-karim/humming`) | yes | `muhib-karim/homebrew-humming` syncs `Casks/humming.rb` hourly |
+| Scoop bucket (`muhib-karim/scoop-humming`) | yes | `muhib-karim/scoop-humming` syncs `bucket/humming.json` hourly |
+| WinGet (`MuhibKarim.Humming`) | with `WINGET_TOKEN` | `stores.yml` submits a winget-pkgs PR on every release |
+| Google Play | with `PLAY_SERVICE_ACCOUNT_JSON` | `stores.yml` uploads the `.aab` on every release |
+| F-Droid, IzzyOnDroid, Flathub, Snap, AUR, Chocolatey | one-time enrollment, then automatic | See [STORE_DISTRIBUTION.md](STORE_DISTRIBUTION.md) for the enrollment steps and status |
+
+The full channel matrix, credentials and one-time enrollment steps live in
+[STORE_DISTRIBUTION.md](STORE_DISTRIBUTION.md). Verify the `stores` job in the `release.yml` run for every tag and
+confirm its summary lists each channel's status.
+
+## 8. After the release
 
 - Install the APK over the previous version and check **Settings > Updates > Check for updates** on a device with the
   previous release, so the in-app update path is exercised.
