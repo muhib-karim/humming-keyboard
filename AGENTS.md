@@ -7,6 +7,7 @@ Follow the existing patterns, naming, and style of the area you touch (`keyboard
 - Never change Android `applicationId` (`com.humming.keyboard`), package names, or the upload signing certificate.
 - Keep the offline voice path network-free (`NetworkAuditTest` enforces the allowlist in `keyboard/`).
 - Every benchmark or metric in `README.md` or `play/site/` must come from committed repo data (`docs/bench/`, tests); competitor facts must cite public sources or be marked "unverified".
+- Every tagged multi-platform release automatically fans out to the stores through `release.yml` → `stores.yml` (GitHub Releases, Obtainium, Komi Store, Homebrew tap, Scoop bucket, plus Google Play and WinGet when their tokens are configured). Do not remove the `stores` job or turn a store into a manual-only step; see `docs/STORE_DISTRIBUTION.md`.
 
 ## Build & Verification Rules
 - Do not run heavy native builds locally on low-memory machines (`gradlew`, `cargo build/test`, `xcodebuild`, full `npm ci`); open a PR and let GitHub Actions (`ci.yml`, `android-emulator.yml`) verify them. Explicitly state which native checks are pending CI.

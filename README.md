@@ -7,6 +7,9 @@
 [![Release: v3.4.3](docs/assets/brand/badge-release.svg)](https://github.com/muhib-karim/humming-keyboard/releases/tag/v3.4.3)
 [![Licence: Apache 2.0](docs/assets/brand/badge-license.svg)](LICENSE)
 [![Platforms: 5](docs/assets/brand/badge-platforms.svg)](#download)
+[![Stores: every tag](docs/assets/brand/badge-stores.svg)](#stores)
+
+<a href="#stores"><img src="docs/assets/brand/banner-stores.svg" width="1280" alt="Auto-distributed on every tag: GitHub Releases, Obtainium, Komi Store, Homebrew, Scoop, WinGet and Google Play, with F-Droid, IzzyOnDroid, Flathub, Snap, AUR and Chocolatey queued behind one-time enrollments."></a>
 
 **[↓ Download the signed Android APK](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/Humming-3.4.3.apk)** · [All platforms](#download) · [Product site](https://muhib-karim.github.io/humming-keyboard/)
 
@@ -16,13 +19,31 @@
 
 These links download **v3.4.3** directly from GitHub. See the [latest release](https://github.com/muhib-karim/humming-keyboard/releases/latest) for release notes and the full asset list.
 
-- **Android 8+ (ARM64)** · [Signed APK](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/Humming-3.4.3.apk). Install it, enable Humming as a keyboard and download a speech model for offline use. **F-Droid: not listed · Galaxy Store: not listed.**
+- **Android 8+ (ARM64)** · [Signed APK](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/Humming-3.4.3.apk). Install it, enable Humming as a keyboard and download a speech model for offline use. Also on [Obtainium](https://apps.obtainium.imranr.dev/redirect.html?r=obtainium://app/%7B%22id%22%3A%22com.humming.keyboard%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fmuhib-karim%2Fhumming-keyboard%22%2C%22author%22%3A%22Muhib%20Karim%22%2C%22name%22%3A%22Humming%22%7D), [Komi Store](https://komistore.app/) and every channel in [Stores](#stores). **F-Droid: queued for one-time enrollment · Google Play: token-gated.**
 - **macOS 11+ (Apple silicon and Intel)** · [DMG](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/Humming_3.4.3_universal.dmg). Ad-hoc signed, not notarised. The [setup guide](docs/USER_GUIDE.md#windows-macos-and-linux) explains the first-launch prompt.
 - **Windows 10/11 (x64)** · [EXE](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/Humming_3.4.3_x64-setup.exe) or [MSI](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/Humming_3.4.3_x64_en-US.msi). Unsigned; SmartScreen may warn.
 - **Linux (x86-64)** · [AppImage](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/Humming_3.4.3_amd64.AppImage) or [DEB](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/Humming_3.4.3_amd64.deb) for Debian/Ubuntu.
 - **iPhone and iPad (iOS/iPadOS 16+)** · [Unsigned IPA](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/Humming_3.4.3_unsigned.ipa). Sign it with your own Apple ID and follow the [sideload guide](docs/IOS_SIDELOAD.md). No App Store listing.
 
 [Setup guide](docs/USER_GUIDE.md) · [SHA-256 checksums](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/SHA256SUMS.txt) · [Signing and verification](docs/RELEASE_SIGNING.md)
+
+<a id="stores"></a>
+
+## Published everywhere, automatically
+
+Every tagged release is built once and fanned out on the tag push — no manual store uploads. The full channel
+matrix and the one-time enrollment steps are in [docs/STORE_DISTRIBUTION.md](docs/STORE_DISTRIBUTION.md).
+
+| Store / channel | Platforms | Status | How it gets each release |
+|---|---|---|---|
+| [GitHub Releases](https://github.com/muhib-karim/humming-keyboard/releases/latest) | all five | **Live** | `release.yml` publishes every signed asset, update feed and `SHA256SUMS.txt` |
+| [Obtainium](https://apps.obtainium.imranr.dev/redirect.html?r=obtainium://app/%7B%22id%22%3A%22com.humming.keyboard%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fmuhib-karim%2Fhumming-keyboard%22%2C%22author%22%3A%22Muhib%20Karim%22%2C%22name%22%3A%22Humming%22%7D) | Android | **Live** | one-click add; Obtainium updates straight from the GitHub release feed |
+| [Komi Store](https://komistore.app/) | Android, Windows, macOS, Linux | **Auto** | indexed from the release platform topics and installers |
+| [Homebrew tap](https://github.com/muhib-karim/homebrew-humming) | macOS | **Live** | `brew tap muhib-karim/humming && brew install --cask humming`; the tap syncs `Casks/humming.rb` hourly |
+| [Scoop bucket](https://github.com/muhib-karim/scoop-humming) | Windows | **Live** | `scoop bucket add humming https://github.com/muhib-karim/scoop-humming` then `scoop install humming`; synced hourly |
+| WinGet (`MuhibKarim.Humming`) | Windows | **Token-gated** | `stores.yml` submits a winget-pkgs PR on every final release once `WINGET_TOKEN` is set |
+| Google Play | Android | **Token-gated** | `stores.yml` uploads the `.aab` on every final release once `PLAY_SERVICE_ACCOUNT_JSON` is set |
+| F-Droid · IzzyOnDroid · Flathub · Snap · AUR · Chocolatey | Android / Linux / Windows | **Queued** | one-time enrollments; after acceptance every tag is built and published automatically |
 
 ## See it work
 

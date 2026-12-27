@@ -1,0 +1,1 @@
+Desktop: zero-unpack parallel direct model downloads, RAM-aware model selection, faster standby wake. iOS: reliable cold-launch dictation handoff and audio interruption and route recovery. Android: more reliable emulator smoke test.

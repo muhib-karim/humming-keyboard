@@ -36,6 +36,13 @@
   </nav>
 </header>
 <main id="main" tabindex="-1">
+  <aside class="dist-banner" aria-label="Automatic store distribution">
+    <div class="shell dist-banner-inner">
+      <span class="dist-banner-kicker">Auto-distributed</span>
+      <p><strong>One tag. Every store.</strong> Each release ships to GitHub Releases, Obtainium, Komi Store, Homebrew and Scoop automatically — WinGet and Google Play follow as tokens are connected.</p>
+      <a href="#stores">All channels <span aria-hidden="true">↘</span></a>
+    </div>
+  </aside>
   <section class="shell intro" aria-labelledby="intro-title">
     <div class="intro-copy">
       <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> Free and open source</p>
@@ -57,7 +64,7 @@
     </figure>
   </section>
   <nav class="shell platforms" aria-label="Jump to downloads by platform">
-    <span class="eyebrow">Get it for</span><a href="#android">Android <span aria-hidden="true">↘</span></a><a href="#macos">macOS <span aria-hidden="true">↘</span></a><a href="#windows">Windows <span aria-hidden="true">↘</span></a><a href="#linux">Linux <span aria-hidden="true">↘</span></a><a href="#ios">iPhone &amp; iPad <span aria-hidden="true">↘</span></a>
+    <span class="eyebrow">Get it for</span><a href="#android">Android <span aria-hidden="true">↘</span></a><a href="#macos">macOS <span aria-hidden="true">↘</span></a><a href="#windows">Windows <span aria-hidden="true">↘</span></a><a href="#linux">Linux <span aria-hidden="true">↘</span></a><a href="#ios">iPhone &amp; iPad <span aria-hidden="true">↘</span></a><a href="#stores">Stores <span aria-hidden="true">↘</span></a>
   </nav>
   <section id="download" class="shell block" aria-labelledby="download-title">
     <div class="section-heading">
@@ -69,7 +76,7 @@
         <p class="tile-meta">MOBILE / 01</p><h3>Android</h3><p>Android 8+ · ARM64</p>
         <a class="button primary" data-link href="https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/Humming-3.4.3.apk">Download signed APK <span aria-hidden="true">↓</span></a>
         <p class="tile-note">Install the APK, enable Humming as a keyboard, then download a speech model for offline use.</p>
-        <div class="store-status" aria-label="Android store availability"><span>F-Droid: not listed</span><span>Galaxy Store: not listed</span></div>
+        <div class="store-status" aria-label="Android store availability"><span>Obtainium: 1-click</span><span>Komi Store: auto-indexed</span><span>WinGet: token-gated</span><span>F-Droid: queued</span></div>
       </article>
       <article class="dl" id="macos" data-platform="macos">
         <p class="tile-meta">DESKTOP / 02</p><h3>macOS</h3><p>macOS 11+ · Apple silicon &amp; Intel</p>
@@ -98,10 +105,66 @@
       </article>
     </div>
   </section>
+  <section id="stores" class="shell block" aria-labelledby="stores-title">
+    <div class="section-heading">
+      <div><p class="eyebrow section-kicker">02 / STORES</p><h2 id="stores-title">One tag. Every store.</h2></div>
+      <p>Every release is built once and fanned out on the tag push — no manual store uploads. <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/STORE_DISTRIBUTION.md">Channel matrix and enrollment steps <span aria-hidden="true">↗</span></a></p>
+    </div>
+    <ul class="store-grid">
+      <li class="store-card">
+        <p class="tile-meta">01 / ALL PLATFORMS · LIVE</p>
+        <h3>GitHub Releases</h3>
+        <p>Signed APK, AAB, IPA, DMG, EXE, MSI, AppImage, DEB, update feeds and SHA256SUMS on every release.</p>
+        <a href="https://github.com/muhib-karim/humming-keyboard/releases/latest">Latest release <span aria-hidden="true">↗</span></a>
+      </li>
+      <li class="store-card">
+        <p class="tile-meta">02 / ANDROID · LIVE</p>
+        <h3>Obtainium</h3>
+        <p>One tap adds Humming; Obtainium then updates it straight from the GitHub release feed.</p>
+        <a href="https://apps.obtainium.imranr.dev/redirect.html?r=obtainium://app/%7B%22id%22%3A%22com.humming.keyboard%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fmuhib-karim%2Fhumming-keyboard%22%2C%22author%22%3A%22Muhib%20Karim%22%2C%22name%22%3A%22Humming%22%7D">Add in Obtainium <span aria-hidden="true">↗</span></a>
+      </li>
+      <li class="store-card">
+        <p class="tile-meta">03 / AUTO-INDEXED</p>
+        <h3>Komi Store</h3>
+        <p>Komi discovers Humming from the release installers and platform topics — Android, Windows, macOS and Linux.</p>
+        <a href="https://komistore.app/">komistore.app <span aria-hidden="true">↗</span></a>
+      </li>
+      <li class="store-card">
+        <p class="tile-meta">04 / MACOS · LIVE</p>
+        <h3>Homebrew tap</h3>
+        <p><code>brew tap muhib-karim/humming</code> then <code>brew install --cask humming</code>. The cask syncs hourly from the latest release.</p>
+        <a href="https://github.com/muhib-karim/homebrew-humming">muhib-karim/homebrew-humming <span aria-hidden="true">↗</span></a>
+      </li>
+      <li class="store-card">
+        <p class="tile-meta">05 / WINDOWS · LIVE</p>
+        <h3>Scoop bucket</h3>
+        <p><code>scoop bucket add humming https://github.com/muhib-karim/scoop-humming</code> then <code>scoop install humming</code>. Synced hourly.</p>
+        <a href="https://github.com/muhib-karim/scoop-humming">muhib-karim/scoop-humming <span aria-hidden="true">↗</span></a>
+      </li>
+      <li class="store-card pending">
+        <p class="tile-meta">06 / TOKEN-GATED</p>
+        <h3>WinGet &amp; Google Play</h3>
+        <p>Every final release submits a WinGet update and uploads the Play AAB automatically once their repository tokens are set.</p>
+        <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/STORE_DISTRIBUTION.md#enabling-the-token-gated-stores">Enable the stores <span aria-hidden="true">↗</span></a>
+      </li>
+      <li class="store-card pending">
+        <p class="tile-meta">07 / QUEUED</p>
+        <h3>F-Droid · IzzyOnDroid · Flathub</h3>
+        <p>One-time enrollments. After acceptance, each new tag is built and published automatically by the store.</p>
+        <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/STORE_DISTRIBUTION.md">See the store matrix <span aria-hidden="true">↗</span></a>
+      </li>
+      <li class="store-card pending">
+        <p class="tile-meta">08 / QUEUED</p>
+        <h3>Snap · AUR · Chocolatey</h3>
+        <p>Same rule: one-time account setup, then the tag push publishes every new version.</p>
+        <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/STORE_DISTRIBUTION.md">Enrollment status <span aria-hidden="true">↗</span></a>
+      </li>
+    </ul>
+  </section>
   <section id="proof" class="proof block" aria-labelledby="proof-title">
     <div class="shell">
       <div class="section-heading">
-        <div><p class="eyebrow section-kicker">02 / PRODUCT TOUR</p><h2 id="proof-title">From thought to text.</h2></div>
+        <div><p class="eyebrow section-kicker">03 / PRODUCT TOUR</p><h2 id="proof-title">From thought to text.</h2></div>
         <p>See what Humming looks like on a phone and at a desk. These are screenshots from the app.</p>
       </div>
       <div class="proof-grid">
@@ -112,7 +175,7 @@
     </div>
   </section>
   <section id="capabilities" class="shell block" aria-labelledby="more-title">
-    <div class="section-heading"><div><p class="eyebrow section-kicker">03 / BEYOND DICTATION</p><h2 id="more-title">Make it your own.</h2></div></div>
+    <div class="section-heading"><div><p class="eyebrow section-kicker">04 / BEYOND DICTATION</p><h2 id="more-title">Make it your own.</h2></div></div>
     <div class="feature-grid">
       <article class="mini"><span class="symbol" aria-hidden="true">Aa</span><h3>Make speech read like writing</h3><p>Clean up spoken filler, use custom vocabulary and turn spoken items into lists.</p><a id="sample" href="sandbox.html#demo">Try the text-only sandbox <span aria-hidden="true">↗</span></a><span id="demo"></span></article>
       <article class="mini"><span class="symbol" aria-hidden="true">◎</span><h3>Capture meetings without a bot</h3><p>On Windows and Linux, capture your mic and system audio as separate tracks. Get permission before recording other people.</p><a href="img/desktop_meetings.png">See the meeting notepad <span aria-hidden="true">↗</span></a></article>
@@ -120,11 +183,11 @@
     </div>
   </section>
   <section id="privacy" class="shell trust" aria-labelledby="privacy-title">
-    <div><p class="eyebrow section-kicker">04 / PRIVACY</p><h2 id="privacy-title">Offline by choice.</h2></div>
+    <div><p class="eyebrow section-kicker">05 / PRIVACY</p><h2 id="privacy-title">Offline by choice.</h2></div>
     <div><p>Offline dictation processes audio on your device after setup. Downloading models and using optional online features needs a connection. Android’s optional online speech mode uses your device’s speech provider.</p><a href="privacy.html">Read the privacy policy <span aria-hidden="true">↗</span></a></div>
   </section>
   <section id="faq" class="shell block faq" aria-labelledby="faq-title">
-    <div><p class="eyebrow section-kicker">05 / GOOD TO KNOW</p><h2 id="faq-title">Before you install.</h2></div>
+    <div><p class="eyebrow section-kicker">06 / GOOD TO KNOW</p><h2 id="faq-title">Before you install.</h2></div>
     <div>
       <details><summary>Do I need an internet connection?</summary><p>Plan to go online for the initial download and speech model setup. After that, offline dictation can run without an internet connection on supported devices and languages.</p></details>
       <details><summary>Why does my operating system show a warning?</summary><p>The macOS app is ad-hoc signed but not notarised, and the Windows installer is unsigned. Verify the checksum against the release before opening, then follow the <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/USER_GUIDE.md">setup guide</a>.</p></details>
