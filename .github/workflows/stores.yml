@@ -1,12 +1,14 @@
 name: stores
 
 # Fan every final release out to the stores that can take it. release.yml already created the GitHub Release
-# (all 16 assets); this workflow adds the store uploads/submissions that need credentials and records the
-# status of every channel. Obtainium, Komi Store, the Homebrew tap (muhib-karim/homebrew-humming) and the
-# Scoop bucket (muhib-karim/scoop-humming) read the GitHub release feed on their own, so they need no upload.
+# (all 16 assets); this workflow adds the store uploads/submissions and feed syncs that need credentials and records
+# the status of every channel. GitHub Releases, Obtainium, Komi Store, the Homebrew tap
+# (muhib-karim/homebrew-humming) and the Scoop bucket (muhib-karim/scoop-humming) all read the GitHub release feed.
 #   - Google Play: uploads Humming-X.Y.Z.aab when PLAY_SERVICE_ACCOUNT_JSON is configured.
 #   - WinGet: submits a winget-pkgs PR for MuhibKarim.Humming when WINGET_TOKEN is configured. The first
 #     manifest version has to exist in microsoft/winget-pkgs once (packaging/winget/ has it).
+#   - Feeds: dispatches the tap/bucket sync immediately and pings Komi to re-index; STORE_SYNC_TOKEN makes the
+#     cross-repo dispatch instant (without it the tap and bucket sync hourly on their own).
 #   - F-Droid, IzzyOnDroid, Flathub, Snap and the rest: one-time enrollments; see docs/STORE_DISTRIBUTION.md.
 # release.yml calls this for final releases only (-rc tags never go to stores).
 on:
@@ -103,8 +105,40 @@ jobs:
           release-tag: ${{ inputs.tag }}
           token: ${{ secrets.WINGET_TOKEN }}
 
+  feeds:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      enabled: ${{ steps.token.outputs.configured }}
+    steps:
+      - name: Check cross-repo store token
+        id: token
+        env:
+          STORE_SYNC_TOKEN: ${{ secrets.STORE_SYNC_TOKEN }}
+        run: |
+          if [ -n "$STORE_SYNC_TOKEN" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Feed sync: STORE_SYNC_TOKEN not set; the Homebrew tap and Scoop bucket sync hourly on their own."
+          fi
+      - name: Dispatch the Homebrew tap and Scoop bucket syncs now
+        if: steps.token.outputs.configured == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.STORE_SYNC_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh workflow run sync.yml --repo muhib-karim/homebrew-humming --ref main
+          gh workflow run sync.yml --repo muhib-karim/scoop-humming --ref main
+      - name: Ask Komi Store to refresh this repository
+        run: |
+          set -euo pipefail
+          curl -fsS -m 30 -X POST "https://api.github-store.org/v1/repo/${GITHUB_REPOSITORY}/refresh" > /dev/null \
+            || echo "Komi refresh is unavailable right now; its daily crawl still picks the release up."
+
   report:
-    needs: [play, winget]
+    needs: [play, winget, feeds]
     # Runs even when a store upload failed or had no token, so the summary always names every channel.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
@@ -121,6 +155,7 @@ jobs:
           PLAY_ENABLED: ${{ needs.play.outputs.enabled }}
           WINGET_RESULT: ${{ needs.winget.result }}
           WINGET_ENABLED: ${{ needs.winget.outputs.enabled }}
+          FEEDS_ENABLED: ${{ needs.feeds.outputs.enabled }}
         run: |
           set -euo pipefail
           link=$(python3 scripts/store_distribution.py obtainium-link)
@@ -132,6 +167,11 @@ jobs:
           if [ "$WINGET_ENABLED" = "true" ]; then
             if [ "$WINGET_RESULT" = "success" ]; then winget="submitted"; else winget="$WINGET_RESULT"; fi
           fi
+          if [ "$FEEDS_ENABLED" = "true" ]; then
+            feeds="tap + bucket dispatched now; Komi refresh requested"
+          else
+            feeds="tap + bucket sync hourly; Komi daily crawl"
+          fi
           {
             echo "### Humming ${TAG} store distribution"
             echo ""
@@ -139,9 +179,9 @@ jobs:
             echo "|---|---|"
             echo "| GitHub Releases | published (all platform assets) |"
             echo "| Obtainium | one-click add: ${link} |"
-            echo "| Komi Store | auto-indexed from GitHub release topics and installers |"
-            echo "| Homebrew tap | muhib-karim/homebrew-humming syncs Casks/humming.rb hourly |"
-            echo "| Scoop bucket | muhib-karim/scoop-humming syncs bucket/humming.json hourly |"
+            echo "| Komi Store | auto-indexed from GitHub release topics and installers; refresh pinged |"
+            echo "| Homebrew tap | muhib-karim/homebrew-humming Casks/humming.rb — ${feeds} |"
+            echo "| Scoop bucket | muhib-karim/scoop-humming bucket/humming.json — ${feeds} |"
             echo "| Google Play | ${play} |"
             echo "| WinGet | ${winget} |"
             echo ""

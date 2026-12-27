@@ -11,9 +11,9 @@ calls `stores.yml` for every final release (never for `vX.Y.Z-rcN` pre-releases)
 |---|---|---|---|---|
 | **GitHub Releases** | Android, iOS, macOS, Windows, Linux | **Live** | `release.yml` creates the release with every asset, update feed and `SHA256SUMS.txt` | Always — the source of truth |
 | **Obtainium** | Android | **Live** | One-click redirect link (`scripts/store_distribution.py obtainium-link`); Obtainium polls the GitHub release feed itself | Always; nothing to upload |
-| **Komi Store** | Android, Windows, macOS, Linux | **Auto (discovery)** | Komi's backend indexes GitHub repos by platform topics and release installers every day | `android`, `android-app`, `windows`, `macos`, `linux` repository topics and the standard release assets |
-| **Homebrew tap** `muhib-karim/humming` | macOS | **Live** | `muhib-karim/homebrew-humming` syncs `Casks/humming.rb` hourly (and on demand) from the latest release | Always — the tap repository's own workflow |
-| **Scoop bucket** `muhib-karim/scoop-humming` | Windows | **Live** | `muhib-karim/scoop-humming` syncs `bucket/humming.json` hourly (and on demand) from the latest release | Always — the bucket repository's own workflow |
+| **Komi Store** | Android, Windows, macOS, Linux | **Auto (discovery)** | Komi's backend indexes GitHub repos by platform topics and release installers every day; `stores.yml` pings its refresh endpoint on every release | `android`, `android-app`, `windows`, `macos`, `linux` repository topics and the standard release assets |
+| **Homebrew tap** `muhib-karim/humming` | macOS | **Live** | `muhib-karim/homebrew-humming` syncs `Casks/humming.rb` from the latest release — dispatched immediately by `stores.yml` with `STORE_SYNC_TOKEN`, else hourly | Always — the tap repository's own workflow |
+| **Scoop bucket** `muhib-karim/scoop-humming` | Windows | **Live** | `muhib-karim/scoop-humming` syncs `bucket/humming.json` from the latest release — dispatched immediately by `stores.yml` with `STORE_SYNC_TOKEN`, else hourly | Always — the bucket repository's own workflow |
 | **WinGet** (`MuhibKarim.Humming`) | Windows | **Token-gated** | `stores.yml` runs `winget-releaser` on every final release | Initial manifest PR [microsoft/winget-pkgs#518453](https://github.com/microsoft/winget-pkgs/pull/518453) + `WINGET_TOKEN` secret (classic PAT, `public_repo` + `workflow`), with a fork of `microsoft/winget-pkgs` |
 | **Google Play** | Android | **Token-gated** | `stores.yml` uploads `Humming-X.Y.Z.aab` to the `production` track (`vars.PLAY_TRACK` overrides) | Play Console app + service account, stored as `PLAY_SERVICE_ACCOUNT_JSON` secret |
 | **F-Droid** | Android | One-time enrollment | After the recipe is accepted into `fdroiddata`, F-Droid builds every tag automatically (`UpdateCheckMode: Tags`) | `fastlane` metadata is in `fastlane/metadata/android/en-US/`; the fdroiddata recipe needs the sherpa-onnx AAR built from source (F-Droid does not accept the prebuilt AAR) |
@@ -49,7 +49,12 @@ Add the repository secret once; every later release uses it automatically.
 ```sh
 gh secret set PLAY_SERVICE_ACCOUNT_JSON < play-service-account.json   # Google Play upload
 gh secret set WINGET_TOKEN --body "<classic PAT with public_repo + workflow>"
+gh secret set STORE_SYNC_TOKEN --body "<classic PAT with repo + workflow>"   # instant tap/bucket dispatch on push
 ```
+
+`STORE_SYNC_TOKEN` is optional: without it the Homebrew tap and Scoop bucket still sync themselves every hour. With it,
+`stores.yml` dispatches both about a second after the release is published, so the tag push alone updates every
+release-feed channel.
 
 Optional repository variable: `PLAY_TRACK` (defaults to `production`; use `internal`, `alpha`, `beta` or `production`).
 
