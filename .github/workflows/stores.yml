@@ -18,12 +18,23 @@ on:
         description: "Release tag to distribute (e.g. v3.4.3)"
         required: true
         type: string
+    secrets:
+      PLAY_SERVICE_ACCOUNT_JSON:
+        required: false
+      WINGET_TOKEN:
+        required: false
+      STORE_SYNC_TOKEN:
+        required: false
   workflow_dispatch:
     inputs:
       tag:
         description: "Release tag to distribute (e.g. v3.4.3)"
         required: true
         type: string
+      live:
+        description: Explicitly allow store writes from the default branch
+        type: boolean
+        default: false
 
 # Least privilege: nothing by default; each job asks for what it needs.
 permissions: {}
@@ -33,7 +44,52 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  verify-release:
+    if: github.repository == 'muhib-karim/humming-keyboard'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      play: ${{ steps.verify.outputs.play }}
+      winget: ${{ steps.verify.outputs.winget }}
+    steps:
+      - name: Verify the published stable tag and exact store artifacts
+        id: verify
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          version="${TAG#v}"
+          gh api --method GET "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" > release.json
+          jq -e --arg tag "$TAG" '.tag_name == $tag and (.draft|not) and (.prerelease|not)' release.json
+          mkdir -p verify-assets
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir verify-assets --pattern SHA256SUMS.txt
+          for channel in play winget; do
+            if [ "$channel" = play ]; then name="Humming-${version}.aab"; else name="Humming_${version}_x64-setup.exe"; fi
+            if ! jq -e --arg name "$name" 'any(.assets[]; .name == $name)' release.json > release-asset-status; then
+              printf '%s=false\n' "$channel" >> "$GITHUB_OUTPUT"
+              printf 'Optional asset not present for %s: %s\n' "$channel" "$name" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            upstream=$(jq -er --arg name "$name" '[.assets[] | select(.name == $name)] | if length == 1 then .[0].digest else error("expected exactly one matching asset") end' release.json)
+            listed=$(awk -v name="$name" '$2==name{n++; sum=$1} END { if(n!=1) exit 1; print sum }' verify-assets/SHA256SUMS.txt)
+            [[ "$listed" =~ ^[0-9a-f]{64}$ && "$upstream" == "sha256:$listed" ]]
+            printf '%s=true\n' "$channel" >> "$GITHUB_OUTPUT"
+            printf '%s %s\n' "$name" "$upstream" >> "$GITHUB_STEP_SUMMARY"
+          done
+          echo 'Published release metadata/checksum preflight passed. Store writes are separate jobs.' >> "$GITHUB_STEP_SUMMARY"
+
   play:
+    needs: verify-release
+    if: >-
+      github.repository == 'muhib-karim/humming-keyboard' &&
+      needs.verify-release.outputs.play == 'true' &&
+      ((github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && inputs.tag == github.ref_name) ||
+      (github.event_name == 'workflow_dispatch' && inputs.live && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)))
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -63,8 +119,12 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir dist -p 'Humming-*.aab'
-          ls -l dist
+          version="${TAG#v}"
+          name="Humming-${version}.aab"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir dist -p "$name"
+          digest=$(gh api --method GET "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" --jq ".assets[] | select(.name == \"$name\") | .digest")
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          printf '%s  %s\n' "${digest#sha256:}" "dist/$name" | sha256sum -c -
       - name: Upload to Google Play
         if: steps.creds.outputs.configured == 'true'
         uses: r0adkll/upload-google-play@c7576f6fe7e467d708efffc1bb8b6c4744e06e95 # v1
@@ -77,6 +137,12 @@ jobs:
           releaseName: ${{ inputs.tag }}
 
   winget:
+    needs: verify-release
+    if: >-
+      github.repository == 'muhib-karim/humming-keyboard' &&
+      needs.verify-release.outputs.winget == 'true' &&
+      ((github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && inputs.tag == github.ref_name) ||
+      (github.event_name == 'workflow_dispatch' && inputs.live && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)))
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -106,11 +172,17 @@ jobs:
           token: ${{ secrets.WINGET_TOKEN }}
 
   feeds:
+    needs: verify-release
+    if: >-
+      github.repository == 'muhib-karim/humming-keyboard' &&
+      ((github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && inputs.tag == github.ref_name) ||
+      (github.event_name == 'workflow_dispatch' && inputs.live && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)))
     runs-on: ubuntu-latest
     permissions:
       contents: read
     outputs:
       enabled: ${{ steps.token.outputs.configured }}
+      komi: ${{ steps.komi.outputs.state }}
     steps:
       - name: Check cross-repo store token
         id: token
@@ -132,13 +204,17 @@ jobs:
           gh workflow run sync.yml --repo muhib-karim/homebrew-humming --ref main
           gh workflow run sync.yml --repo muhib-karim/scoop-humming --ref main
       - name: Ask Komi Store to refresh this repository
+        id: komi
         run: |
           set -euo pipefail
-          curl -fsS -m 30 -X POST "https://api.github-store.org/v1/repo/${GITHUB_REPOSITORY}/refresh" > /dev/null \
-            || echo "Komi refresh is unavailable right now; its daily crawl still picks the release up."
+          if curl -fsS -m 30 -X POST "https://api.github-store.org/v1/repo/${GITHUB_REPOSITORY}/refresh" > /dev/null; then
+            echo 'state=refresh request accepted; indexing not verified' >> "$GITHUB_OUTPUT"
+          else
+            echo 'state=refresh unavailable; indexing not verified' >> "$GITHUB_OUTPUT"
+          fi
 
   report:
-    needs: [play, winget, feeds]
+    needs: [verify-release, play, winget, feeds]
     # Runs even when a store upload failed or had no token, so the summary always names every channel.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
@@ -156,8 +232,19 @@ jobs:
           WINGET_RESULT: ${{ needs.winget.result }}
           WINGET_ENABLED: ${{ needs.winget.outputs.enabled }}
           FEEDS_ENABLED: ${{ needs.feeds.outputs.enabled }}
+          FEEDS_RESULT: ${{ needs.feeds.result }}
+          KOMI_STATUS: ${{ needs.feeds.outputs.komi }}
+          RELEASE_RESULT: ${{ needs.verify-release.result }}
         run: |
           set -euo pipefail
+          if [ "$RELEASE_RESULT" != 'success' ]; then
+            echo "Store preflight did not pass ($RELEASE_RESULT); no writes were permitted." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [ "$PLAY_RESULT" = 'skipped' ] && [ "$WINGET_RESULT" = 'skipped' ] && [ "$FEEDS_RESULT" = 'skipped' ]; then
+            echo 'All store-write jobs skipped.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           link=$(python3 scripts/store_distribution.py obtainium-link)
           play="token not set (PLAY_SERVICE_ACCOUNT_JSON)"
           if [ "$PLAY_ENABLED" = "true" ]; then
@@ -168,7 +255,7 @@ jobs:
             if [ "$WINGET_RESULT" = "success" ]; then winget="submitted"; else winget="$WINGET_RESULT"; fi
           fi
           if [ "$FEEDS_ENABLED" = "true" ]; then
-            feeds="tap + bucket dispatched now; Komi refresh requested"
+            feeds="tap + bucket dispatch job: ${FEEDS_RESULT}"
           else
             feeds="tap + bucket sync hourly; Komi daily crawl"
           fi
@@ -179,7 +266,7 @@ jobs:
             echo "|---|---|"
             echo "| GitHub Releases | published (all platform assets) |"
             echo "| Obtainium | one-click add: ${link} |"
-            echo "| Komi Store | auto-indexed from GitHub release topics and installers; refresh pinged |"
+            echo "| Komi Store | ${KOMI_STATUS:-not attempted or unverified} |"
             echo "| Homebrew tap | muhib-karim/homebrew-humming Casks/humming.rb — ${feeds} |"
             echo "| Scoop bucket | muhib-karim/scoop-humming bucket/humming.json — ${feeds} |"
             echo "| Google Play | ${play} |"
