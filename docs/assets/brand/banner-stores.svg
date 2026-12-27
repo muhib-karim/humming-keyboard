@@ -1,10 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="104" viewBox="0 0 1280 104" role="img" aria-label="Auto-distributed on every tag: GitHub Releases, Obtainium, Komi Store, Homebrew, Scoop, WinGet and Google Play, with F-Droid, IzzyOnDroid, Flathub, Snap, AUR and Chocolatey queued behind one-time enrollments.">
-  <rect width="1280" height="104" rx="16" fill="#34243d"/>
-  <rect x="28" y="26" width="4" height="52" rx="2" fill="#f1e6fa"/>
-  <g font-family="Arial,sans-serif">
-    <text x="52" y="38" font-weight="700" font-size="12" letter-spacing="2.2" fill="#f4a7c4">AUTO-DISTRIBUTED ON EVERY TAG</text>
-    <text x="52" y="76" font-family="Georgia,serif" font-size="30" fill="#ffffff">One tag. Every store.</text>
-    <text x="420" y="42" font-weight="700" font-size="14" fill="#ffffff">GitHub Releases · Obtainium · Komi Store · Homebrew · Scoop · WinGet · Google Play</text>
-    <text x="420" y="68" font-weight="400" font-size="13" fill="#d9cbe2">F-Droid · IzzyOnDroid · Flathub · Snap · AUR · Chocolatey — one-time enrollments, automatic from then on</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="164" viewBox="0 0 1280 164" role="img" aria-label="Automatic distribution on every tag: GitHub Releases, Obtainium, Komi Store, Homebrew, Scoop, WinGet, Google Play, F-Droid, IzzyOnDroid, Flathub, Snap, AUR and Chocolatey.">
+  <defs>
+    <radialGradient id="g" cx="88%" cy="0%" r="80%">
+      <stop offset="0" stop-color="#5b3350"/>
+      <stop offset="0.55" stop-color="#3d2a40"/>
+      <stop offset="1" stop-color="#312238"/>
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="164" rx="20" fill="url(#g)"/>
+  <rect x="34" y="36" width="4" height="92" rx="2" fill="#f1e6fa"/>
+  <g font-family="Arial, sans-serif">
+    <text x="58" y="52" font-weight="700" font-size="12" letter-spacing="2.4" fill="#f4a7c4">AUTOMATIC DISTRIBUTION</text>
+    <text x="58" y="99" font-family="Georgia, serif" font-size="40" fill="#ffffff">One tag. Every store.</text>
+    <text x="58" y="127" font-size="13" fill="#d9cbe2">Every release fans out on its own — no manual uploads.</text>
+  </g>
+  <g font-family="Arial, sans-serif" font-weight="700" font-size="13">
+    <rect x="470" y="44" width="148" height="32" rx="16" fill="#4b3146" stroke="#6d4a66" stroke-width="1"/><text x="544.0" y="60" text-anchor="middle" dominant-baseline="central" fill="#f6ecfa">GitHub Releases</text><rect x="628" y="44" width="100" height="32" rx="16" fill="#4b3146" stroke="#6d4a66" stroke-width="1"/><text x="678.0" y="60" text-anchor="middle" dominant-baseline="central" fill="#f6ecfa">Obtainium</text><rect x="738" y="44" width="108" height="32" rx="16" fill="#4b3146" stroke="#6d4a66" stroke-width="1"/><text x="792.0" y="60" text-anchor="middle" dominant-baseline="central" fill="#f6ecfa">Komi Store</text><rect x="856" y="44" width="92" height="32" rx="16" fill="#4b3146" stroke="#6d4a66" stroke-width="1"/><text x="902.0" y="60" text-anchor="middle" dominant-baseline="central" fill="#f6ecfa">Homebrew</text><rect x="958" y="44" width="68" height="32" rx="16" fill="#4b3146" stroke="#6d4a66" stroke-width="1"/><text x="992.0" y="60" text-anchor="middle" dominant-baseline="central" fill="#f6ecfa">Scoop</text>
+    <rect x="470" y="88" width="76" height="32" rx="16" fill="#4b3146" stroke="#6d4a66" stroke-width="1"/><text x="508.0" y="104" text-anchor="middle" dominant-baseline="central" fill="#f6ecfa">WinGet</text><rect x="556" y="88" width="116" height="32" rx="16" fill="#4b3146" stroke="#6d4a66" stroke-width="1"/><text x="614.0" y="104" text-anchor="middle" dominant-baseline="central" fill="#f6ecfa">Google Play</text><rect x="682" y="88" width="84" height="32" rx="16" fill="#4b3146" stroke="#6d4a66" stroke-width="1"/><text x="724.0" y="104" text-anchor="middle" dominant-baseline="central" fill="#f6ecfa">F-Droid</text><rect x="776" y="88" width="116" height="32" rx="16" fill="#4b3146" stroke="#6d4a66" stroke-width="1"/><text x="834.0" y="104" text-anchor="middle" dominant-baseline="central" fill="#f6ecfa">IzzyOnDroid</text><rect x="902" y="88" width="84" height="32" rx="16" fill="#4b3146" stroke="#6d4a66" stroke-width="1"/><text x="944.0" y="104" text-anchor="middle" dominant-baseline="central" fill="#f6ecfa">Flathub</text><rect x="996" y="88" width="60" height="32" rx="16" fill="#4b3146" stroke="#6d4a66" stroke-width="1"/><text x="1026.0" y="104" text-anchor="middle" dominant-baseline="central" fill="#f6ecfa">Snap</text><rect x="1066" y="88" width="52" height="32" rx="16" fill="#4b3146" stroke="#6d4a66" stroke-width="1"/><text x="1092.0" y="104" text-anchor="middle" dominant-baseline="central" fill="#f6ecfa">AUR</text><rect x="1128" y="88" width="108" height="32" rx="16" fill="#4b3146" stroke="#6d4a66" stroke-width="1"/><text x="1182.0" y="104" text-anchor="middle" dominant-baseline="central" fill="#f6ecfa">Chocolatey</text>
   </g>
 </svg>
