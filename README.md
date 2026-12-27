@@ -5,7 +5,7 @@
 **Offline voice typing for your phone and desktop.** Dictate a quick reply on Android or talk through a draft at your desk. Once offline speech is set up, Humming can turn your voice into text on your device. Free and open source.
 
 [![Release: v3.4.3](docs/assets/brand/badge-release.svg)](https://github.com/muhib-karim/humming-keyboard/releases/tag/v3.4.3)
-[![humming-keyboard GitHub release downloads across all releases](https://img.shields.io/github/downloads/muhib-karim/humming-keyboard/total?label=GitHub%20release%20downloads&style=flat-square&color=38BDF8)](https://github.com/muhib-karim/humming-keyboard/releases)
+[![Humming Keyboard GitHub release downloads across all releases](docs/assets/brand/badge-downloads.svg)](https://github.com/muhib-karim/humming-keyboard/releases)
 [![Licence: Apache 2.0](docs/assets/brand/badge-license.svg)](LICENSE)
 [![Platforms: 5](docs/assets/brand/badge-platforms.svg)](#download)
 [![Stores: every tag](docs/assets/brand/badge-stores.svg)](#stores)
