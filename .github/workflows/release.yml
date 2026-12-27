@@ -101,4 +101,7 @@ jobs:
     uses: ./.github/workflows/stores.yml
     with:
       tag: ${{ github.ref_name }}
-    secrets: inherit
+    secrets:
+      PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+      STORE_SYNC_TOKEN: ${{ secrets.STORE_SYNC_TOKEN }}
