@@ -1,77 +1,35 @@
-# Store distribution — every tag goes everywhere
+# Release and distribution
 
-**Rule:** every tagged, multi-platform Humming release is published to every store that can accept it, automatically.
-Pushing an annotated tag `vX.Y.Z` triggers `release.yml`, which creates the GitHub Release with all 16 assets and then
-calls `stores.yml` for every final release (never for `vX.Y.Z-rcN` pre-releases). Do not drop the `stores` job from
-`release.yml`, and do not make a final release depend on a manual store upload.
+This runbook applies to `muhib-karim/humming-keyboard`. Keep existing release lanes working and do not enable a new vendor lane before it is verified for this repository.
 
-## Channels
+## Publish all
 
-| Channel | Platforms | Status | How it gets the new release | What turns it on |
-|---|---|---|---|---|
-| **GitHub Releases** | Android, iOS, macOS, Windows, Linux | **Live** | `release.yml` creates the release with every asset, update feed and `SHA256SUMS.txt` | Always — the source of truth |
-| **Obtainium** | Android | **Live** | One-click redirect link (`scripts/store_distribution.py obtainium-link`); Obtainium polls the GitHub release feed itself | Always; nothing to upload |
-| **Komi Store** | Android, Windows, macOS, Linux | **Auto (discovery)** | Komi's backend indexes GitHub repos by platform topics and release installers every day; `stores.yml` pings its refresh endpoint on every release | `android`, `android-app`, `windows`, `macos`, `linux` repository topics and the standard release assets |
-| **Homebrew tap** `muhib-karim/humming` | macOS | **Live** | `muhib-karim/homebrew-humming` syncs `Casks/humming.rb` from the latest release — dispatched immediately by `stores.yml` with `STORE_SYNC_TOKEN`, else hourly | Always — the tap repository's own workflow |
-| **Scoop bucket** `muhib-karim/scoop-humming` | Windows | **Live** | `muhib-karim/scoop-humming` syncs `bucket/humming.json` from the latest release — dispatched immediately by `stores.yml` with `STORE_SYNC_TOKEN`, else hourly | Always — the bucket repository's own workflow |
-| **WinGet** (`MuhibKarim.Humming`) | Windows | **Token-gated** | `stores.yml` runs `winget-releaser` on every final release | Initial manifest PR [microsoft/winget-pkgs#518453](https://github.com/microsoft/winget-pkgs/pull/518453) + `WINGET_TOKEN` secret (classic PAT, `public_repo` + `workflow`), with a fork of `microsoft/winget-pkgs` |
-| **Google Play** | Android | **Token-gated** | `stores.yml` uploads `Humming-X.Y.Z.aab` to the `production` track (`vars.PLAY_TRACK` overrides) | Play Console app + service account, stored as `PLAY_SERVICE_ACCOUNT_JSON` secret |
-| **F-Droid** | Android | One-time enrollment | After the recipe is accepted into `fdroiddata`, F-Droid builds every tag automatically (`UpdateCheckMode: Tags`) | `fastlane` metadata is in `fastlane/metadata/android/en-US/`; the fdroiddata recipe needs the sherpa-onnx AAR built from source (F-Droid does not accept the prebuilt AAR) |
-| **IzzyOnDroid** | Android | One-time enrollment | Once included, every tag is picked up from the F-Droid metadata | Request after the F-Droid metadata exists; see the IzzyOnDroid wiki |
-| **Flathub** | Linux | One-time enrollment | Flathub builds each tag from the manifest once the app is accepted | Flathub app ID verification and a manifest PR to `flathub/flathub` |
-| **Snap Store** | Linux | One-time enrollment | `snapcraft` upload per tag | `snapcraft.yaml` + `SNAPCRAFT_STORE_CREDENTIALS` secret |
-| **AUR** | Linux | One-time enrollment | AUR package update per tag | `PKGBUILD` + `AUR_SSH_PRIVATE_KEY` secret |
-| **Chocolatey** | Windows | One-time enrollment | `choco push` per tag | `.nuspec` + `CHOCOLATEY_API_KEY` secret |
-| **Samsung Galaxy Store** | Android | Account-bound | Seller Portal upload | Samsung seller account; no public upload API |
-| **Huawei AppGallery** | Android | Account-bound | AppGallery Connect API | Huawei developer account |
-| **Amazon Appstore** | Android | Account-bound | Amazon Appstore Submission API | Amazon developer account |
-| **APKPure / Aptoide / Uptodown** | Android | Account-bound | Seller portals | Separate developer accounts |
-| **App Store / TestFlight** | iOS | Not possible yet | Needs an Apple Developer Program membership | Unsigned `.ipa` sideload only today |
-| **Morphe** | — | **Not a store** | Morphe is an on-device patcher for YouTube, YouTube Music and Reddit. It does not list third-party apps. | — |
+Use the normal release process to publish stable `vX.Y.Z`. [Release](../.github/workflows/release.yml) builds the platform files, update feeds and `SHA256SUMS.txt`, publishes the GitHub release, then calls [stores](../.github/workflows/stores.yml) for stable tags. Prerelease tags do not enter store fan-out. The store workflow checks the exact public tag and compares relevant asset digests with the release checksum list before considering a credentialed job.
 
-## One-click links and feed-driven channels
+To inspect an existing release, run Actions > **stores**, give the full tag, and leave **Explicitly allow store writes from the default branch** off (`live=false`). Do not retag. Explicit live dispatch from the default branch is for authorized, verified store lanes only. Read the GitHub release and the workflow summary after every run, and confirm external listings separately from checks and submission receipts.
 
-- **Obtainium:** the site and README link to
-  `https://apps.obtainium.imranr.dev/redirect.html?r=obtainium://app/...` (generated by
-  `python3 scripts/store_distribution.py obtainium-link`). The crowdsourced Obtainium directory
-  (`ImranR98/apps.obtainium.imranr.dev`) requires **100 GitHub stars** and a project **at least 8 months old**; the
-  ready entry is in `packaging/obtainium/com.humming.keyboard.json` for the PR once those criteria are met.
-- **Komi Store:** automatic discovery from GitHub release installers. The repository must carry the platform topics
-  (`android`, `android-app`, `windows`, `macos`, `linux`) and publish releases with `.apk`, `.exe`/`.msi`, `.dmg`,
-  `.AppImage`/`.deb` assets — both are true for every Humming release.
-- **Homebrew tap:** `brew tap muhib-karim/humming && brew install --cask humming`.
-- **Scoop bucket:** `scoop bucket add humming https://github.com/muhib-karim/scoop-humming` then `scoop install humming`.
+## Where releases are available
 
-## Enabling the token-gated stores
+| Channel | Status and next action |
+| --- | --- |
+| GitHub Releases | Live. Source for the app files, signed Android APK and published update feeds. |
+| Obtainium | Direct APK update source via GitHub, not a curated catalog listing. The direct link may be generated with `python3 scripts/store_distribution.py obtainium-link`. |
+| Homebrew project tap and Scoop project bucket | Live: [Homebrew](https://github.com/muhib-karim/homebrew-humming), [Scoop](https://github.com/muhib-karim/scoop-humming). They have independent scheduled sync; app releases do not require a new token to keep them working. |
+| Komi | GitHub discovery, not a verified curated listing. A matching repository record does not confirm a current catalog package. |
+| WinGet | [Initial manifest #518453](https://github.com/microsoft/winget-pkgs/pull/518453) is in review, not live. Do not duplicate the request. Enable a future update lane only after initial acceptance and matching authorization. |
+| MacUpdate | v3.4.3 submitted for free standard review. Not live and no tag-triggered MacUpdate publisher is configured. |
+| Snap, F-Droid and IzzyOnDroid | Not submitted. Snap needs strict confinement and keyboard/audio QA. F-Droid needs an eligible build recipe and source-build validation for native speech dependencies. |
+| Google Play and Apple App Store | Not enabled under the current no-paid-enrollment policy. The existing unsigned IPA is for sideloading, not publication to Apple's store. |
+| Other vendor stores | Not live by implication. Confirm policy, account and real artifact before enabling anything. |
 
-Add the repository secret once; every later release uses it automatically.
+## Repository secrets
 
-```sh
-gh secret set PLAY_SERVICE_ACCOUNT_JSON < play-service-account.json   # Google Play upload
-gh secret set WINGET_TOKEN --body "<classic PAT with public_repo + workflow>"
-gh secret set STORE_SYNC_TOKEN --body "<classic PAT with repo + workflow>"   # instant tap/bucket dispatch on push
-```
+| Name in `stores.yml` | Scope |
+| --- | --- |
+| `STORE_SYNC_TOKEN` | Optional dispatch for the specific matching project tap and bucket. Leave it unset if their independent sync meets the need. |
+| `WINGET_TOKEN` | Future WinGet update PRs after the package is accepted, only from the authorized account with the required narrow permissions. A PR is not publication. |
+| `PLAY_SERVICE_ACCOUNT_JSON` | Google Play route; do not configure it while the current enrollment policy excludes the store. |
 
-`STORE_SYNC_TOKEN` is optional: without it the Homebrew tap and Scoop bucket still sync themselves every hour. With it,
-`stores.yml` dispatches both about a second after the release is published, so the tag push alone updates every
-release-feed channel.
+Use **Settings > Secrets and variables > Actions** for any approved secret issued for this repo. Never put values in Git, workflow inputs or logs; never reuse credentials from another repo. `PLAY_TRACK` is a repository variable for an already authorized Play setup, not a credential or authorization. Report missing credentials as unconfigured, not as successful publication.
 
-Optional repository variable: `PLAY_TRACK` (defaults to `production`; use `internal`, `alpha`, `beta` or `production`).
-
-For WinGet, fork `microsoft/winget-pkgs` under `muhib-karim` once. `winget-releaser` needs at least one existing
-version of the package, so open the first PR from `packaging/winget/manifests/m/MuhibKarim/Humming/3.4.3/` (or run
-`komac update MuhibKarim.Humming` with the release assets). After that every release submits its own PR.
-
-## Checking a release
-
-`release.yml` → `stores` job. Its summary table lists every channel with its status (`uploaded`, `submitted`,
-`token not set`, or a failure). For a local check:
-
-```sh
-python3 scripts/store_distribution.py obtainium-link
-python3 -m unittest scripts/test_store_distribution.py
-```
-
-The trade-off for the account-bound stores is a one-time account setup; nothing in the repository can create those
-accounts. Everything that can be automated from this repository is wired into `stores.yml` or runs in the tap/bucket
-repositories.
+Local feed and distribution checks: `python3 -m unittest scripts/test_store_distribution.py`.
