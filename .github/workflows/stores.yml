@@ -127,7 +127,7 @@ jobs:
           printf '%s  %s\n' "${digest#sha256:}" "dist/$name" | sha256sum -c -
       - name: Upload to Google Play
         if: steps.creds.outputs.configured == 'true'
-        uses: r0adkll/upload-google-play@c7576f6fe7e467d708efffc1bb8b6c4744e06e95 # v1
+        uses: r0adkll/upload-google-play@8a39085a0dfb3fa2881925d2bc2ee7e95ce0d18a # v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: com.humming.keyboard
