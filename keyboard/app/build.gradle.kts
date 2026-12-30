@@ -21,7 +21,6 @@ import java.security.MessageDigest
 
 plugins {
     alias(libs.plugins.agp.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.plugin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
@@ -148,6 +147,8 @@ android {
 
     buildFeatures {
         buildConfig = true
+        // AGP 9 defaults resValues to off; the debug/release build types set the app icon and name this way.
+        resValues = true
         compose = true
     }
 

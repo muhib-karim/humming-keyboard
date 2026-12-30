@@ -19,7 +19,6 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.agp.library)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.plugin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.kotlinx.kover)
@@ -107,13 +106,13 @@ dependencies {
     testImplementation(libs.kotlin.test.junit5)
 }
 
+// AGP 9 removed the old variant API (android.libraryVariants), which this task used to borrow the debug
+// compile classpath. The debug unit-test runtime classpath is the equivalent stable handle: it carries this
+// module's own compiled classes plus its runtime dependencies, which is exactly what the generator needs.
 tasks.register<JavaExec>("generateJsonSchema") {
     dependsOn("build")
     mainClass.set("org.florisboard.lib.snygg.SnyggJsonSchemaGenerator")
-    val debugVariant = android.libraryVariants.first { it.name == "debug" }
-    classpath = files(
-        debugVariant.javaCompileProvider.get().classpath.map { it.absolutePath },
-    )
+    classpath = files(configurations.named("debugUnitTestRuntimeClasspath"))
     args = listOf("schemas/stylesheet.schema.json")
     workingDir = projectDir
     standardOutput = System.out
