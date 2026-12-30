@@ -147,6 +147,8 @@ android {
 
     buildFeatures {
         buildConfig = true
+        // AGP 9 defaults resValues to off; the debug/release build types set the app icon and name this way.
+        resValues = true
         compose = true
     }
 
