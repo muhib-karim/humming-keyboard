@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Generate the self-hosted brand badges used by the README.
+"""Generate the self-hosted Atelier brand badges used by the README.
 
-Writes docs/assets/brand/badge-release.svg straight
-from the GitHub releases API, in the Humming brand style (24px, rounded, dark
-label on a light value). Unchanged output is left untouched so the workflow
-makes no empty commits.
+Writes docs/assets/brand/badge-release.svg straight from the GitHub releases API
+in the unified 28px Atelier Ink & Alabaster style (matching the live download
+counter badge). Unchanged output is left untouched so the workflow makes no
+empty commits.
 
 Usage:
     python3 scripts/generate_badges.py [--repo owner/name]
@@ -21,12 +21,13 @@ from pathlib import Path
 
 API = "https://api.github.com"
 OUT = Path("docs/assets/brand")
-LABEL_FILL = "#34243d"
-VALUE_FILL = "#f1e6fa"
-VALUE_TEXT = "#36233c"
-HEIGHT = 24
-RADIUS = 6
-CHAR_W = 6.6
+LABEL_FILL = "#161518"
+VALUE_FILL = "#C23E61"
+VALUE_TEXT = "#FFFFFF"
+BORDER_COLOR = "#2A2730"
+HEIGHT = 28
+RADIUS = 5
+CHAR_W = 7.4
 
 
 def _get(url: str, token: str = "") -> object:
@@ -59,24 +60,33 @@ def _escape(text: str) -> str:
     return (text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;"))
 
 
-def render(label: str, value: str) -> str:
-    label_w = round(len(label) * CHAR_W) + 18
-    value_w = round(len(value) * CHAR_W) + 14
+def render(label: str, value: str, value_fill: str = VALUE_FILL, value_text: str = VALUE_TEXT) -> str:
+    lbl = label.upper()
+    val = value.upper()
+    label_w = max(58, round(len(lbl) * CHAR_W) + 22)
+    value_w = max(56, round(len(val) * CHAR_W) + 20)
     total = label_w + value_w
     label_x = label_w / 2
     value_x = label_w + value_w / 2
     aria = _escape(f"{label}: {value}")
+    clip_id = "b_" + "".join(c for c in f"{lbl}_{val}".lower() if c.isalnum())
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{total}" height="{HEIGHT}" '
         f'viewBox="0 0 {total} {HEIGHT}" role="img" aria-label="{aria}">'
-        f'<rect width="{total}" height="{HEIGHT}" rx="{RADIUS}" fill="{LABEL_FILL}"/>'
-        f'<rect x="{label_w}" width="{value_w}" height="{HEIGHT}" rx="{RADIUS}" fill="{VALUE_FILL}"/>'
-        f'<path d="M{label_w} 0h6v{HEIGHT}h-6z" fill="{VALUE_FILL}"/>'
-        '<g text-anchor="middle" dominant-baseline="central" font-family="Arial,sans-serif" '
-        'font-weight="700" font-size="11">'
-        f'<text x="{label_x:g}" y="{HEIGHT / 2:g}" fill="#fff">{_escape(label)}</text>'
-        f'<text x="{value_x:g}" y="{HEIGHT / 2:g}" fill="{VALUE_TEXT}">{_escape(value)}</text>'
-        '</g></svg>\n'
+        f'<title>{aria}</title>'
+        f'<defs><clipPath id="{clip_id}"><rect width="{total}" height="{HEIGHT}" rx="{RADIUS}"/></clipPath></defs>'
+        f'<g clip-path="url(#{clip_id})">'
+        f'<rect width="{label_w}" height="{HEIGHT}" fill="{LABEL_FILL}"/>'
+        f'<rect x="{label_w}" width="{value_w}" height="{HEIGHT}" fill="{value_fill}"/>'
+        f'</g>'
+        f'<rect x="0.5" y="0.5" width="{total - 1}" height="{HEIGHT - 1}" rx="{RADIUS}" '
+        f'fill="none" stroke="{BORDER_COLOR}" stroke-width="1"/>'
+        f'<g text-anchor="middle" dominant-baseline="central" '
+        f'font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,Liberation Mono,monospace" '
+        f'font-size="10.5" font-weight="700" letter-spacing="0.6">'
+        f'<text x="{label_x:g}" y="{HEIGHT / 2:g}" fill="#F4F1EC">{_escape(lbl)}</text>'
+        f'<text x="{value_x:g}" y="{HEIGHT / 2:g}" fill="{value_text}">{_escape(val)}</text>'
+        f'</g></svg>\n'
     )
 
 

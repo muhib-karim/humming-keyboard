@@ -15,10 +15,13 @@ Requirements: iOS / iPadOS 16 or later. For offline dictation, the on-device Eng
 3. On the iPhone: **Settings > General > VPN & Device Management**, tap your Apple ID, **Trust**.
 4. iOS 16+: turn on **Settings > Privacy & Security > Developer Mode** and restart when asked.
 
-## Route 2: AltStore (refreshes over Wi-Fi)
-1. Install AltServer on your computer and AltStore on the iPhone (https://altstore.io).
-2. Open the `.ipa` from the Files app with AltStore (**My Apps > +**). AltStore signs it with your Apple ID.
-3. AltStore re-signs the app in the background every few days while AltServer is reachable.
+## Route 2: AltStore or SideStore (refreshes over Wi-Fi)
+1. Install AltServer + AltStore (https://altstore.io) or SideStore (https://sidestore.io) on your iPhone.
+2. Add the official Humming source URL so updates show up automatically on every release:
+   `https://muhib-karim.github.io/humming-keyboard/updates/altstore.json`
+   (One-tap import URLs can be printed locally with `python3 scripts/store_distribution.py altstore-link` or `sidestore-link`.)
+3. Or open the `.ipa` directly from the Files app with AltStore (**My Apps > +**). AltStore signs it with your Apple ID.
+4. AltStore / SideStore re-signs the app in the background while reachable.
 
 ## Route 3: Xcode with a free personal team (build from source)
 1. On a Mac with Xcode 16+: `brew install xcodegen`, then `cd ios && xcodegen generate && open Humming.xcodeproj`.

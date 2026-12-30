@@ -24,6 +24,9 @@ import argparse, datetime, glob, hashlib, json, os, re, shutil, subprocess, sys
 
 ROOT = os.environ.get("HUMMING_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPTS = os.path.dirname(os.path.abspath(__file__))
+if SCRIPTS not in sys.path:
+    sys.path.insert(0, SCRIPTS)
+import store_distribution  # noqa: E402
 FEED = "https://muhib-karim.github.io/humming-keyboard/updates/"
 DRY_RUN = os.environ.get("HUMMING_RELEASE_DRY_RUN") == "1"
 
@@ -167,9 +170,10 @@ def main():
         platforms.update({"linux-x86_64": entry("appimage"), "linux-x86_64-appimage": entry("appimage")})
     # Update feeds only for final releases: pages.yml mirrors the latest final release, so a pre-release's feeds would
     # point at mirror files that never exist.
+    pub_date = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     if platforms and not prerelease:
         latest = {"version": version, "notes": notes,
-                  "pub_date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                  "pub_date": pub_date,
                   "platforms": platforms}
         with open(os.path.join(a.out, "latest.json"), "w", encoding="utf-8") as fh:
             json.dump(latest, fh, indent=2)
@@ -177,6 +181,20 @@ def main():
         with open(os.path.join(a.out, "android.json"), "w", encoding="utf-8") as fh:
             json.dump({"versionCode": vcode, "versionName": version, "apk": names["apk"], "sha256": sha(names["apk"]),
                        "notes": notes[:2000]}, fh, indent=2)
+    if "ipa" in names and not prerelease:
+        ios_build = str(vcode)
+        ios_yml = os.path.join(ROOT, "ios/project.yml")
+        if os.path.isfile(ios_yml):
+            with open(ios_yml, encoding="utf-8") as fh:
+                m_build = re.search(r'^\s*CURRENT_PROJECT_VERSION:\s*"?(\d+)"?\s*$', fh.read(), re.M)
+                if m_build:
+                    ios_build = m_build.group(1)
+        ipa_path = os.path.join(a.out, names["ipa"])
+        altstore = store_distribution.altstore_source(
+            version, ios_build, names["ipa"], os.path.getsize(ipa_path), sha(names["ipa"]), pub_date, notes,
+        )
+        with open(os.path.join(a.out, "altstore.json"), "w", encoding="utf-8") as fh:
+            json.dump(altstore, fh, indent=2, ensure_ascii=False)
     files = sorted(f for f in os.listdir(a.out) if f != "SHA256SUMS.txt")
     with open(os.path.join(a.out, "SHA256SUMS.txt"), "w", encoding="utf-8") as fh:
         for f in files:

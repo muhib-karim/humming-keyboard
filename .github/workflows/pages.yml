@@ -10,8 +10,9 @@ on:
   push:
     branches: ["main"]
     paths: ["play/site/**", "docs/banner.png", "docs/banner-light.png", "docs/poster.png", "docs/poster-light.png",
-            "docs/showcase-*.png", "docs/social-preview.png", "docs/screenshots/**", "landing/icon.png",
-            ".github/workflows/pages.yml", "scripts/assemble_site.py", "scripts/check_site.py", "scripts/verify_updater.py"]
+            "docs/showcase-*.png", "docs/social-preview.png", "docs/screenshots/**", "docs/assets/brand/**",
+            "landing/icon.png", ".github/workflows/pages.yml", "scripts/assemble_site.py", "scripts/check_site.py",
+            "scripts/store_distribution.py", "scripts/verify_updater.py"]
   workflow_call:
     inputs:
       release_tag:
@@ -58,7 +59,7 @@ jobs:
             gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json tagName > /dev/null
             cd _site/updates
             gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --clobber \
-              -p latest.json -p android.json -p SHA256SUMS.txt -p 'Humming-*.apk' \
+              -p latest.json -p android.json -p altstore.json -p SHA256SUMS.txt -p 'Humming-*.apk' \
               -p '*.app.tar.gz' -p '*.app.tar.gz.sig' -p '*-setup.exe' -p '*-setup.exe.sig' \
               -p '*.msi' -p '*.msi.sig' -p '*.AppImage' -p '*.AppImage.sig' -p '*.dmg'
           else
@@ -67,7 +68,7 @@ jobs:
             fi
             cd _site/updates
             gh release download --repo "$GITHUB_REPOSITORY" --clobber \
-              -p latest.json -p android.json -p SHA256SUMS.txt -p 'Humming-*.apk' \
+              -p latest.json -p android.json -p altstore.json -p SHA256SUMS.txt -p 'Humming-*.apk' \
               -p '*.app.tar.gz' -p '*.app.tar.gz.sig' -p '*-setup.exe' -p '*-setup.exe.sig' \
               -p '*.msi' -p '*.msi.sig' -p '*.AppImage' -p '*.AppImage.sig' -p '*.dmg' || true
           fi
@@ -77,6 +78,39 @@ jobs:
           else
             echo "the latest release has no update feed (released before 1.6): nothing mirrored"
             rm -f ./*
+          fi
+          # Synthesize altstore.json when mirroring a release published before assemble_release.py emitted it.
+          if [ ! -f altstore.json ]; then
+            rel_json="$(mktemp)"
+            if [ -n "$RELEASE_TAG" ]; then
+              gh api --method GET "repos/${GITHUB_REPOSITORY}/releases/tags/${RELEASE_TAG}" > "$rel_json"
+            else
+              gh api --method GET "repos/${GITHUB_REPOSITORY}/releases/latest" > "$rel_json"
+            fi
+            python3 - "$rel_json" "$OLDPWD/ios/project.yml" "$OLDPWD/scripts/store_distribution.py" altstore.json <<'PY'
+          import json, pathlib, re, subprocess, sys
+          rel = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+          if rel.get("draft") or rel.get("prerelease"):
+              sys.exit(0)
+          version = rel["tag_name"].removeprefix("v")
+          ipa = next((a for a in rel.get("assets", []) if a["name"].endswith("_unsigned.ipa")), None)
+          if not ipa or not ipa.get("digest"):
+              sys.exit(0)
+          yml = pathlib.Path(sys.argv[2]).read_text(encoding="utf-8")
+          m = re.search(r'^\s*CURRENT_PROJECT_VERSION:\s*"?(\d+)"?\s*$', yml, re.M)
+          build = m.group(1) if m else "1"
+          subprocess.check_call([
+              sys.executable, sys.argv[3], "altstore-json", version,
+              "--build", build,
+              "--ipa", ipa["name"],
+              "--size", str(ipa["size"]),
+              "--sha256", ipa["digest"],
+              "--date", rel["published_at"],
+              "--notes", (rel.get("body") or f"Humming {version}").split("### Files", 1)[0].strip()[:2000],
+              "--out", sys.argv[4],
+          ])
+          PY
+            rm -f "$rel_json"
           fi
           ls -la
       - name: Record whether update feeds were mirrored

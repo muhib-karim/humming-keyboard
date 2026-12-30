@@ -269,6 +269,8 @@ jobs:
             echo "| Komi Store | ${KOMI_STATUS:-not attempted or unverified} |"
             echo "| Homebrew tap | muhib-karim/homebrew-humming Casks/humming.rb — ${feeds} |"
             echo "| Scoop bucket | muhib-karim/scoop-humming bucket/humming.json — ${feeds} |"
+            echo "| AppImageHub | https://appimage.github.io/Humming/ (live Linux catalog) |"
+            echo "| AltStore / SideStore | https://muhib-karim.github.io/humming-keyboard/updates/altstore.json (live iOS source feed mirrored by Pages) |"
             echo "| Google Play | ${play} |"
             echo "| WinGet | ${winget} |"
             echo ""

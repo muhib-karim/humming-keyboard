@@ -30,6 +30,12 @@ def load_json(path):
     with open(path, "r", encoding="utf-8") as fh:
         return json.load(fh)
 
+def read_app_version(root):
+    ver = load_json(os.path.join(root, "desktop/src-tauri/tauri.conf.json"))["version"]
+    parts = ver.split(".")
+    mm = ".".join(parts[:2]) if len(parts) >= 2 else ver
+    return ver, mm
+
 def render_svg(svg, out_path, w, h):
     rsvg = shutil.which("rsvg-convert")
     if not rsvg:
