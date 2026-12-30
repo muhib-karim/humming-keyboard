@@ -21,7 +21,6 @@ import java.security.MessageDigest
 
 plugins {
     alias(libs.plugins.agp.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.plugin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
