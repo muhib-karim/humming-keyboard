@@ -112,7 +112,7 @@ dependencies {
 tasks.register<JavaExec>("generateJsonSchema") {
     dependsOn("build")
     mainClass.set("org.florisboard.lib.snygg.SnyggJsonSchemaGenerator")
-    classpath = configurations.named("debugUnitTestRuntimeClasspath")
+    classpath = files(configurations.named("debugUnitTestRuntimeClasspath"))
     args = listOf("schemas/stylesheet.schema.json")
     workingDir = projectDir
     standardOutput = System.out
