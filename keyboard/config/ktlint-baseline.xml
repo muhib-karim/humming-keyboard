@@ -41,13 +41,13 @@
         <error line="125" column="119" source="standard:argument-list-wrapping" />
         <error line="125" column="121" source="standard:function-literal" />
         <error line="125" column="121" source="standard:max-line-length" />
-        <error line="159" column="30" source="standard:binary-expression-wrapping" />
-        <error line="159" column="45" source="standard:argument-list-wrapping" />
-        <error line="159" column="67" source="standard:argument-list-wrapping" />
-        <error line="159" column="77" source="standard:function-literal" />
-        <error line="159" column="95" source="standard:function-literal" />
-        <error line="159" column="97" source="standard:binary-expression-wrapping" />
-        <error line="159" column="121" source="standard:max-line-length" />
+        <error line="161" column="30" source="standard:binary-expression-wrapping" />
+        <error line="161" column="45" source="standard:argument-list-wrapping" />
+        <error line="161" column="67" source="standard:argument-list-wrapping" />
+        <error line="161" column="77" source="standard:function-literal" />
+        <error line="161" column="95" source="standard:function-literal" />
+        <error line="161" column="97" source="standard:binary-expression-wrapping" />
+        <error line="161" column="121" source="standard:max-line-length" />
     </file>
     <file name="keyboard/app/src/main/kotlin/com/humming/keyboard/HummingBuildConfig.kt">
         <error line="1" column="1" source="standard:filename" />
