@@ -106,16 +106,20 @@ dependencies {
     testImplementation(libs.kotlin.test.junit5)
 }
 
-tasks.register<JavaExec>("generateJsonSchema") {
-    dependsOn("build")
-    mainClass.set("org.florisboard.lib.snygg.SnyggJsonSchemaGenerator")
-    val debugVariant = android.libraryVariants.first { it.name == "debug" }
-    classpath = files(
-        debugVariant.javaCompileProvider.get().classpath.map { it.absolutePath },
-    )
-    args = listOf("schemas/stylesheet.schema.json")
-    workingDir = projectDir
-    standardOutput = System.out
+// AGP 9 removed the old variant API (android.libraryVariants), so the generator task is registered from the
+// new androidComponents API: the debug variant's compile classpath plus this module's own compiled classes.
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        val debugCompileClasspath = variant.compileClasspath
+        val debugClasses = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.CLASSES)
+        tasks.register<JavaExec>("generateJsonSchema") {
+            dependsOn("build")
+            mainClass.set("org.florisboard.lib.snygg.SnyggJsonSchemaGenerator")
+            classpath = files(debugCompileClasspath, debugClasses)
+            args = listOf("schemas/stylesheet.schema.json")
+            workingDir = projectDir
+            standardOutput = System.out
+        }
+        tasks["build"].finalizedBy("generateJsonSchema")
+    }
 }
-
-tasks["build"].finalizedBy("generateJsonSchema")
