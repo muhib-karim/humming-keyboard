@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate the self-hosted brand badges used by the README.
 
-Writes docs/assets/brand/badge-release.svg and badge-downloads.svg straight
+Writes docs/assets/brand/badge-release.svg straight
 from the GitHub releases API, in the Humming brand style (24px, rounded, dark
 label on a light value). Unchanged output is left untouched so the workflow
 makes no empty commits.
@@ -55,14 +55,6 @@ def collect(repo: str, token: str = "") -> dict:
             "total_downloads": total, "published_releases": len(published)}
 
 
-def compact(value: int) -> str:
-    if value >= 1_000_000:
-        return f"{value / 1_000_000:.1f}M"
-    if value >= 10_000:
-        return f"{value / 1_000:.1f}k"
-    return f"{value:,}"
-
-
 def _escape(text: str) -> str:
     return (text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;"))
 
@@ -91,7 +83,6 @@ def render(label: str, value: str) -> str:
 def render_badges(metrics: dict) -> dict[str, str]:
     return {
         "badge-release.svg": render("Release", str(metrics["latest_tag"])),
-        "badge-downloads.svg": render("Downloads", compact(int(metrics["total_downloads"]))),
     }
 
 
