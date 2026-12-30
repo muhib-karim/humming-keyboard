@@ -39,7 +39,7 @@
   <aside class="dist-banner" aria-label="Automatic store distribution">
     <div class="shell dist-banner-inner">
       <span class="dist-banner-kicker">Auto-distributed</span>
-      <p><strong>One tag. Every store.</strong> Each release ships to GitHub Releases, Obtainium, Komi Store, Homebrew and Scoop automatically — WinGet and Google Play follow as tokens are connected.</p>
+      <p><strong>One tag. Every store.</strong> Each release ships to GitHub Releases, Obtainium, Homebrew, Scoop, AppImageHub and the AltStore/SideStore source automatically — WinGet and directories follow in review.</p>
       <a href="#stores">All channels <span aria-hidden="true">↘</span></a>
     </div>
   </aside>
@@ -76,27 +76,27 @@
         <p class="tile-meta">MOBILE / 01</p><h3>Android</h3><p>Android 8+ · ARM64</p>
         <a class="button primary" data-link href="https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/Humming-3.4.3.apk">Download signed APK <span aria-hidden="true">↓</span></a>
         <p class="tile-note">Install the APK, enable Humming as a keyboard, then download a speech model for offline use.</p>
-        <div class="store-status" aria-label="Android store availability"><span>Obtainium: 1-click</span><span>Komi Store: auto-indexed</span><span>WinGet: token-gated</span><span>F-Droid: queued</span></div>
+        <div class="store-status" aria-label="Android store availability"><span>Obtainium: 1-click</span><span>Komi Store: discovery</span><span>F-Droid: metadata ready</span></div>
       </article>
       <article class="dl" id="macos" data-platform="macos">
         <p class="tile-meta">DESKTOP / 02</p><h3>macOS</h3><p>macOS 11+ · Apple silicon &amp; Intel</p>
         <a class="button outline" data-link href="https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/Humming_3.4.3_universal.dmg">Download DMG <span aria-hidden="true">↓</span></a>
-        <p class="tile-note">Ad-hoc signed, not notarised. The first launch may need System Settings &gt; Privacy &amp; Security.</p>
+        <p class="tile-note">Ad-hoc signed, not notarised. First launch may need System Settings &gt; Privacy &amp; Security. Also on <a href="https://github.com/muhib-karim/homebrew-humming">Homebrew tap</a>.</p>
       </article>
       <article class="dl" id="windows" data-platform="windows">
         <p class="tile-meta">DESKTOP / 03</p><h3>Windows</h3><p>Windows 10/11 · x64</p>
         <a class="button outline" data-link href="https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/Humming_3.4.3_x64-setup.exe">Download EXE <span aria-hidden="true">↓</span></a>
-        <p class="tile-note">Unsigned installer; SmartScreen may warn. <a data-alt-link href="https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/Humming_3.4.3_x64_en-US.msi">MSI also available.</a></p>
+        <p class="tile-note">Unsigned installer; SmartScreen may warn. <a data-alt-link href="https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/Humming_3.4.3_x64_en-US.msi">MSI also available.</a> Install via <a href="https://github.com/muhib-karim/scoop-humming">Scoop bucket</a>; <a href="https://github.com/microsoft/winget-pkgs/pull/518453">WinGet in review</a>.</p>
       </article>
       <article class="dl" id="linux" data-platform="linux">
         <p class="tile-meta">DESKTOP / 04</p><h3>Linux</h3><p>Linux · x86-64</p>
         <a class="button outline" data-link href="https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/Humming_3.4.3_amd64.AppImage">Download AppImage <span aria-hidden="true">↓</span></a>
-        <p class="tile-note">Make the AppImage executable. <a href="https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/Humming_3.4.3_amd64.deb">v3.4.3 DEB for Debian/Ubuntu.</a></p>
+        <p class="tile-note">Make the AppImage executable. <a href="https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/Humming_3.4.3_amd64.deb">v3.4.3 DEB for Debian/Ubuntu.</a> Listed on <a href="https://appimage.github.io/Humming/">AppImageHub</a>.</p>
       </article>
       <article class="dl" id="ios" data-platform="ios">
         <p class="tile-meta">MOBILE / 05</p><h3>iPhone &amp; iPad</h3><p>iOS/iPadOS 16+</p>
         <a class="button outline" data-link href="https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/Humming_3.4.3_unsigned.ipa">Download unsigned IPA <span aria-hidden="true">↓</span></a>
-        <p class="tile-note">Sideload with your own Apple ID. <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/IOS_SIDELOAD.md">Read the sideload guide.</a></p>
+        <p class="tile-note">Sideload with your own Apple ID via the <a href="updates/altstore.json">AltStore / SideStore source</a>. <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/IOS_SIDELOAD.md">Read the sideload guide.</a></p>
       </article>
       <article class="dl resources">
         <p class="tile-meta">INSTALL HELP / 06</p><h3>Check the files</h3><p>Release notes, checksums and setup.</p>
@@ -124,40 +124,40 @@
         <a href="https://apps.obtainium.imranr.dev/redirect.html?r=obtainium://app/%7B%22id%22%3A%22com.humming.keyboard%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fmuhib-karim%2Fhumming-keyboard%22%2C%22author%22%3A%22Muhib%20Karim%22%2C%22name%22%3A%22Humming%22%7D">Add in Obtainium <span aria-hidden="true">↗</span></a>
       </li>
       <li class="store-card">
-        <p class="tile-meta">03 / AUTO-INDEXED</p>
-        <h3>Komi Store</h3>
-        <p>Komi discovers Humming from the release installers and platform topics — Android, Windows, macOS and Linux.</p>
-        <a href="https://komistore.app/">komistore.app <span aria-hidden="true">↗</span></a>
+        <p class="tile-meta">03 / LINUX · LIVE</p>
+        <h3>AppImageHub</h3>
+        <p>Listed in the official AppImage catalog and ready to browse or download for x86-64 Linux desktops.</p>
+        <a href="https://appimage.github.io/Humming/">appimage.github.io/Humming <span aria-hidden="true">↗</span></a>
       </li>
       <li class="store-card">
-        <p class="tile-meta">04 / MACOS · LIVE</p>
+        <p class="tile-meta">04 / IOS &amp; IPADOS · LIVE</p>
+        <h3>AltStore / SideStore</h3>
+        <p>Official release-synced source feed for sideloading and tracking new unsigned IPA builds on iPhone and iPad.</p>
+        <a href="updates/altstore.json">updates/altstore.json <span aria-hidden="true">↗</span></a>
+      </li>
+      <li class="store-card">
+        <p class="tile-meta">05 / MACOS · LIVE</p>
         <h3>Homebrew tap</h3>
-        <p><code>brew tap muhib-karim/humming</code> then <code>brew install --cask humming</code>. The cask syncs hourly from the latest release.</p>
-        <a href="https://github.com/muhib-karim/homebrew-humming">muhib-karim/homebrew-humming <span aria-hidden="true">↗</span></a>
+        <p><code>brew tap muhib-karim/humming</code> then <code>brew install --cask humming</code>. Synced automatically from each release.</p>
+        <a href="https://github.com/muhib-karim/homebrew-humming">homebrew-humming <span aria-hidden="true">↗</span></a>
       </li>
       <li class="store-card">
-        <p class="tile-meta">05 / WINDOWS · LIVE</p>
+        <p class="tile-meta">06 / WINDOWS · LIVE</p>
         <h3>Scoop bucket</h3>
-        <p><code>scoop bucket add humming https://github.com/muhib-karim/scoop-humming</code> then <code>scoop install humming</code>. Synced hourly.</p>
-        <a href="https://github.com/muhib-karim/scoop-humming">muhib-karim/scoop-humming <span aria-hidden="true">↗</span></a>
+        <p><code>scoop bucket add humming https://github.com/muhib-karim/scoop-humming</code> then <code>scoop install humming</code>.</p>
+        <a href="https://github.com/muhib-karim/scoop-humming">scoop-humming <span aria-hidden="true">↗</span></a>
       </li>
       <li class="store-card pending">
-        <p class="tile-meta">06 / TOKEN-GATED</p>
-        <h3>WinGet &amp; Google Play</h3>
-        <p>Every final release submits a WinGet update and uploads the Play AAB automatically once their repository tokens are set.</p>
-        <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/STORE_DISTRIBUTION.md#enabling-the-token-gated-stores">Enable the stores <span aria-hidden="true">↗</span></a>
-      </li>
-      <li class="store-card pending">
-        <p class="tile-meta">07 / QUEUED</p>
-        <h3>F-Droid · IzzyOnDroid · Flathub</h3>
-        <p>One-time enrollments. After acceptance, each new tag is built and published automatically by the store.</p>
-        <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/STORE_DISTRIBUTION.md">See the store matrix <span aria-hidden="true">↗</span></a>
+        <p class="tile-meta">07 / IN REVIEW &amp; DISCOVERY</p>
+        <h3>WinGet · Komi · Directories</h3>
+        <p>WinGet PR #518453 passed CLA &amp; validation; MacUpdate and open-source directory PRs are in review; Komi auto-discovers releases.</p>
+        <a href="https://github.com/microsoft/winget-pkgs/pull/518453">WinGet PR #518453 <span aria-hidden="true">↗</span></a>
       </li>
       <li class="store-card pending">
         <p class="tile-meta">08 / QUEUED</p>
-        <h3>Snap · AUR · Chocolatey</h3>
-        <p>Same rule: one-time account setup, then the tag push publishes every new version.</p>
-        <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/STORE_DISTRIBUTION.md">Enrollment status <span aria-hidden="true">↗</span></a>
+        <h3>F-Droid · Flathub · Play</h3>
+        <p>Fastlane Android store metadata and screenshots are ready. Native source-build and enrollment tracks are documented in the runbook.</p>
+        <a href="https://github.com/muhib-karim/humming-keyboard/blob/main/docs/STORE_DISTRIBUTION.md">See the store matrix <span aria-hidden="true">↗</span></a>
       </li>
     </ul>
   </section>

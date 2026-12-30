@@ -71,5 +71,52 @@ class WinGetTest(unittest.TestCase):
             stores.winget_manifests("3.4.3", EXE_SHA, "20-12-2026")
 
 
+class AltStoreTest(unittest.TestCase):
+    def setUp(self):
+        self.src = stores.altstore_source(
+            "3.4.3", "3403", "Humming_3.4.3_unsigned.ipa", 1009749, "sha256:" + EXE_SHA.upper(),
+            "2026-12-20T00:39:46Z", "Cross-platform parity release.",
+        )
+
+    def test_source_matches_altstore_sidestore_schema(self):
+        self.assertEqual(self.src["identifier"], "com.humming.ios.source")
+        self.assertEqual(self.src["sourceURL"], stores.ALTSTORE_SOURCE_URL)
+        self.assertEqual(len(self.src["apps"]), 1)
+        app = self.src["apps"][0]
+        self.assertEqual(app["bundleIdentifier"], "com.humming.ios")
+        self.assertEqual(app["tintColor"], "#B8385C")
+        self.assertEqual(len(app["versions"]), 1)
+        v = app["versions"][0]
+        self.assertEqual(v["version"], "3.4.3")
+        self.assertEqual(v["buildVersion"], "3403")
+        self.assertEqual(v["size"], 1009749)
+        self.assertEqual(v["sha256"], EXE_SHA)
+        self.assertEqual(v["minOSVersion"], "16.0")
+        self.assertTrue(v["downloadURL"].endswith("/v3.4.3/Humming_3.4.3_unsigned.ipa"))
+        self.assertIn("NSMicrophoneUsageDescription", app["appPermissions"]["privacy"])
+
+    def test_add_urls_encode_source_url(self):
+        enc = urllib.parse.quote(stores.ALTSTORE_SOURCE_URL, safe="")
+        self.assertEqual(stores.altstore_add_url(), f"altstore://source?url={enc}")
+        self.assertEqual(stores.sidestore_add_url(), f"sidestore://source?url={enc}")
+
+    def test_invalid_inputs_are_rejected(self):
+        for kwargs in (
+            dict(version="3.4.3-rc1"),
+            dict(ipa_size=0),
+            dict(ipa_sha256="bad-hash"),
+            dict(release_date="20-12-2026"),
+            dict(ipa_name="../evil.ipa"),
+            dict(build_version=""),
+        ):
+            params = dict(
+                version="3.4.3", build_version="3403", ipa_name="Humming_3.4.3_unsigned.ipa",
+                ipa_size=100, ipa_sha256=EXE_SHA, release_date="2026-12-20T00:39:46Z",
+            )
+            params.update(kwargs)
+            with self.assertRaises(ValueError):
+                stores.altstore_source(**params)
+
+
 if __name__ == "__main__":
     unittest.main()

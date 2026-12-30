@@ -80,6 +80,7 @@ class AssembleReleaseTest(unittest.TestCase):
         # A pre-release is never mirrored, so it carries no update feeds pointing at mirror files that won't exist.
         self.assertNotIn("latest.json", names)
         self.assertNotIn("android.json", names)
+        self.assertNotIn("altstore.json", names)
         with open(os.path.join(self.out, "SHA256SUMS.txt"), encoding="utf-8") as fh:
             sums = fh.read()
         self.assertEqual(len(sums.strip().splitlines()), len(names) - 1)
@@ -102,6 +103,13 @@ class AssembleReleaseTest(unittest.TestCase):
         with open(os.path.join(self.out, "latest.json"), encoding="utf-8") as fh:
             latest = json.load(fh)
         self.assertTrue(latest["platforms"]["windows-x86_64"]["url"].endswith("Humming_1.7.0_x64-setup.exe"))
+        with open(os.path.join(self.out, "altstore.json"), encoding="utf-8") as fh:
+            altstore = json.load(fh)
+        app = altstore["apps"][0]
+        self.assertEqual(app["bundleIdentifier"], "com.humming.ios")
+        self.assertEqual(app["versions"][0]["version"], "1.7.0")
+        self.assertEqual(app["versions"][0]["buildVersion"], "1700")
+        self.assertTrue(app["versions"][0]["downloadURL"].endswith("Humming_1.7.0_unsigned.ipa"))
 
     def test_version_mismatch_fails(self):
         self.artifacts()
@@ -124,6 +132,7 @@ class AssembleReleaseTest(unittest.TestCase):
         r = self.run_script("1.7.0-rc1", "--allow-missing", "ios")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertFalse(any(n.endswith(".ipa") for n in os.listdir(self.out)))
+        self.assertFalse(os.path.exists(os.path.join(self.out, "altstore.json")))
         with open(os.path.join(os.path.dirname(self.out), "NOTES.md"), encoding="utf-8") as fh:
             notes = fh.read()
         self.assertIn("Not in this release: iOS", notes)
