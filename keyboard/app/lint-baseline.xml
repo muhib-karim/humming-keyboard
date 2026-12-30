@@ -3702,4 +3702,15 @@
             column="21"/>
     </issue>
 
+    <issue
+        id="ThreadConstraint"
+        message="Call must be from @WorkerThread, but super method Activity.onCreate(…) is allowing @{Main,Ui}Thread"
+        errorLine1="        handleIntent(intent)"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/patrickgold/florisboard/ime/clipboard/FlorisCopyToClipboardActivity.kt"
+            line="84"
+            column="9"/>
+    </issue>
+
 </issues>
