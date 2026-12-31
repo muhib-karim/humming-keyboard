@@ -71,6 +71,19 @@ struct SettingsView: View {
 
     private func footerText(_ s: String) -> some View { Text(s).foregroundColor(Brand.muted) }
 
+    private var selectedPack: TinyAsrPack? {
+        guard let pack = TinyAsrCatalog.pack(settings.tinyAsrPackId), TinyAsrModelStore.isInstalled(pack) else { return nil }
+        return pack
+    }
+
+    private var speechEngine: String {
+        selectedPack == nil ? "Apple on-device" : "TinyASR"
+    }
+
+    private var speechLanguage: String {
+        selectedPack?.label.replacingOccurrences(of: " · TinyASR", with: "") ?? Dictation.languageName
+    }
+
     private func privacyRow(_ icon: String, _ text: String) -> some View {
         HStack(alignment: .top, spacing: 10) { Image(systemName: icon).foregroundColor(Brand.ok); Text(text).foregroundColor(Brand.ink) }
     }
