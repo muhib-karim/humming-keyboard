@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.5.1] - 2026-12-31
+
+Fixes the TinyASR Android crash and simplifies choosing a TinyASR language pack. Versions: Android `3.5.1` (`versionCode 3501`), desktop / core / `humming-core-fast` `3.5.1`, iOS `3.5.1` (build `3501`).
+
+- **Android TinyASR crash fix**: the JNI bridge returned a pointer to the engine but treated it as a pointer to an `Arc`, so the first native call after loading a TinyASR pack dereferenced garbage and killed the keyboard process. The handle is now a plain `Box<TinyAsrEngine>` raw pointer, and every JNI entry point catches Rust panics and reports them as a Java error instead of aborting the app.
+- **Android Voice settings**: TinyASR now shows one pack suggested for the phone's language, with a "Show all 38 language packs" toggle, instead of listing all 38 packs at once. Each pack is a separate upstream TinyASR model (30-40 MB) covering one language group (there is no single all-language model); multi-language packs detect the spoken language automatically.
+
 ## [3.5.0] - 2026-12-31
 
 Adds TinyASR multilingual offline dictation to Android, desktop and iOS: 75 languages in small language packs, with tinylid automatic language detection for multi-language packs, while English and the 25 European languages stay on Parakeet. Versions: Android `3.5.0` (`versionCode 3500`), desktop / core / `humming-core-fast` `3.5.0`, iOS `3.5.0` (build `3500`).

@@ -5,7 +5,6 @@ use jni::objects::{JClass, JFloatArray, JString};
 use jni::sys::{jint, jlong, jstring};
 use jni::JNIEnv;
 use std::path::Path;
-use std::sync::Arc;
 
 fn to_string(env: &mut JNIEnv, value: &JString) -> Result<String, String> {
     env.get_string(value).map(|s| s.into()).map_err(|e| e.to_string())
@@ -24,13 +23,38 @@ fn fail(env: &mut JNIEnv, message: String) {
     let _ = env.throw_new("java/lang/IllegalStateException", message);
 }
 
-fn engine_from(ptr: jlong) -> Result<&'static Arc<TinyAsrEngine>, String> {
+/// Runs one JNI body, turning an error or a Rust panic into a Java exception instead of aborting the IME process.
+fn guarded<T>(
+    env: &mut JNIEnv,
+    fallback: T,
+    body: impl FnOnce(&mut JNIEnv) -> Result<T, String>,
+) -> T {
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| body(env))) {
+        Ok(Ok(value)) => value,
+        Ok(Err(msg)) => {
+            fail(env, msg);
+            fallback
+        }
+        Err(panic) => {
+            let detail = if let Some(s) = panic.downcast_ref::<&str>() {
+                (*s).to_string()
+            } else if let Some(s) = panic.downcast_ref::<String>() {
+                s.clone()
+            } else {
+                "unknown panic".to_string()
+            };
+            fail(env, format!("the TinyASR engine hit an internal error: {detail}"));
+            fallback
+        }
+    }
+}
+
+fn engine_from(ptr: jlong) -> Result<&'static TinyAsrEngine, String> {
     if ptr == 0 {
         return Err("the speech engine is not loaded".to_string());
     }
-    let its = ptr as usize as *const Arc<TinyAsrEngine>;
-    // SAFETY: the pointer comes from `Arc::into_raw` in `native_load` and is only released by `native_free`.
-    Ok(unsafe { &*its })
+    // SAFETY: `nativeLoad` returns `Box::into_raw(Box::new(engine))`; the box lives until `nativeFree`.
+    Ok(unsafe { &*(ptr as usize as *const TinyAsrEngine) })
 }
 
 #[no_mangle]
@@ -42,21 +66,14 @@ pub extern "system" fn Java_com_humming_keyboard_TinyAsrNative_nativeLoad(
     lid_path: JString,
     threads: jint,
 ) -> jlong {
-    let result = (|| -> Result<jlong, String> {
-        let asr = to_string(&mut env, &asr_path)?;
-        let vad = to_string(&mut env, &vad_path)?;
-        let lid = to_string(&mut env, &lid_path)?;
+    guarded(&mut env, 0, |env| {
+        let asr = to_string(env, &asr_path)?;
+        let vad = to_string(env, &vad_path)?;
+        let lid = to_string(env, &lid_path)?;
         let lid = if lid.trim().is_empty() { None } else { Some(Path::new(lid.as_str())) };
         let engine = TinyAsrEngine::load(Path::new(&asr), Path::new(&vad), lid, threads.max(1) as usize)?;
-        Ok(Arc::into_raw(Arc::new(engine)) as jlong)
-    })();
-    match result {
-        Ok(ptr) => ptr,
-        Err(msg) => {
-            fail(&mut env, msg);
-            0
-        }
-    }
+        Ok(Box::into_raw(Box::new(engine)) as jlong)
+    })
 }
 
 #[no_mangle]
@@ -66,8 +83,10 @@ pub extern "system" fn Java_com_humming_keyboard_TinyAsrNative_nativeFree(
     handle: jlong,
 ) {
     if handle != 0 {
-        // SAFETY: pointer returned by `Arc::into_raw` in `native_load`.
-        unsafe { drop(Arc::from_raw(handle as usize as *const TinyAsrEngine)); }
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            // SAFETY: pointer returned by `Box::into_raw` in `nativeLoad`.
+            unsafe { drop(Box::from_raw(handle as usize as *mut TinyAsrEngine)); }
+        }));
     }
 }
 
@@ -77,17 +96,10 @@ pub extern "system" fn Java_com_humming_keyboard_TinyAsrNative_nativeLanguages(
     _class: JClass,
     handle: jlong,
 ) -> jstring {
-    let result = (|| -> Result<jstring, String> {
+    guarded(&mut env, std::ptr::null_mut(), |env| {
         let langs = engine_from(handle)?.languages().join(",");
         env.new_string(langs).map(|s| s.into_raw()).map_err(|e| e.to_string())
-    })();
-    match result {
-        Ok(s) => s,
-        Err(msg) => {
-            fail(&mut env, msg);
-            std::ptr::null_mut()
-        }
-    }
+    })
 }
 
 #[no_mangle]
@@ -97,18 +109,11 @@ pub extern "system" fn Java_com_humming_keyboard_TinyAsrNative_nativeDetect(
     handle: jlong,
     samples: JFloatArray,
 ) -> jstring {
-    let result = (|| -> Result<jstring, String> {
-        let pcm = float_array(&mut env, &samples)?;
+    guarded(&mut env, std::ptr::null_mut(), |env| {
+        let pcm = float_array(env, &samples)?;
         let lang = engine_from(handle)?.detect_language(&pcm).unwrap_or_default();
         env.new_string(lang).map(|s| s.into_raw()).map_err(|e| e.to_string())
-    })();
-    match result {
-        Ok(s) => s,
-        Err(msg) => {
-            fail(&mut env, msg);
-            std::ptr::null_mut()
-        }
-    }
+    })
 }
 
 #[no_mangle]
@@ -121,11 +126,11 @@ pub extern "system" fn Java_com_humming_keyboard_TinyAsrNative_nativeTranscribe(
     beam: jint,
     phrases: JString,
 ) -> jstring {
-    let result = (|| -> Result<jstring, String> {
-        let lang = to_string(&mut env, &lang)?;
+    guarded(&mut env, std::ptr::null_mut(), |env| {
+        let lang = to_string(env, &lang)?;
         let lang = if lang.trim().is_empty() { None } else { Some(lang) };
-        let pcm = float_array(&mut env, &samples)?;
-        let phrases_raw = to_string(&mut env, &phrases)?;
+        let pcm = float_array(env, &samples)?;
+        let phrases_raw = to_string(env, &phrases)?;
         let phrases: Vec<String> = phrases_raw
             .lines()
             .map(str::trim)
@@ -134,21 +139,15 @@ pub extern "system" fn Java_com_humming_keyboard_TinyAsrNative_nativeTranscribe(
             .collect();
         let res = engine_from(handle)?.transcribe(lang.as_deref(), &pcm, beam.max(1) as usize, &phrases)?;
         env.new_string(res.text).map(|s| s.into_raw()).map_err(|e| e.to_string())
-    })();
-    match result {
-        Ok(s) => s,
-        Err(msg) => {
-            fail(&mut env, msg);
-            std::ptr::null_mut()
-        }
-    }
+    })
 }
 
 #[no_mangle]
 pub extern "system" fn Java_com_humming_keyboard_TinyAsrNative_nativeVersion(
-    env: JNIEnv,
+    mut env: JNIEnv,
     _class: JClass,
 ) -> jstring {
-    let version = tinyasr::version();
-    env.new_string(version.to_string()).map(|s| s.into_raw()).unwrap_or(std::ptr::null_mut())
+    guarded(&mut env, std::ptr::null_mut(), |env| {
+        env.new_string(tinyasr::version().to_string()).map(|s| s.into_raw()).map_err(|e| e.to_string())
+    })
 }

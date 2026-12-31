@@ -159,13 +159,20 @@ object VoiceModels {
     fun fits(m: VoiceModel, totalRamMb: Long): Boolean = totalRamMb <= 0 || totalRamMb >= m.minRamMb
     fun resolve(pickedId: String?, totalRamMb: Long): VoiceModel =
         byId(pickedId).let { if (fits(it, totalRamMb)) it else FAST }
+
+    /** The TinyASR pack for the device language: the single-language pack first, else the first pack naming it. */
+    fun tinyAsrForLocale(locale: Locale = Locale.getDefault()): VoiceModel? {
+        val lang = locale.language.lowercase(Locale.ROOT)
+        return TinyAsrModels.ALL.firstOrNull { it.languages == listOf(lang) }
+            ?: TinyAsrModels.ALL.firstOrNull { lang in it.languages }
+    }
+
     fun recommended(totalRamMb: Long, locale: Locale = Locale.getDefault()): VoiceModel {
         val lang = locale.language.lowercase(Locale.ROOT)
         // TinyASR covers the languages Parakeet cannot: pick the single-language pack when there is one, else the
         // smallest pack that names the language. English keeps the Parakeet default below.
         if (lang != "en" && lang !in multilingualLanguages) {
-            val pack = TinyAsrModels.ALL.firstOrNull { it.languages == listOf(lang) }
-                ?: TinyAsrModels.ALL.firstOrNull { lang in it.languages }
+            val pack = tinyAsrForLocale(locale)
             if (pack != null) return pack
         }
         return when {
