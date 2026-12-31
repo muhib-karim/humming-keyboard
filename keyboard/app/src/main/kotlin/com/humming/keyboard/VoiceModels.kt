@@ -44,6 +44,8 @@ object VoiceModels {
     private const val MULTI_JOIN_BYTES = 6_355_277L
     private const val MULTI_TOK_BYTES = 93_939L
     private val TRANSDUCER_FILES = listOf("encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt")
+    private val multilingualLanguages =
+        "bg hr cs da nl en et fi fr de el hu it lv lt mt pl pt ro ru sk sl es sv uk".split(' ')
     val FAST = VoiceModel(
         id = "fast",
         label = "Fast",
@@ -145,8 +147,6 @@ object VoiceModels {
     )
     val all: List<VoiceModel> = listOf(FAST, BEST, MULTI) + TinyAsrModels.ALL
     private val byIdMap = all.associateBy { it.id }
-    private val multilingualLanguages =
-        "bg hr cs da nl en et fi fr de el hu it lv lt mt pl pt ro ru sk sl es sv uk".split(' ')
     fun languages(modelId: String): List<String> = byIdMap[modelId]?.languages ?: emptyList()
     internal fun canDisplayModelEvent(
         offlineSelected: Boolean,
