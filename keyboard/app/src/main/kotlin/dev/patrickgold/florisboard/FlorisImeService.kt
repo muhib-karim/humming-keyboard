@@ -72,7 +72,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.platform.ComposeView
@@ -815,9 +814,6 @@ class FlorisImeService : LifecycleInputMethodService() {
                     )
                     .wrapContentHeight()
                     .onGloballyPositioned { coords -> inputViewSize = coords.size },
-                clickAndSemanticsModifier = Modifier
-                    // Do not remove below line or touch input may get stuck
-                    .pointerInteropFilter { false },
                 // Humming: a floating card paints its background in Compose so the rounded clip applies (a
                 // SurfaceView ignores Compose clipping and left square corners).
                 supportsBackgroundImage = !AndroidVersion.ATLEAST_API30_R || hummingFloating,

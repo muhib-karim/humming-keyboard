@@ -17,7 +17,7 @@ add 75 languages, including Bangla, in 30–40 MB packs; multi-language packs pi
 
 | Path | Contents |
 |---|---|
-| `keyboard/` | The Android keyboard, a fork of FlorisBoard v0.5.2 (Kotlin, Jetpack Compose; Gradle build, version in `keyboard/gradle.properties`). Upstream code stays in `dev.patrickgold.florisboard`; Humming's voice engine, prediction model and updater are in `keyboard/app/src/main/kotlin/com/humming/keyboard/`. Changes to upstream: [`keyboard/NOTICE-HUMMING.md`](../keyboard/NOTICE-HUMMING.md). |
+| `keyboard/` | The Android keyboard, a fork of FlorisBoard v0.5.2, with data/fixes synced from v0.6.0-alpha02 (Kotlin, Jetpack Compose; Gradle build, version in `keyboard/gradle.properties`). Upstream code stays in `dev.patrickgold.florisboard`; Humming's voice engine, prediction model and updater are in `keyboard/app/src/main/kotlin/com/humming/keyboard/`. Changes to upstream: [`keyboard/NOTICE-HUMMING.md`](../keyboard/NOTICE-HUMMING.md). |
 | `keyboard/ci/` | The word-error-rate benchmark (`wer_bench.py`) and the LibriSpeech sample fetcher. |
 | `desktop/` | The Windows, macOS and Linux app: Tauri v2 with a Rust back end (`src-tauri/src/`) and a TypeScript + Vite UI without a framework (`src/`). See [`desktop/README.md`](../desktop/README.md). |
 | `ios/` | The iPhone / iPad app (`App/`, SwiftUI), the keyboard extension (`Keyboard/`), code shared between them (`Shared/`) and the clean-up rules as a Swift package (`HummingCore/`). The Xcode project is generated from `project.yml` by XcodeGen. |

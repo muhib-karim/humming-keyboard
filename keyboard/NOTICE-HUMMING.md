@@ -4,6 +4,11 @@ This directory is a fork of FlorisBoard (https://github.com/florisboard/florisbo
 v0.5.2 (commit 2e82060251897226c0739b9f52d1d051b02305fb, 2025-11-28), licensed under the Apache License 2.0
 (see `LICENSE` in this directory, kept unchanged). Copyright (C) 2020-2025 The FlorisBoard Contributors.
 
+Synced from upstream v0.6.0-alpha02 (2026-01-22): Emoji 17 / CLDR 48 emoji data, the S Pen/Stylus input fix, and the
+Czech "o" / Slovak "u" long-press popup fixes. The upstream IME window rework (new `ime/window` layer replaces
+`FlorisImeSizing`, the one-handed panel and the theme UI spec) is not merged: Humming's floating keyboard and theme
+changes live in that layer.
+
 Changes made by the Humming project (Apache-2.0 section 4(b) notice):
 - Removed the `lib:native` module (an upstream placeholder Rust library that the app did not use).
 - Added the Humming voice engine and its UI: on-device dictation with NVIDIA Parakeet models (CC-BY-4.0) run by

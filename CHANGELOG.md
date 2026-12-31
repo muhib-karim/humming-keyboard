@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.6.0] - 2026-12-31
+
+Voice settings become compact and hardware-aware, and the FlorisBoard base picks up upstream fixes. Versions: Android `3.6.0` (`versionCode 3600`), desktop / core / `humming-core-fast` `3.6.0`, iOS `3.6.0` (build `3600`).
+
+- **Voice settings model picker**: TinyASR rows are compact now (short name, language coverage, size, "On phone"); long pack names are abbreviated ("Bulgarian, Serbian +4") and the size label no longer squeezes into a vertical letter column. Models that need more RAM than the phone has are hidden, the recommended model is listed first, and TinyASR shows the pack for the phone's language with the full list behind "Show all 38 language packs".
+- **Hardware- and language-aware preselection**: `recommended()` uses the phone's RAM and language — Best on 6 GB English phones, Fast on mid-range phones, Multilingual for the 25 European languages on 6 GB phones, otherwise the matching TinyASR pack (including lower-RAM European phones and English below 2.5 GB). `resolve()` falls back to that recommendation instead of always Fast.
+- **FlorisBoard base sync (v0.6.0-alpha02 data and fixes)**: Emoji 17 / CLDR 48 emoji data, the S Pen/Stylus text-key input fix, and the Czech "o" / Slovak "u" long-press popup fixes. The upstream IME window rework is left for a later rebase because Humming's floating-keyboard layer replaces it.
+
 ## [3.5.1] - 2026-12-31
 
 Fixes the TinyASR Android crash and simplifies choosing a TinyASR language pack. Versions: Android `3.5.1` (`versionCode 3501`), desktop / core / `humming-core-fast` `3.5.1`, iOS `3.5.1` (build `3501`).
