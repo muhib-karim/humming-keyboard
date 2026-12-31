@@ -292,6 +292,15 @@ fun VoiceScreen() = FlorisScreen {
             )
             toggleRow(
                 ToggleSpec(
+                    "Bangla script for English words",
+                    "On a Bangla keyboard, write English speech in Bangla phonetic letters " +
+                        "(\"phone\" → \"ফোন\"). Off keeps English words in English.",
+                    Prefs.KEY_BANGLA_SCRIPT,
+                    Prefs.banglaScript(app),
+                ),
+            )
+            toggleRow(
+                ToggleSpec(
                     "Remove filler words",
                     "Drops um, uh, er and hmm, and \"you know\" between commas. Off keeps them.",
                     Prefs.KEY_FILLERS,

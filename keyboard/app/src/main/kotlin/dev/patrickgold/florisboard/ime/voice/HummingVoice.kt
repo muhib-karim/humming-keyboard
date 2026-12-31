@@ -964,7 +964,8 @@ private fun cleanOnline(app: Context, raw: String): com.humming.keyboard.VoiceCo
             dict,
         )
     }
-    return com.humming.keyboard.VoiceCommands.apply(t)
+    val commandResult = com.humming.keyboard.VoiceCommands.apply(t)
+    return commandResult.copy(text = com.humming.keyboard.EnglishBangla.forKeyboard(app, commandResult.text))
 }
 
 private fun readClipboardPlainText(app: Context): String? = runCatching {
