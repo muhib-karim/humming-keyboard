@@ -11,9 +11,9 @@ name: android-emulator
 on:
   push:
     branches: ["main", "upgrade/**"]
-    paths: ["keyboard/**", ".github/workflows/android-emulator.yml", "scripts/emulator_metrics.py"]
+    paths: ["keyboard/**", "core/**", ".github/workflows/android-emulator.yml", "scripts/emulator_metrics.py"]
   pull_request:
-    paths: ["keyboard/**", ".github/workflows/android-emulator.yml", "scripts/emulator_metrics.py"]
+    paths: ["keyboard/**", "core/**", ".github/workflows/android-emulator.yml", "scripts/emulator_metrics.py"]
   workflow_dispatch:
 
 permissions:

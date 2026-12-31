@@ -3,7 +3,8 @@
 Humming is three apps in one repository, Android, desktop and iOS, that share the same idea: record on the device,
 recognise speech on the device, clean the text up with the same rules, and type it where the cursor is. Android and
 desktop run the same speech models (NVIDIA Parakeet on sherpa-onnx 1.13.8, pinned by SHA-256); iOS uses Apple's
-on-device recogniser.
+on-device recogniser. On every platform, optional TinyASR packs (Apache-2.0, vendored in `core/third_party/tinyasr`)
+add 75 languages, including Bangla, in 30–40 MB packs; multi-language packs pick the spoken language with tinylid.
 
 - [Repository layout](#repository-layout)
 - [Dictation pipeline (Android)](#dictation-pipeline-android)
@@ -56,8 +57,9 @@ flowchart TD
 4. **Segment.** `StreamingSession` feeds the stream to `SileroSegmenter` (Silero VAD v4 through sherpa-onnx, cutting
    at pauses of 0.4 s and at most every 12 s). If Silero cannot load, the pure-Kotlin energy `Segmenter` is used.
 5. **Recognise.** Each finished segment is transcribed on a background thread while you keep talking, by
-   `LocalEngine` (Parakeet Fast or Best through sherpa-onnx on the CPU; `CoreLoader` loads the model once and picks
-   the thread count from the phone's performance cores). Models are listed in `VoiceModels.kt`.
+   `LocalEngine`: Parakeet Fast, Best or Multilingual through sherpa-onnx, or an installed TinyASR language pack
+   through `TinyAsrEngine` (JNI into `libhumming_core.so`); `CoreLoader` loads one model at a time and picks the
+   thread count from the phone's performance cores. Models are listed in `VoiceModels.kt` and `TinyAsrModels.kt`.
 6. **Clean up.** `TextCleanup` removes non-speech, fillers and stutters, handles spoken punctuation, self-corrections
    ("3, no, 4pm" → "4pm"), repeated words, dictionary casing, capitals and final punctuation. `VoiceCommands`
    applies "scratch that" and similar. Custom words can be limited to particular apps (`AppVocabulary`).

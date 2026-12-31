@@ -128,7 +128,7 @@ requires **Allow Full Access**.
 
 | Setting | What it does |
 |---|---|
-| Voice model | **Fast** (104 MB, default) for English. Phones with enough RAM (about 6 GB) also offer **Best** (482 MB) for English and **Multilingual** (488 MB) for English and 24 other European languages. Multilingual skips English clean-up rules. |
+| Voice model | **Fast** (104 MB, default) for English. Phones with enough RAM (about 6 GB) also offer **Best** (482 MB) for English and **Multilingual** (488 MB) for English and 24 other European languages. Multilingual skips English clean-up rules. The **More languages · TinyASR** list adds 75 languages in small 30–40 MB packs (Bengali, Hindi, Arabic, Chinese and more); multi-language packs detect the spoken language automatically. |
 | Download on Wi-Fi only | The model download waits for Wi-Fi. |
 | Live text while speaking | On (default): an underlined draft while you talk. Off: nothing appears until you stop. |
 | Clean up speech | Clean mode, described above. On by default. |

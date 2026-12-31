@@ -7,7 +7,7 @@ name: keyboard
 on:
   push:
     branches: ["main", "upgrade/**"]
-    paths: ["keyboard/**", "core/testdata/**", "scripts/coverage_summary.py", ".github/workflows/keyboard.yml"]
+    paths: ["keyboard/**", "core/**", "scripts/coverage_summary.py", ".github/workflows/keyboard.yml"]
   workflow_call:
   workflow_dispatch:
 

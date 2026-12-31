@@ -4,4 +4,7 @@ Copyright 2026 Muhib Karim
 This product includes software developed by the FlorisBoard project (Apache-2.0).
 This product includes sherpa-onnx by the k2-fsa project (Apache-2.0).
 This product uses the NVIDIA Parakeet speech model weights (CC-BY-4.0).
+This product includes TinyASR (Apache-2.0, https://github.com/dkaraush/tinyasr, commit c2e03f2 with the live-session
+bound from upstream issue #127) and its quantized model packs. TinyASR models were trained primarily on YODAS v3
+(ESPnet, CC BY 3.0, https://huggingface.co/datasets/espnet/yodas3).
 This product includes Silero VAD (MIT).

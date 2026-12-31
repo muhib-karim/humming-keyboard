@@ -886,7 +886,7 @@ mod tests {
             ModelFile { name: "big.bin", url: leak_str(format!("{base}/redir/big.bin")), bytes: payload.len() as u64, sha256: leak_str(sha256_hex(&payload)) },
             ModelFile { name: "tokens.txt", url: leak_str(format!("{base}/tokens.txt")), bytes: tok.len() as u64, sha256: leak_str(sha256_hex(&tok)) },
         ].into_boxed_slice());
-        let model = vm("t", "T", "T", leak_str(format!("{base}/archive.tar.bz2")), 0, "", "mock-direct", &["big.bin", "tokens.txt"], (payload.len() + tok.len()) as u64, 100, Kind::NemoCtc, 1.0, direct);
+        let model = vm("t", "T", "T", leak_str(format!("{base}/archive.tar.bz2")), 0, "", "mock-direct", &["big.bin", "tokens.txt"], (payload.len() + tok.len()) as u64, 100, Kind::NemoCtc, 1.0, direct, &["en"], "English");
         let dir = make_temp_dir("parallel");
         let mut updates = Vec::new();
         download_with_threshold(&dir, &model, 1024, |done, total| updates.push((done, total))).unwrap();
@@ -916,7 +916,7 @@ mod tests {
         let direct = Box::leak(vec![
             ModelFile { name: "big.bin", url: leak_str(format!("{base}/big.bin")), bytes: payload.len() as u64, sha256: leak_str(sha256_hex(&payload)) },
         ].into_boxed_slice());
-        let model = vm("r", "R", "R", leak_str(format!("{base}/unused.tar.bz2")), 0, "", "mock-resume", &["big.bin"], payload.len() as u64, 100, Kind::NemoCtc, 1.0, direct);
+        let model = vm("r", "R", "R", leak_str(format!("{base}/unused.tar.bz2")), 0, "", "mock-resume", &["big.bin"], payload.len() as u64, 100, Kind::NemoCtc, 1.0, direct, &["en"], "English");
         let dir = make_temp_dir("resume");
         let staging = dir.join("mock-resume.staging");
         std::fs::create_dir_all(&staging).unwrap();
@@ -948,7 +948,7 @@ mod tests {
         let direct = Box::leak(vec![
             ModelFile { name: "f.bin", url: leak_str(format!("{base}/f.bin")), bytes: payload.len() as u64, sha256: "0000000000000000000000000000000000000000000000000000000000000000" },
         ].into_boxed_slice());
-        let model = vm("bad", "Bad", "Bad", leak_str(format!("{base}/fallback.tar.bz2")), 0, "", "mock-bad", &["f.bin"], payload.len() as u64, 100, Kind::NemoCtc, 1.0, direct);
+        let model = vm("bad", "Bad", "Bad", leak_str(format!("{base}/fallback.tar.bz2")), 0, "", "mock-bad", &["f.bin"], payload.len() as u64, 100, Kind::NemoCtc, 1.0, direct, &["en"], "English");
         let dir = make_temp_dir("bad-sha");
         let err = download_with_threshold(&dir, &model, 1024, |_, _| {}).unwrap_err();
         stop.store(true, Ordering::Relaxed);
@@ -970,7 +970,7 @@ mod tests {
         let direct = Box::leak(vec![
             ModelFile { name: "tokens.txt", url: leak_str(format!("{base}/tokens.txt")), bytes: content.len() as u64, sha256: leak_str(sha256_hex(content)) },
         ].into_boxed_slice());
-        let model = vm("fb", "Fb", "Fb", leak_str(format!("{base}/fallback.tar.bz2")), bz.len() as u64, leak_str(bz_hash), "mock-fb", &["tokens.txt"], content.len() as u64, 100, Kind::NemoCtc, 1.0, direct);
+        let model = vm("fb", "Fb", "Fb", leak_str(format!("{base}/fallback.tar.bz2")), bz.len() as u64, leak_str(bz_hash), "mock-fb", &["tokens.txt"], content.len() as u64, 100, Kind::NemoCtc, 1.0, direct, &["en"], "English");
         let dir = make_temp_dir("fallback");
         download_with_threshold(&dir, &model, 1024, |_, _| {}).unwrap();
         stop.store(true, Ordering::Relaxed);

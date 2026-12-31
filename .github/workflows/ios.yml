@@ -5,7 +5,7 @@ name: ios
 on:
   push:
     branches: ["**"]
-    paths: ["ios/**", "core/testdata/**", ".github/workflows/ios.yml"]
+    paths: ["ios/**", "core/**", ".github/workflows/ios.yml"]
   # release.yml builds the unsigned .ipa for each tagged release through this workflow; ci.yml calls it for pull
   # requests that touch ios/ or the shared test vectors in core/testdata/ (which VoiceEditTests reads).
   workflow_call:
@@ -46,6 +46,21 @@ jobs:
         run: |
           xcodebuild -version
           xcrun simctl list runtimes
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
+      - name: Build the TinyASR static library (device + universal simulator)
+        run: |
+          set -euo pipefail
+          cd core
+          for target in aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios; do
+            cargo build --locked --release --no-default-features --features tinyasr,tinyasr-ffi --target "$target"
+          done
+          mkdir -p target/ios-device target/ios-sim
+          cp target/aarch64-apple-ios/release/libhumming_core.a target/ios-device/
+          lipo -create target/aarch64-apple-ios-sim/release/libhumming_core.a \
+            target/x86_64-apple-ios/release/libhumming_core.a -output target/ios-sim/libhumming_core.a
+          ls -l target/ios-device/libhumming_core.a target/ios-sim/libhumming_core.a
       - name: Generate the Xcode project (XcodeGen)
         run: |
           brew install xcodegen

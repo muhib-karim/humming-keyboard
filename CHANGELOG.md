@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+- **TinyASR multilingual dictation (Android, desktop, iOS)**: 38 offline language packs (75 languages, 30–40 MB each) from Telegram's Apache-2.0 TinyASR, vendored in `core/third_party/tinyasr` (commit `c2e03f2`, with the live-session bound for upstream issue #127). English and the 25 European languages stay on Parakeet; other languages (Bengali, Hindi, Arabic, Chinese, …) and smaller European languages Parakeet handles poorly use TinyASR, with automatic per-language routing on Android.
+  - `core`: safe Rust wrapper (`tinyasr_engine.rs`), C ABI (`tinyasr_ffi.rs`, `include/humming_tinyasr.h`) and JNI bridge (`tinyasr_jni.rs`). Full-context transcription, optional tinylid language detection for multi-language packs, custom words as context phrases.
+  - Android: `TinyAsrEngine` (JNI), 38-pack catalog (`TinyAsrModels.kt`), gzip unpack after SHA-256-pinned direct downloads, locale-aware recommended model, custom-word hints, model picker section.
+  - Desktop: `Engine` abstraction over sherpa-onnx and TinyASR, 38-pack catalog, gzip unpack, TinyASR smoke test in CI.
+  - iOS: TinyASR static library, 38-pack catalog with in-app download and verification, `TinyAsrPacksView` engine picker, live partials and final transcription in `Dictation`.
+  - CI builds `libhumming_core.so` for Android ABIs with the NDK and the iOS static libraries (device + universal simulator).
+
 ## [3.4.3] - 2026-12-19
 
 Brings zero-unpack parallel direct model downloads, RAM-aware first-run model selection, and faster standby wake to Desktop, hardens iOS cold-launch handoff and audio lifecycle recovery, and guards the Android emulator smoke test against blank-screen flakes. Versions: Android `3.4.3` (`versionCode 3403`), desktop / core / `humming-core-fast` `3.4.3`, iOS `3.4.3` (build `3403`).

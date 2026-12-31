@@ -32,6 +32,9 @@ impl SherpaEngine {
     #[cfg(test)] pub fn load(models_dir: &Path, m: &'static VoiceModel) -> Result<Self, String> { Self::load_with_provider(models_dir, m, "cpu") }
 
     pub fn load_with_provider(models_dir: &Path, m: &'static VoiceModel, requested_provider: &str) -> Result<Self, String> {
+        if m.kind == Kind::TinyAsr {
+            return Err("TinyASR models load through Engine::load_with_provider".to_string());
+        }
         let (t0, dir) = (Instant::now(), dir_for(models_dir, m));
         let p = |f: &str| Some(dir.join(f).to_string_lossy().into_owned());
         let build_mc = |prov: &str| {
@@ -43,6 +46,7 @@ impl SherpaEngine {
                     mc.model_type = Some("nemo_transducer".into());
                 }
                 Kind::MoonshineV2 => mc.moonshine = OfflineMoonshineModelConfig { encoder: p("encoder_model.ort"), merged_decoder: p("decoder_model_merged.ort"), ..Default::default() },
+                Kind::TinyAsr => unreachable!("TinyASR models load through Engine::load_with_provider"),
             }
             mc
         };

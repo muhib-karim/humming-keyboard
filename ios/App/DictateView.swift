@@ -52,10 +52,10 @@ struct DictateView: View {
     private var offlineLabel: some View {
         HStack(spacing: 5) {
             Image(systemName: "lock").foregroundColor(Brand.ok)
-            Text("\(Dictation.languageName) · On-device").foregroundColor(palette.muted)
+            Text("\(dictation.languageLabel) · On-device").foregroundColor(palette.muted)
         }
         .font(.footnote.weight(.medium)).accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(Dictation.languageName), on-device").accessibilityIdentifier("dictation-language")
+        .accessibilityLabel("\(dictation.languageLabel), on-device").accessibilityIdentifier("dictation-language")
     }
 
     private var voiceDock: some View {
