@@ -115,6 +115,7 @@ object VoiceModels {
         minRamMb = 5_500,
         kind = VoiceModel.Kind.NEMO_TRANSDUCER,
         werPct = 2.0,
+        languages = multilingualLanguages,
         directFiles = listOf(
             ModelFile(
                 "encoder.int8.onnx",

@@ -245,7 +245,7 @@ final class TinyAsrModelStore: ObservableObject {
         guard let gz = gzopen(src.path, "rb") else { throw TinyAsrError.download("cannot open \(src.lastPathComponent)") }
         defer { gzclose(gz) }
         FileManager.default.createFile(atPath: dst.path, contents: nil)
-        guard let out = FileHandle(forWritingTo: dst) else { throw TinyAsrError.download("cannot create \(dst.lastPathComponent)") }
+        let out = try FileHandle(forWritingTo: dst)
         defer { try? out.close() }
         var buffer = [UInt8](repeating: 0, count: 1 << 16)
         while true {
