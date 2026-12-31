@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.7.0] - 2026-12-31
+
+Dictation now follows the keyboard's language, the pack list shows every language, and Bangla keyboards get Bangla script for English words. Versions: Android `3.7.0` (`versionCode 3700`), desktop / core / `humming-core-fast` `3.7.0`, iOS `3.7.0` (build `3700`).
+
+- **Dictation follows the active keyboard language**: `ModelStore.current()` now picks a model that recognizes the active subtype's language — e.g. the Bangla keyboard uses the Bangla TinyASR pack even while an English Parakeet model is selected. This is why Bangla speech produced nothing while English worked before: the English model was active. Live dictation, Quick Dictation and the model prewarmer all use the language-aware selection.
+- **Bangla keyboard, Bangla script**: with a Bangla keyboard, Latin-script words in the recognized text are transliterated to phonetic Bangla (`BanglaPhonetic.transliterateLatinWords`), so mixed Bangla/English dictation comes out in Bangla letters.
+- **All languages in the pack list**: TinyASR rows show every language of the pack in full (no more "English, Spanish +2"); long names wrap on screen. Each row keeps its one-line summary (single/multi-language, auto-detect, size, "On phone").
+
 ## [3.6.0] - 2026-12-31
 
 Voice settings become compact and hardware-aware, and the FlorisBoard base picks up upstream fixes. Versions: Android `3.6.0` (`versionCode 3600`), desktop / core / `humming-core-fast` `3.6.0`, iOS `3.6.0` (build `3600`).

@@ -125,4 +125,12 @@ object BanglaPhonetic {
     fun transliterate(latin: String): String = State(normalize(latin)).apply {
         while (i < s.length) step()
     }.out.toString()
+
+    private val LATIN_WORD = Regex("[A-Za-z]+")
+
+    /**
+     * Transliterates the Latin-script words of [text] to phonetic Bangla, leaving Bangla, digits and punctuation as
+     * they are. Used for dictation on a Bangla keyboard: an English word spoken there is written in Bangla letters.
+     */
+    fun transliterateLatinWords(text: String): String = LATIN_WORD.replace(text) { transliterate(it.value) }
 }

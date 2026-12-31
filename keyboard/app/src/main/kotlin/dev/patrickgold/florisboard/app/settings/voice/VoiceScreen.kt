@@ -53,7 +53,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.humming.keyboard.ModelDownloader
@@ -62,6 +61,7 @@ import com.humming.keyboard.Prefs
 import com.humming.keyboard.QuickDictationTileToggle
 import com.humming.keyboard.VoiceModel
 import com.humming.keyboard.VoiceModels
+import com.humming.keyboard.keyboardLocale
 import com.humming.keyboard.packSummary
 import com.humming.keyboard.packTitle
 import dev.patrickgold.florisboard.lib.compose.FlorisScreen
@@ -87,8 +87,11 @@ fun VoiceScreen() = FlorisScreen {
         var picked by remember { mutableStateOf(Prefs.voiceModel(app)) }
         var cleanEnabled by remember { mutableStateOf(Prefs.cleanMode(app)) }
         val ramMb = remember { ModelStore.totalRamMb(app) }
-        val recommended = remember(ramMb) { VoiceModels.recommended(ramMb) }
-        val current = remember(picked, tick) { VoiceModels.resolve(picked, ramMb) }
+        val keyboardLocale = remember { app.keyboardLocale() }
+        val recommended = remember(ramMb, keyboardLocale) { VoiceModels.recommended(ramMb, keyboardLocale) }
+        val current = remember(picked, tick) { VoiceModels.resolve(picked, ramMb, keyboardLocale) }
+        val effective = remember(current, tick) { ModelStore.current(app) }
+        val effectiveTitle = if (effective.kind == VoiceModel.Kind.TINYASR) effective.packTitle() else effective.label
         val ready = remember(current, tick) { ModelStore.ready(app, current) }
         val running = dl.running && dl.modelId == current.id
         val requested = VoiceModels.byId(picked)
@@ -98,7 +101,7 @@ fun VoiceScreen() = FlorisScreen {
             if (current.kind == VoiceModel.Kind.TINYASR) {
                 current
             } else {
-                VoiceModels.tinyAsrForLocale() ?: tinyPacks.first()
+                VoiceModels.tinyAsrForLocale(keyboardLocale) ?: tinyPacks.first()
             }
         }
         val legacyModels = remember(ramMb, recommended) {
@@ -142,6 +145,15 @@ fun VoiceScreen() = FlorisScreen {
                         },
                         fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (effective.id != current.id) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            "Dictation on this keyboard uses $effectiveTitle. The selected model does " +
+                                "not support this keyboard's language.",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     if (running) {
                         Spacer(Modifier.height(10.dp))
                         LinearProgressIndicator(progress = { dl.pct / 100f }, modifier = Modifier.fillMaxWidth())
@@ -459,8 +471,6 @@ private fun modelRow(state: ModelRowState, onPick: () -> Unit) {
                         modifier = Modifier.weight(1f),
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 16.sp,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
                     )
                     if (state.recommended) {
                         Spacer(Modifier.width(8.dp))

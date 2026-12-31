@@ -52,7 +52,7 @@ object Prefs {
     fun wifiOnly(ctx: Context): Boolean = bool(ctx, KEY_WIFI_ONLY, true)
     fun savedVoiceModel(ctx: Context): String? = get(ctx).getString(KEY_VOICE_MODEL, null)
     fun voiceModel(ctx: Context): String =
-        savedVoiceModel(ctx) ?: VoiceModels.recommended(ModelStore.totalRamMb(ctx)).id
+        savedVoiceModel(ctx) ?: VoiceModels.recommended(ModelStore.totalRamMb(ctx), ctx.keyboardLocale()).id
     fun bluetoothMic(ctx: Context): Boolean = bool(ctx, KEY_BT_MIC, true)
     fun pauseMedia(ctx: Context): Boolean = bool(ctx, KEY_PAUSE_MEDIA, true)
     fun voiceIncognito(ctx: Context): Boolean = bool(ctx, KEY_INCOGNITO, false)
