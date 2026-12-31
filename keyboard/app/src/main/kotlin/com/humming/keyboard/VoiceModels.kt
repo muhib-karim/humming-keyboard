@@ -21,8 +21,9 @@ data class VoiceModel(
     val kind: Kind,
     val werPct: Double,
     val directFiles: List<ModelFile> = emptyList(),
+    val languages: List<String> = listOf("en"),
 ) {
-    enum class Kind { NEMO_CTC, NEMO_TRANSDUCER }
+    enum class Kind { NEMO_CTC, NEMO_TRANSDUCER, TINYASR }
 
     val transferBytes: Long
         get() = if (directFiles.isNotEmpty()) directFiles.sumOf { it.bytes } else downloadBytes
@@ -43,6 +44,8 @@ object VoiceModels {
     private const val MULTI_JOIN_BYTES = 6_355_277L
     private const val MULTI_TOK_BYTES = 93_939L
     private val TRANSDUCER_FILES = listOf("encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt")
+    private val multilingualLanguages =
+        "bg hr cs da nl en et fi fr de el hu it lv lt mt pl pt ro ru sk sl es sv uk".split(' ')
     val FAST = VoiceModel(
         id = "fast",
         label = "Fast",
@@ -114,6 +117,7 @@ object VoiceModels {
         minRamMb = 5_500,
         kind = VoiceModel.Kind.NEMO_TRANSDUCER,
         werPct = 2.0,
+        languages = multilingualLanguages,
         directFiles = listOf(
             ModelFile(
                 "encoder.int8.onnx",
@@ -141,30 +145,34 @@ object VoiceModels {
             ),
         ),
     )
-    val all: List<VoiceModel> = listOf(FAST, BEST, MULTI)
+    val all: List<VoiceModel> = listOf(FAST, BEST, MULTI) + TinyAsrModels.ALL
     private val byIdMap = all.associateBy { it.id }
-    private val multilingualLanguages =
-        "bg hr cs da nl en et fi fr de el hu it lv lt mt pl pt ro ru sk sl es sv uk".split(' ')
-    fun languages(modelId: String): List<String> = when (modelId) {
-        FAST.id, BEST.id -> listOf("en")
-        MULTI.id -> multilingualLanguages
-        else -> emptyList()
-    }
+    fun languages(modelId: String): List<String> = byIdMap[modelId]?.languages ?: emptyList()
     internal fun canDisplayModelEvent(
         offlineSelected: Boolean,
         sessionActive: Boolean,
         selectedModelId: String,
         eventModelId: String,
     ): Boolean = offlineSelected && !sessionActive && selectedModelId == eventModelId
-    fun englishCleanup(id: String): Boolean = id != MULTI.id
+    fun englishCleanup(id: String): Boolean = id != MULTI.id && !id.startsWith("tinyasr-")
     fun byId(id: String?): VoiceModel = byIdMap[id] ?: FAST
     fun fits(m: VoiceModel, totalRamMb: Long): Boolean = totalRamMb <= 0 || totalRamMb >= m.minRamMb
     fun resolve(pickedId: String?, totalRamMb: Long): VoiceModel =
         byId(pickedId).let { if (fits(it, totalRamMb)) it else FAST }
-    fun recommended(totalRamMb: Long, locale: Locale = Locale.getDefault()): VoiceModel = when {
-        totalRamMb < BEST.minRamMb -> FAST
-        locale.language.lowercase(Locale.ROOT).let { it != "en" && it in multilingualLanguages } -> MULTI
-        else -> BEST
+    fun recommended(totalRamMb: Long, locale: Locale = Locale.getDefault()): VoiceModel {
+        val lang = locale.language.lowercase(Locale.ROOT)
+        // TinyASR covers the languages Parakeet cannot: pick the single-language pack when there is one, else the
+        // smallest pack that names the language. English keeps the Parakeet default below.
+        if (lang != "en" && lang !in multilingualLanguages) {
+            val pack = TinyAsrModels.ALL.firstOrNull { it.languages == listOf(lang) }
+                ?: TinyAsrModels.ALL.firstOrNull { lang in it.languages }
+            if (pack != null) return pack
+        }
+        return when {
+            totalRamMb < BEST.minRamMb -> FAST
+            lang != "en" && lang in multilingualLanguages -> MULTI
+            else -> BEST
+        }
     }
     fun formatBytes(bytes: Long): String = if (bytes >= 1_000_000_000L) {
         String.format(Locale.US, "%.1f GB", bytes / 1e9)

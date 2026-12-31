@@ -29,6 +29,12 @@ coreml = ["whisper", "whisper-rs/coreml"]
 # UniFFI bindings (Kotlin/Swift). Independent of `whisper`, so bindings can be generated from a fast build.
 ffi = ["dep:uniffi"]
 bindgen-cli = ["ffi", "uniffi/cli"]
+# TinyASR: multilingual on-device recognizer (vendored Apache-2.0 source in third_party/tinyasr).
+tinyasr = ["dep:tinyasr"]
+# JNI exports for the Android keyboard (built with --features tinyasr,jni).
+jni = ["dep:jni"]
+# C ABI for the Apple app (built with --features tinyasr,tinyasr-ffi).
+tinyasr-ffi = ["tinyasr"]
 
 [dependencies]
 whisper-rs = { version = "0.16", optional = true }
@@ -36,6 +42,9 @@ uniffi = { version = "0.32", optional = true }
 fancy-regex = "0.14"
 hound = "3.5"
 humming-core-fast = { path = "../rust/humming-core" }
+# TinyASR (Apache-2.0 at the pinned commit): https://github.com/dkaraush/tinyasr — vendored in third_party/tinyasr.
+tinyasr = { path = "third_party/tinyasr", optional = true, default-features = false, features = ["std"] }
+jni = { version = "0.21", optional = true }
 regex = "1"
 once_cell = "1"
 serde = { version = "1", features = ["derive"] }

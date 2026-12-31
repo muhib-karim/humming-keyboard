@@ -10,6 +10,8 @@ final class AppSettings: ObservableObject {
     @Published var cancelAutoCorrectOnErase: Bool { didSet { SharedStore.cancelAutoCorrectOnErase = cancelAutoCorrectOnErase } }
     @Published var voiceEdit: Bool { didSet { SharedStore.voiceEdit = voiceEdit } }
     @Published var customWords: [String] { didSet { SharedStore.customWords = customWords } }
+    /// The chosen TinyASR pack (nil: Apple on-device recognition). Stored in the shared defaults.
+    @Published var tinyAsrPackId: String? { didSet { d.set(tinyAsrPackId, forKey: "tinyasr_pack") } }
 
     init() {
         cleanMode = d.object(forKey: "clean_mode") as? Bool ?? true
@@ -19,6 +21,7 @@ final class AppSettings: ObservableObject {
         cancelAutoCorrectOnErase = SharedStore.cancelAutoCorrectOnErase
         voiceEdit = SharedStore.voiceEdit
         customWords = SharedStore.customWords
+        tinyAsrPackId = d.string(forKey: "tinyasr_pack")
         #if DEBUG && targetEnvironment(simulator)
         if Demo.mode != nil { accuracyMode = true; customWords = ["Humming", "Okonkwo"] }
         #endif

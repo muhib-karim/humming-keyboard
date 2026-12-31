@@ -12,6 +12,12 @@ mod error;
 pub mod ffi;
 pub mod model;
 pub mod text_cleanup;
+#[cfg(feature = "tinyasr")]
+pub mod tinyasr_engine;
+#[cfg(feature = "jni")]
+mod tinyasr_jni;
+#[cfg(feature = "tinyasr-ffi")]
+mod tinyasr_ffi;
 pub mod vad;
 pub mod vocab;
 pub mod voice_edit;

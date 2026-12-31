@@ -38,7 +38,8 @@ class VoiceModelsTest {
 
     @Test
     fun multilingualIsOptionalPinnedAndGatedLikeBest() {
-        assertEquals(listOf("fast", "best", "multi"), VoiceModels.all.map { it.id })
+        val legacy = VoiceModels.all.filter { it.kind != VoiceModel.Kind.TINYASR }.map { it.id }
+        assertEquals(listOf("fast", "best", "multi"), legacy)
         assertEquals("multi", VoiceModels.byId("multi").id)
         assertEquals("fast", VoiceModels.resolve("multi", 3_800).id)
         assertEquals("multi", VoiceModels.resolve("multi", 7_600).id)
@@ -55,7 +56,9 @@ class VoiceModelsTest {
         val multilingual = VoiceModels.languages(VoiceModels.MULTI.id)
         assertEquals(25, multilingual.toSet().size)
         assertTrue(multilingual.containsAll(listOf("en", "fr", "de", "ru", "uk")))
-        assertTrue(VoiceModels.all.none { "bn" in VoiceModels.languages(it.id) })
+        val legacy = VoiceModels.all.filter { it.kind != VoiceModel.Kind.TINYASR }
+        assertTrue(legacy.none { "bn" in VoiceModels.languages(it.id) })
+        assertTrue("bn" in VoiceModels.languages("tinyasr-bn"))
         assertTrue(VoiceModels.languages("unknown").isEmpty())
     }
 
@@ -77,8 +80,11 @@ class VoiceModelsTest {
 
     @Test fun englishCleanupIsOffOnlyForMultilingual() {
         assertTrue(!VoiceModels.englishCleanup(VoiceModels.MULTI.id))
-        val others = VoiceModels.all.filter { it.id != VoiceModels.MULTI.id }
+        val others = VoiceModels.all.filter { it.id != VoiceModels.MULTI.id && it.kind != VoiceModel.Kind.TINYASR }
         for (m in others) assertTrue(m.id, VoiceModels.englishCleanup(m.id))
+        for (m in VoiceModels.all.filter { it.kind == VoiceModel.Kind.TINYASR }) {
+            assertTrue(m.id, !VoiceModels.englishCleanup(m.id))
+        }
     }
 
     @Test
@@ -86,7 +92,9 @@ class VoiceModelsTest {
         assertEquals("fast", VoiceModels.recommended(0L, java.util.Locale.US).id)
         assertEquals("fast", VoiceModels.recommended(3_800L, java.util.Locale.GERMANY).id)
         assertEquals("best", VoiceModels.recommended(7_600L, java.util.Locale.US).id)
-        assertEquals("best", VoiceModels.recommended(7_600L, java.util.Locale("bn", "BD")).id)
+        assertEquals("tinyasr-bn", VoiceModels.recommended(7_600L, java.util.Locale("bn", "BD")).id)
+        assertEquals("tinyasr-bn", VoiceModels.recommended(3_800L, java.util.Locale("bn", "BD")).id)
+        assertEquals("tinyasr-zh", VoiceModels.recommended(7_600L, java.util.Locale.CHINESE).id)
         assertEquals("multi", VoiceModels.recommended(7_600L, java.util.Locale.GERMANY).id)
     }
 
@@ -100,5 +108,24 @@ class VoiceModelsTest {
             assertEquals(m.diskBytes, m.transferBytes)
             assertTrue(m.directFiles.all { it.sha256.length == 64 && it.url.startsWith("https://huggingface.co/") })
         }
+    }
+
+    @Test
+    fun tinyAsrCatalogIsPinnedAndComplete() {
+        val tiny = VoiceModels.all.filter { it.kind == VoiceModel.Kind.TINYASR }
+        assertEquals(38, tiny.size)
+        assertEquals(38, tiny.map { it.id }.toSet().size)
+        for (m in tiny) {
+            assertTrue(m.id.startsWith("tinyasr-"))
+            assertEquals(m.files, m.directFiles.map { it.name.removeSuffix(".gz") })
+            assertEquals(m.downloadBytes, m.directFiles.sumOf { it.bytes })
+            assertTrue(m.diskBytes > m.downloadBytes)
+            assertTrue(m.url.startsWith("https://huggingface.co/TelegramMessenger/TinyASR/resolve/"))
+            assertTrue(m.directFiles.all { it.sha256.length == 64 })
+            assertEquals(if (m.languages.size > 1) 3 else 2, m.directFiles.size)
+        }
+        val bn = VoiceModels.byId("tinyasr-bn")
+        assertEquals(listOf("bn"), bn.languages)
+        assertTrue(!VoiceModels.englishCleanup(bn.id))
     }
 }

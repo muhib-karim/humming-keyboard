@@ -36,8 +36,10 @@ unicode-segmentation = "1"
 # Speech-to-text: the same engine and version as the Android app (NVIDIA Parakeet on sherpa-onnx 2.0.4).
 # Links sherpa-onnx's prebuilt static libraries for the target (downloaded by its build script).
 sherpa-onnx = { version = "=2.0.4", default-features = false, features = ["static"] }
-# Shared Humming core without whisper.cpp: energy VAD and spoken-list formatting.
-humming-core = { path = "../../core", default-features = false }
+# Shared Humming core without whisper.cpp: energy VAD, spoken-list formatting and the TinyASR engine.
+humming-core = { path = "../../core", default-features = false, features = ["tinyasr"] }
+# gzip unpacking for TinyASR packs downloaded from Hugging Face.
+flate2 = "1"
 humming-core-fast = { path = "../../rust/humming-core" }
 
 # Per-app dictionary (1.5): the focused app's process name on Windows.

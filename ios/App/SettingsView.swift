@@ -14,10 +14,14 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    LabeledContent("Speech language", value: Dictation.languageName).foregroundColor(Brand.ink)
-                    LabeledContent("Speech engine", value: "Apple on-device").foregroundColor(Brand.ink)
+                    LabeledContent("Speech language", value: speechLanguage).foregroundColor(Brand.ink)
+                    NavigationLink {
+                        TinyAsrPacksView()
+                    } label: {
+                        LabeledContent("Speech engine", value: speechEngine).foregroundColor(Brand.ink)
+                    }
                 } header: { AtelierHeading(text: "Offline dictation", style: .subheadline) } footer: {
-                    footerText("Humming can transcribe English (US) on this device when Apple’s on-device recognizer is available. Changing keyboard languages doesn’t change dictation. Humming never switches to online speech recognition.")
+                    footerText("Apple’s on-device recognizer transcribes English (US). TinyASR packs add 75 languages, including Bangla, fully offline. Changing keyboard languages doesn’t change dictation. Humming never switches to online speech recognition.")
                 }.atelierSection()
 
                 Section {
@@ -66,6 +70,19 @@ struct SettingsView: View {
     }
 
     private func footerText(_ s: String) -> some View { Text(s).foregroundColor(Brand.muted) }
+
+    private var selectedPack: TinyAsrPack? {
+        guard let pack = TinyAsrCatalog.pack(settings.tinyAsrPackId), TinyAsrModelStore.isInstalled(pack) else { return nil }
+        return pack
+    }
+
+    private var speechEngine: String {
+        selectedPack == nil ? "Apple on-device" : "TinyASR"
+    }
+
+    private var speechLanguage: String {
+        selectedPack?.label.replacingOccurrences(of: " · TinyASR", with: "") ?? Dictation.languageName
+    }
 
     private func privacyRow(_ icon: String, _ text: String) -> some View {
         HStack(alignment: .top, spacing: 10) { Image(systemName: icon).foregroundColor(Brand.ok); Text(text).foregroundColor(Brand.ink) }

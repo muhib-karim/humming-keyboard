@@ -1208,13 +1208,12 @@
         <error line="139" column="90" source="standard:statement-wrapping" />
         <error line="146" column="62" source="standard:statement-wrapping" />
         <error line="148" column="88" source="standard:statement-wrapping" />
-        <error line="286" column="121" source="standard:max-line-length" />
-        <error line="287" column="121" source="standard:max-line-length" />
-        <error line="301" column="121" source="standard:max-line-length" />
-        <error line="308" column="121" source="standard:max-line-length" />
-        <error line="463" column="13" source="standard:function-naming" />
-        <error line="514" column="13" source="standard:function-naming" />
-        <error line="560" column="13" source="standard:function-naming" />
+        <error line="315" column="121" source="standard:max-line-length" />
+        <error line="316" column="121" source="standard:max-line-length" />
+        <error line="330" column="121" source="standard:max-line-length" />
+        <error line="497" column="13" source="standard:function-naming" />
+        <error line="548" column="13" source="standard:function-naming" />
+        <error line="594" column="13" source="standard:function-naming" />
     </file>
     <file name="keyboard/app/src/main/kotlin/dev/patrickgold/florisboard/app/setup/NotificationPermissionState.kt">
         <error line="27" column="11" source="standard:no-semi" />

@@ -21,6 +21,9 @@ interface LocalEngine : AutoCloseable {
     fun transcribe(samples: FloatArray, sampleRate: Int): String
     fun cleanup(text: String): String = text
     fun warmup(): String = "{}"
+
+    /** Custom words to bias recognition toward (TinyASR context phrases; sherpa-onnx ignores them here). */
+    fun setHints(words: List<String>) {}
 }
 class SherpaEngine(private val model: VoiceModel, dir: File, threads: Int) : LocalEngine {
     override val version = "sherpa-onnx 2.0.4 · ${model.dirName}"
@@ -53,6 +56,7 @@ class SherpaEngine(private val model: VoiceModel, dir: File, threads: Int) : Loc
                 provider = "cpu",
                 modelType = "nemo_transducer",
             )
+            VoiceModel.Kind.TINYASR -> error("TinyASR models use TinyAsrEngine")
         }
         val cfg = OfflineRecognizerConfig(featConfig = FeatureConfig(16000, 80), modelConfig = mc)
         recognizer = OfflineRecognizer(null, cfg)
@@ -119,7 +123,10 @@ object CoreLoader {
         engine = null
         loadedKey = null
         val t = threads()
-        val e = SherpaEngine(m, ModelStore.dir(ctx, m), t)
+        val e: LocalEngine = when (m.kind) {
+            VoiceModel.Kind.TINYASR -> TinyAsrEngine(m, ModelStore.dir(ctx, m), t)
+            else -> SherpaEngine(m, ModelStore.dir(ctx, m), t)
+        }
         Log.i("HUMMING", "HUMMING_ENGINE loaded ${m.id} load_ms=${e.loadMs} threads=$t")
         engine = e
         engineKey = key

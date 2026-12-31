@@ -33,7 +33,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
-use stt::SherpaEngine;
+use stt::Engine;
 use tauri::image::Image;
 use tauri::menu::{CheckMenuItem, IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -45,7 +45,7 @@ const TRAY_REC: &[u8] = include_bytes!("../icons/tray-rec.png");
 const DOUBLE_TAP_WINDOW_MS: u64 = 380;
 const SHORT_TAP_MS: u64 = 280;
 
-struct LoadedEngine { engine: Arc<SherpaEngine>, key: String }
+struct LoadedEngine { engine: Arc<Engine>, key: String }
 struct ActiveMeeting { id: u64, started_ms: u64, has_system: bool, stop: Arc<AtomicBool> }
 
 pub struct AppState {
@@ -65,7 +65,7 @@ pub struct AppState {
 impl AppState {
     fn settings_snap(&self) -> Settings { self.settings.lock().map(|g| g.clone()).unwrap_or_default() }
     fn status_snap(&self) -> Status { self.status.lock().map(|g| g.clone()).unwrap_or(Status { state: "error".into(), message: String::new() }) }
-    fn loaded_engine(&self) -> Option<(Arc<SherpaEngine>, String)> {
+    fn loaded_engine(&self) -> Option<(Arc<Engine>, String)> {
         self.engine.lock().ok().and_then(|g| g.as_ref().map(|e| (e.engine.clone(), e.engine.model_id.to_string())))
     }
     fn loaded_info(&self) -> (Option<String>, Option<String>) {
@@ -154,8 +154,8 @@ fn has_usable_model(app: &AppHandle) -> bool {
     models::usable(&state.settings_snap().model, |m| models::is_downloaded(&state.models_dir, m)).is_some()
 }
 
-fn install_engine(state: &AppState, info: &'static models::VoiceModel, provider: &str, warmup: bool) -> Result<Arc<SherpaEngine>, String> {
-    let loaded = SherpaEngine::load_with_provider(&state.models_dir, info, provider)
+fn install_engine(state: &AppState, info: &'static models::VoiceModel, provider: &str, warmup: bool) -> Result<Arc<Engine>, String> {
+    let loaded = Engine::load_with_provider(&state.models_dir, info, provider)
         .map_err(|e| format!("Could not load the speech model: {e}"))?;
     if warmup { loaded.warmup(); }
     let arc = Arc::new(loaded);
@@ -164,7 +164,7 @@ fn install_engine(state: &AppState, info: &'static models::VoiceModel, provider:
     Ok(arc)
 }
 
-fn ensure_engine_sync(app: &AppHandle) -> Result<(Arc<SherpaEngine>, String), String> {
+fn ensure_engine_sync(app: &AppHandle) -> Result<(Arc<Engine>, String), String> {
     let state = app.state::<AppState>();
     if let Some(pair) = state.loaded_engine() { state.touch_engine(); return Ok(pair); }
     let _guard = state.engine_load_lock.lock().map_err(|_| "engine lock poisoned".to_string())?;

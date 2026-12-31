@@ -14,6 +14,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
+import java.util.zip.GZIPInputStream
 
 private const val DIRECT_STREAM_BUF = 256 * 1024
 private const val DIRECT_STORAGE_MARGIN_BYTES = 32_000_000L
@@ -142,6 +143,7 @@ internal object DirectModelOps {
             if (isCancelled()) throw CancellationException("cancelled")
             fetchAndVerifyFile(file, ctx)
         }
+        if (model.kind == VoiceModel.Kind.TINYASR) gunzipStaging(staging, model)
         File(staging, VERIFIED_MARKER).writeText(model.sha256)
         dest.deleteRecursively()
         if (!staging.renameTo(dest)) {
@@ -151,8 +153,26 @@ internal object DirectModelOps {
         progress(DIRECT_FULL_PCT, totalBytes, "ready")
     }
 
+    /** TinyASR packs and their VAD are downloaded gzipped; the engine reads the uncompressed files. */
+    private fun gunzipStaging(staging: File, model: VoiceModel) {
+        for (file in model.directFiles) {
+            if (!file.name.endsWith(".gz")) continue
+            val src = File(staging, file.name)
+            val dst = File(staging, file.name.removeSuffix(".gz"))
+            GZIPInputStream(src.inputStream()).use { input ->
+                FileOutputStream(dst).use { out -> input.copyTo(out, DIRECT_STREAM_BUF) }
+            }
+            src.delete()
+        }
+    }
+
     private fun prepareStaging(modelsRoot: File, model: VoiceModel): File {
-        if (!ModelPolicy.hasEnoughStorage(modelsRoot.usableSpace, model.diskBytes + DIRECT_STORAGE_MARGIN_BYTES)) {
+        val needed = if (model.kind == VoiceModel.Kind.TINYASR) {
+            model.diskBytes + model.transferBytes
+        } else {
+            model.diskBytes
+        }
+        if (!ModelPolicy.hasEnoughStorage(modelsRoot.usableSpace, needed + DIRECT_STORAGE_MARGIN_BYTES)) {
             val need = VoiceModels.formatBytes(model.diskBytes)
             throw NonRetryableDownloadException("not enough free storage ($need needed)")
         }

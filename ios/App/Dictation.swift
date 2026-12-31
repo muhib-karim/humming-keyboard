@@ -30,6 +30,12 @@ final class Dictation: ObservableObject {
     private var peakLevel: Float?
     private var waveBuffer = VoiceWaveBuffer()
     private var levelTimer: Timer?
+    private let tinyQueue = DispatchQueue(label: "com.humming.tinyasr.dictation")
+    private var tinyPcm: [Float] = []
+    private var tinyLock = NSLock()
+    private var tinyTimer: Timer?
+    private var tinyMode = false
+    private var tinyBusy = false
     private var observers: [NSObjectProtocol] = []
     #if DEBUG && targetEnvironment(simulator)
     private var demoTimer: Timer?
@@ -76,6 +82,17 @@ final class Dictation: ObservableObject {
     }
     func takeMicrophoneLevel() -> Float? { withLock(levelLock) { let v = peakLevel; peakLevel = nil; return v } }
 
+    private var tinyPack: TinyAsrPack? {
+        guard let pack = TinyAsrCatalog.pack(settings?.tinyAsrPackId), TinyAsrModelStore.isInstalled(pack) else { return nil }
+        return pack
+    }
+
+    /// The language label shown in the dictation screen and settings.
+    var languageLabel: String {
+        guard let pack = tinyPack else { return Dictation.languageName }
+        return pack.label.replacingOccurrences(of: " · TinyASR", with: "")
+    }
+
     private func measureMicrophone(_ buffer: AVAudioPCMBuffer) {
         guard let channel = buffer.floatChannelData?[0], buffer.frameLength > 0, buffer.stride > 0 else { return }
         let level = MicrophoneLevel.displayValue(UnsafeBufferPointer(start: channel, count: (Int(buffer.frameLength) - 1) * buffer.stride + 1), sampleStride: buffer.stride)
@@ -121,6 +138,16 @@ final class Dictation: ObservableObject {
 
     private func start() {
         guard let ticket = session.prepare() else { return }
+        tinyMode = tinyPack != nil
+        if tinyMode {
+            AVAudioSession.sharedInstance().requestRecordPermission { [weak self] ok in
+                self?.onMainIfActive(ticket) { d in
+                    guard ok else { d.stop(error: "Microphone access is off for Humming. Turn it on in Settings > Privacy & Security > Microphone."); return }
+                    d.begin()
+                }
+            }
+            return
+        }
         SFSpeechRecognizer.requestAuthorization { [weak self] status in
             self?.onMainIfActive(ticket) { d in
                 guard status == .authorized else { d.stop(error: "Speech recognition is off for Humming. Turn it on in Settings > Privacy & Security > Speech Recognition."); return }
@@ -145,7 +172,7 @@ final class Dictation: ObservableObject {
     }
 
     private func begin() {
-        guard availableOfflineRecognizer() != nil else { return }
+        if !tinyMode { guard availableOfflineRecognizer() != nil else { return } }
         do {
             let audio = AVAudioSession.sharedInstance()
             try audio.setCategory(.record, mode: .measurement, options: []); try audio.setActive(true); activatedAudio = true
@@ -158,9 +185,11 @@ final class Dictation: ObservableObject {
             _ = takeMicrophoneLevel()
             input.installTap(onBus: 0, bufferSize: 1024, format: fmt) { [weak self] buffer, _ in
                 guard let self = self else { return }
-                self.withLock(self.lock) { self.request }?.append(buffer); self.measureMicrophone(buffer)
+                if self.tinyMode { self.appendTiny(buffer) } else { self.withLock(self.lock) { self.request }?.append(buffer) }
+                self.measureMicrophone(buffer)
             }
-            hasTap = true; engine.prepare(); try engine.start(); failures = 0; startLevelTimer(); startTask()
+            hasTap = true; engine.prepare(); try engine.start(); failures = 0; startLevelTimer()
+            if tinyMode { startTinyTimer() } else { startTask() }
         } catch { stop(error: "Couldn't start the microphone: \(error.localizedDescription)") }
     }
 
@@ -177,6 +206,66 @@ final class Dictation: ObservableObject {
             self.waveLevels = self.waveBuffer.samples
             self.currentLevel = self.waveBuffer.current
             self.levelTick = self.levelTick == Int.max ? 1 : self.levelTick + 1
+        }
+    }
+
+    private func appendTiny(_ buffer: AVAudioPCMBuffer) {
+        guard let data = buffer.floatChannelData?[0], buffer.frameLength > 0, buffer.stride > 0 else { return }
+        let frames = Int(buffer.frameLength), stride = buffer.stride
+        var mono = [Float](repeating: 0, count: frames)
+        for i in 0..<frames { mono[i] = data[i * stride] }
+        let rate = buffer.format.sampleRate
+        let pcm = rate == 16_000 ? mono : Dictation.resample16k(mono, from: rate)
+        withLock(tinyLock) { tinyPcm.append(contentsOf: pcm) }
+    }
+
+    private static func resample16k(_ input: [Float], from rate: Double) -> [Float] {
+        guard rate > 0, rate != 16_000, !input.isEmpty else { return input }
+        let outCount = max(1, Int(Double(input.count) * 16_000 / rate))
+        var out = [Float](repeating: 0, count: outCount)
+        let step = rate / 16_000
+        for i in 0..<outCount {
+            let pos = Double(i) * step
+            let idx = Int(pos)
+            let frac = Float(pos - Double(idx))
+            let a = input[min(idx, input.count - 1)], b = input[min(idx + 1, input.count - 1)]
+            out[i] = a + (b - a) * frac
+        }
+        return out
+    }
+
+    private func startTinyTimer() {
+        tinyTimer?.invalidate()
+        tinyTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in self?.refreshTinyPartial() }
+    }
+
+    /// Drafts the text heard so far while the user is still speaking (one re-decode a second, skipped when busy).
+    private func refreshTinyPartial() {
+        guard tinyMode, phase == .listening, !tinyBusy, let pack = tinyPack else { return }
+        let snapshot = withLock(tinyLock) { tinyPcm }
+        guard snapshot.count >= 4_000 else { return }
+        let phrases = TextCleanup.vocabulary(settings?.customWords ?? []).terms
+        tinyBusy = true
+        tinyQueue.async { [weak self] in
+            let text = (try? TinyAsrRuntime.shared.engine(for: pack))?.transcribe(pcm: snapshot, phrases: phrases) ?? ""
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                self.tinyBusy = false
+                if self.tinyMode, self.phase == .listening, !text.isEmpty { self.partial = text }
+            }
+        }
+    }
+
+    private func finishTiny(ticket: Int) {
+        tinyTimer?.invalidate(); tinyTimer = nil
+        let snapshot = withLock(tinyLock) { tinyPcm }
+        guard !snapshot.isEmpty, let pack = tinyPack else { finishRecording(ticket: ticket); return }
+        let phrases = TextCleanup.vocabulary(settings?.customWords ?? []).terms
+        tinyQueue.async { [weak self] in
+            let text = (try? TinyAsrRuntime.shared.engine(for: pack))?.transcribe(pcm: snapshot, phrases: phrases) ?? ""
+            DispatchQueue.main.async {
+                self?.onMainIfActive(ticket) { d in d.finishRecording(ticket: ticket, final: text) }
+            }
         }
     }
 
@@ -216,6 +305,7 @@ final class Dictation: ObservableObject {
         demoTimer?.invalidate(); demoTimer = nil
         if let final = demoFinalOnStop { demoFinalOnStop = nil; scheduleFinish(ticket: ticket, delay: Self.finishGrace, final: final); return }
         #endif
+        if tinyMode { finishTiny(ticket: ticket); return }
         guard let task = task else { finishRecording(ticket: ticket); return }
         scheduleFinish(ticket: ticket, delay: Self.finishGrace); task.finish()
     }
@@ -236,7 +326,11 @@ final class Dictation: ObservableObject {
         demoTimer?.invalidate(); demoTimer = nil; demoFinalOnStop = nil
         #endif
         if !discard, !partial.isEmpty { commit(partial) }
-        partial = ""; session.end(error: error, discard: discard); releaseMicrophone(); task?.cancel(); task = nil
+        partial = ""; session.end(error: error, discard: discard)
+        tinyTimer?.invalidate(); tinyTimer = nil
+        withLock(tinyLock) { tinyPcm.removeAll() }
+        tinyMode = false; tinyBusy = false
+        releaseMicrophone(); task?.cancel(); task = nil
     }
 
     private func releaseMicrophone() {

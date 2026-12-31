@@ -108,10 +108,20 @@ class NetworkAuditTest {
             assertTrue(name, t.contains("MessageDigest.getInstance(\"SHA-256\")") && t.contains("checksum mismatch"))
         }
         for (m in VoiceModels.all) {
-            assertTrue(m.url.startsWith("https://github.com/k2-fsa/sherpa-onnx/releases/download/"))
+            val tiny = m.kind == VoiceModel.Kind.TINYASR
+            if (tiny) {
+                assertTrue(m.url.startsWith("https://huggingface.co/TelegramMessenger/TinyASR/resolve/"))
+            } else {
+                assertTrue(m.url.startsWith("https://github.com/k2-fsa/sherpa-onnx/releases/download/"))
+            }
             assertEquals(64, m.sha256.length)
             for (df in m.directFiles) {
-                assertTrue(df.url.startsWith("https://huggingface.co/csukuangfj/"))
+                val base = if (tiny) {
+                    "https://huggingface.co/TelegramMessenger/TinyASR/resolve/"
+                } else {
+                    "https://huggingface.co/csukuangfj/"
+                }
+                assertTrue(df.url.startsWith(base))
                 assertEquals(64, df.sha256.length)
             }
         }

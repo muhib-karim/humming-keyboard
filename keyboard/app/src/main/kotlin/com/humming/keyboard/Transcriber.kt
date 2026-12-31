@@ -16,7 +16,7 @@ class OnDeviceTranscriber(private val ctx: Context) : Transcriber {
     override fun transcribe(clip: AudioClip): String {
         CoreLoader.whyUnavailable(ctx)?.let { throw TranscriberUnavailable(it) }
         if (!ModelStore.ready(ctx)) throw TranscriberUnavailable("the speech model is still downloading")
-        val engine = CoreLoader.acquire(ctx)
+        val engine = CoreLoader.acquire(ctx).also { it.setHints(Prefs.dictionary(ctx)) }
         try {
             return synchronized(CoreLoader.lock) { engine.dictate(clip.toFloat32(), clip.sampleRate) }.trim()
         } finally {

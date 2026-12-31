@@ -18,6 +18,8 @@ in `desktop/src-tauri/Cargo.toml`, `desktop/package.json`, `core/Cargo.toml` and
 | sherpa-onnx 2.0.4 (speech runtime, downloaded at build time) | Apache-2.0 | Credit in the app (Settings > Voice, About > Open-source licences) and here. |
 | ONNX Runtime (inside the sherpa-onnx AAR) | MIT | Keep its copyright notice (in the AAR's licence list and here). |
 | NVIDIA Parakeet TDT-CTC 110M, TDT 0.6B v2 and TDT 0.6B v3 (speech model weights, downloaded by the app on first use) | CC-BY-4.0 | **Attribution**: "Speech recognition model: NVIDIA Parakeet, licensed under CC-BY-4.0" shown in Settings > Voice and in this file; we distribute the ONNX export by the sherpa-onnx project unmodified (int8 quantised by them). |
+| TinyASR 0.1.0 (multilingual speech recognizer, vendored in `core/third_party/tinyasr`; language packs downloaded by the app on first use) | Apache-2.0 | Credit here and in Settings > Voice; models trained primarily on YODAS v3 (ESPnet, CC BY 3.0). The vendored live session carries a local bound for upstream issue #127 (`core/third_party/tinyasr/PATCHES.md`). |
+| TinyLID (spoken language identification, part of TinyASR) | Apache-2.0 | Credit here; loaded only for multi-language packs. |
 | Silero VAD (voice activity model, bundled asset) | MIT | Keep the copyright notice (below). |
 | Apache Commons Compress 1.27.1 (model archive reader) | Apache-2.0 | Credit here. |
 | AOSP LatinIME word lists: English (156k words) plus German, Spanish, French, Italian and Brazilian Portuguese (60k each), for suggestions and autocorrect | Apache-2.0 | Credit here and in `assets/predict/NOTICE.txt`. |

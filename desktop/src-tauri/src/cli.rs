@@ -4,7 +4,7 @@ use crate::api_dispatch::{self, ApiBackend};
 use crate::history::{Entry, History};
 use crate::meetings::{Meeting, MeetingStore};
 use crate::settings::Settings;
-use crate::stt::SherpaEngine;
+use crate::stt::Engine;
 use crate::{finalize_text_for, llm, local_api, mcp, models, stt};
 use serde_json::{json, Value};
 use std::io::{BufRead, Read, Write};
@@ -187,7 +187,7 @@ fn transcribe_offline_file(dirs: &CliDirs, wav_path: &str, model_override: Optio
     };
     let (samples, rate) = local_api::parse_wav_bytes(&std::fs::read(wav_path).map_err(|e| format!("cannot read {wav_path}: {e}"))?)?;
     let t0 = Instant::now();
-    let engine = SherpaEngine::load_with_provider(&dirs.models_dir, model_info, &s.stt_provider)?;
+    let engine = Engine::load_with_provider(&dirs.models_dir, model_info, &s.stt_provider)?;
     let pcm = humming_core::dsp::condition_16k_speech(&stt::to_16k(&samples, rate), s.noise_suppression);
     let raw = engine.transcribe(&pcm);
     s.model = model_info.id.to_string();
