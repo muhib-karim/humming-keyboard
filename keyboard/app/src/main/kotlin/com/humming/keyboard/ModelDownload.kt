@@ -129,8 +129,14 @@ object ModelStore {
     fun current(ctx: Context): VoiceModel {
         val locale = ctx.keyboardLocale()
         val ramMb = totalRamMb(ctx)
-        val chosen = VoiceModels.resolve(Prefs.voiceModel(ctx), ramMb, locale)
-        return VoiceModels.forLanguage(chosen, locale.language, ramMb)
+        val lang = locale.language
+        val saved = Prefs.savedVoiceModel(ctx)
+        if (saved == null) {
+            return bestInstalledFor(lang, ramMb) { ready(ctx, it) }
+                ?: VoiceModels.recommended(ramMb, locale)
+        }
+        val chosen = VoiceModels.resolve(saved, ramMb, locale)
+        return VoiceModels.forLanguage(chosen, lang, ramMb) { ready(ctx, it) }
     }
 
     fun root(ctx: Context): File = File(ctx.filesDir, "models")

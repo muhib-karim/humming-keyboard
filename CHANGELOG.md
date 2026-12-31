@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.8.0] - 2026-12-31
+
+One-tap updates, per-model delete/status in the voice list, and installed-first model switching. Versions: Android `3.8.0` (`versionCode 3800`), desktop / core / `humming-core-fast` `3.8.0`, iOS `3.8.0` (build `3800`).
+
+- **One-tap Android update**: after the download, Android's install dialog opens automatically (no second in-app "Install" tap), and "Install now" reopens the pending dialog without downloading again. The Updates tab now explains the wait: confirm the dialog, then "Installing the update… Google Play Protect is verifying the app. This usually takes 15–30 seconds — please wait." with a progress bar.
+- **Voice model list**: every downloaded model has a status symbol (green = active, grey = downloaded) and its own delete (×) button on the right; the top-of-page delete button is gone. Deleting the selected model clears the choice.
+- **Installed models win when switching keyboards**: when the chosen model cannot recognize the active keyboard's language, the best already-downloaded model for that language is used before asking for a download — e.g. an English keyboard with Multilingual installed no longer prompts for Best. With no saved choice, the best installed model for the language is used.
+- **Bangla dictation fix**: removed the forced Latin-to-Bangla transliteration of the Bengali TinyASR pack's English words (it produced unreadable spellings such as "ডএস ইত উন্দের্স্তান্দ…"); the pack's own mixed output is kept, with Bangla in Bengali script and English words in English.
+
 ## [3.7.0] - 2026-12-31
 
 Dictation now follows the keyboard's language, the pack list shows every language, and Bangla keyboards get Bangla script for English words. Versions: Android `3.7.0` (`versionCode 3700`), desktop / core / `humming-core-fast` `3.7.0`, iOS `3.7.0` (build `3700`).

@@ -18,12 +18,7 @@ class OnDeviceTranscriber(private val ctx: Context) : Transcriber {
         if (!ModelStore.ready(ctx)) throw TranscriberUnavailable("the speech model is still downloading")
         val engine = CoreLoader.acquire(ctx).also { it.setHints(Prefs.dictionary(ctx)) }
         try {
-            val text = synchronized(CoreLoader.lock) { engine.dictate(clip.toFloat32(), clip.sampleRate) }.trim()
-            return if (ctx.keyboardLanguage() == "bn") {
-                BanglaPhonetic.transliterateLatinWords(text)
-            } else {
-                text
-            }
+            return synchronized(CoreLoader.lock) { engine.dictate(clip.toFloat32(), clip.sampleRate) }.trim()
         } finally {
             CoreLoader.done()
         }

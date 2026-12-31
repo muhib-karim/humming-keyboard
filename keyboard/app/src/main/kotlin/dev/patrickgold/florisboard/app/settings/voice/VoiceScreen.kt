@@ -21,15 +21,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -110,6 +113,15 @@ fun VoiceScreen() = FlorisScreen {
         }
         val visibleLegacy = legacyModels.filter { VoiceModels.fits(it, ramMb) || it.id == current.id }
         val hiddenLegacy = legacyModels.size - visibleLegacy.size
+        fun deleteModel(m: VoiceModel) {
+            ModelStore.delete(app, m)
+            if (Prefs.savedVoiceModel(app) == m.id) {
+                Prefs.get(app).edit().remove(Prefs.KEY_VOICE_MODEL).apply()
+                picked = Prefs.voiceModel(app)
+            }
+            ModelDownloader.refresh(app)
+            tick++
+        }
 
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // Status card: the one thing that matters.
@@ -170,15 +182,6 @@ fun VoiceScreen() = FlorisScreen {
                                 Text("Download ${VoiceModels.formatBytes(current.transferBytes)}")
                             }
                         }
-                        if (ready || ModelStore.bytesOnDisk(app, current) > 0) {
-                            OutlinedButton(onClick = {
-                                ModelStore.delete(app, current)
-                                ModelDownloader.refresh(app); tick++
-                            }, enabled = !running) {
-                                Icon(Icons.Rounded.Delete, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
-                                Text("Delete (${VoiceModels.formatBytes(ModelStore.bytesOnDisk(app, current))})")
-                            }
-                        }
                     }
                 }
             }
@@ -192,13 +195,14 @@ fun VoiceScreen() = FlorisScreen {
             offlineLanguageCoverage(requested, current)
             visibleLegacy.forEach { m ->
                 modelRow(
-                    ModelRowState(
+                    state = ModelRowState(
                         model = m,
                         selected = current.id == m.id,
                         fits = VoiceModels.fits(m, ramMb),
                         onDisk = ModelStore.ready(app, m),
                         recommended = m.id == recommended.id,
                     ),
+                    onDelete = { deleteModel(m) },
                 ) {
                     if (dl.running && dl.modelId != m.id) ModelDownloader.cancel()
                     picked = m.id
@@ -227,13 +231,14 @@ fun VoiceScreen() = FlorisScreen {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             modelRow(
-                ModelRowState(
+                state = ModelRowState(
                     model = tinySuggested,
                     selected = current.id == tinySuggested.id,
                     fits = VoiceModels.fits(tinySuggested, ramMb),
                     onDisk = ModelStore.ready(app, tinySuggested),
                     recommended = tinySuggested.id == recommended.id,
                 ),
+                onDelete = { deleteModel(tinySuggested) },
             ) {
                 if (dl.running && dl.modelId != tinySuggested.id) ModelDownloader.cancel()
                 picked = tinySuggested.id
@@ -247,13 +252,14 @@ fun VoiceScreen() = FlorisScreen {
             if (showTinyPacks) {
                 tinyPacks.filter { it.id != tinySuggested.id }.forEach { m ->
                     modelRow(
-                        ModelRowState(
+                        state = ModelRowState(
                             model = m,
                             selected = current.id == m.id,
                             fits = VoiceModels.fits(m, ramMb),
                             onDisk = ModelStore.ready(app, m),
                             recommended = m.id == recommended.id,
                         ),
+                        onDelete = { deleteModel(m) },
                     ) {
                         if (dl.running && dl.modelId != m.id) ModelDownloader.cancel()
                         picked = m.id
@@ -448,7 +454,7 @@ private data class ToggleSpec(
 )
 
 @Composable
-private fun modelRow(state: ModelRowState, onPick: () -> Unit) {
+private fun modelRow(state: ModelRowState, onDelete: () -> Unit, onPick: () -> Unit) {
     val m = state.model
     val fits = state.fits
     Card(
@@ -483,6 +489,23 @@ private fun modelRow(state: ModelRowState, onPick: () -> Unit) {
                     }
                 }
                 modelRowNotes(m, fits, state.onDisk, noteColor)
+            }
+            if (state.onDisk) {
+                Icon(
+                    imageVector = if (state.selected) Icons.Rounded.CheckCircle else Icons.Rounded.CloudDone,
+                    contentDescription = if (state.selected) "Active model" else "Downloaded model",
+                    tint = if (state.selected) Ok else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(22.dp),
+                )
+                Spacer(Modifier.width(2.dp))
+                IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = "Delete ${m.label}",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
         }
     }
