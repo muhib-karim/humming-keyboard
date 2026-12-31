@@ -183,6 +183,19 @@ object VoiceModels {
             recommendedOther(totalRamMb, lang in multilingualLanguages, tiny)
         }
     }
+
+    /**
+     * The model to dictate with for [language], the active keyboard's language. The chosen model is kept when it
+     * supports the language; otherwise the language's own model is used (the TinyASR pack, or Parakeet for English
+     * and the 25 European languages when the RAM allows).
+     */
+    fun forLanguage(chosen: VoiceModel, language: String, totalRamMb: Long): VoiceModel {
+        val lang = language.lowercase(Locale.ROOT)
+        if (lang.isEmpty() || lang in chosen.languages) return chosen
+        val match = recommended(totalRamMb, Locale(lang))
+        return if (lang in match.languages) match else chosen
+    }
+
     fun formatBytes(bytes: Long): String = if (bytes >= 1_000_000_000L) {
         String.format(Locale.US, "%.1f GB", bytes / 1e9)
     } else {
@@ -190,18 +203,8 @@ object VoiceModels {
     }
 }
 
-private const val PACK_TITLE_MAX_NAMES = 3
-private const val PACK_TITLE_LEAD_NAMES = 2
-
-/** Compact title for a TinyASR pack: its language names, abbreviated past three. */
-fun VoiceModel.packTitle(): String {
-    val names = label.removeSuffix(" · TinyASR").split(", ").filter { it.isNotBlank() }
-    return when {
-        names.isEmpty() -> label
-        names.size <= PACK_TITLE_MAX_NAMES -> names.joinToString(", ")
-        else -> "${names[0]}, ${names[1]} +${names.size - PACK_TITLE_LEAD_NAMES}"
-    }
-}
+/** Every language of a TinyASR pack, for display: its label without the "TinyASR" suffix. */
+fun VoiceModel.packTitle(): String = label.removeSuffix(" · TinyASR")
 
 /** One-line description of a TinyASR pack: what it covers and its download size. */
 fun VoiceModel.packSummary(): String {

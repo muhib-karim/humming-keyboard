@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.PowerManager
+import dev.patrickgold.florisboard.subtypeManager
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
 import java.io.BufferedInputStream
@@ -16,6 +17,7 @@ import java.io.PipedInputStream
 import java.io.PipedOutputStream
 import java.net.HttpURLConnection
 import java.security.MessageDigest
+import java.util.Locale
 import java.util.concurrent.CancellationException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
@@ -96,6 +98,15 @@ object ModelPolicy {
     fun hasEnoughStorage(usableBytes: Long, neededBytes: Long): Boolean =
         usableBytes <= 0L || usableBytes >= neededBytes
 }
+
+/** The active keyboard subtype's locale, or the device locale when there is no keyboard state yet. */
+fun Context.keyboardLocale(): Locale = runCatching {
+    applicationContext.subtypeManager().value.activeSubtype.primaryLocale.base
+}.getOrDefault(Locale.getDefault())
+
+/** The active keyboard subtype's language code ("bn", "en", …). */
+fun Context.keyboardLanguage(): String = keyboardLocale().language.lowercase(Locale.ROOT)
+
 object ModelStore {
     private const val OK = ".verified"
 
@@ -110,7 +121,18 @@ object ModelStore {
         if (ram > 0L) cachedRamMb = ram
         return ram
     }
-    fun current(ctx: Context): VoiceModel = VoiceModels.resolve(Prefs.voiceModel(ctx), totalRamMb(ctx))
+
+    /**
+     * The model to dictate with right now, following the active keyboard's language: a model that cannot recognize
+     * that language (for example Parakeet while the Bangla keyboard is up) is replaced by one that can.
+     */
+    fun current(ctx: Context): VoiceModel {
+        val locale = ctx.keyboardLocale()
+        val ramMb = totalRamMb(ctx)
+        val chosen = VoiceModels.resolve(Prefs.voiceModel(ctx), ramMb, locale)
+        return VoiceModels.forLanguage(chosen, locale.language, ramMb)
+    }
+
     fun root(ctx: Context): File = File(ctx.filesDir, "models")
     fun dir(ctx: Context, m: VoiceModel): File = File(root(ctx), m.dirName)
     fun ready(ctx: Context, m: VoiceModel = current(ctx)): Boolean = dir(ctx, m).let { d ->

@@ -111,17 +111,30 @@ class VoiceModelsTest {
     }
 
     @Test
-    fun tinyAsrPacksHaveConciseTitlesAndSummaries() {
+    fun tinyAsrPacksShowEveryLanguageAndASummary() {
         val bn = VoiceModels.byId("tinyasr-bn")
         assertEquals("Bengali", bn.packTitle())
         assertEquals("Single language · 38 MB", bn.packSummary())
         val en = VoiceModels.byId("tinyasr-en-es-it-pt")
-        assertEquals("English, Spanish +2", en.packTitle())
+        assertEquals("English, Spanish, Italian, Portuguese", en.packTitle())
         assertEquals("4 languages, auto-detects · 38 MB", en.packSummary())
         assertEquals(
-            "Bulgarian, Serbian +4",
+            "Bulgarian, Serbian, Croatian, Bosnian, Slovenian, Macedonian",
             VoiceModels.byId("tinyasr-bg-sr-hr-bs-sl-mk").packTitle(),
         )
+    }
+
+    @Test
+    fun theKeyboardLanguageWinsWhenTheChosenModelCannotRecognizeIt() {
+        assertEquals("tinyasr-bn", VoiceModels.forLanguage(VoiceModels.FAST, "bn", 3_800).id)
+        assertEquals("tinyasr-bn", VoiceModels.forLanguage(VoiceModels.BEST, "bn", 7_600).id)
+        assertEquals("fast", VoiceModels.forLanguage(VoiceModels.byId("tinyasr-bn"), "en", 3_000).id)
+        assertEquals("best", VoiceModels.forLanguage(VoiceModels.byId("tinyasr-bn"), "en", 7_600).id)
+        assertEquals("multi", VoiceModels.forLanguage(VoiceModels.FAST, "de", 7_600).id)
+        assertEquals("tinyasr-fr-de", VoiceModels.forLanguage(VoiceModels.FAST, "de", 3_800).id)
+        // A chosen model that already supports the keyboard language is kept.
+        assertEquals("best", VoiceModels.forLanguage(VoiceModels.BEST, "en", 7_600).id)
+        assertEquals("tinyasr-bn", VoiceModels.forLanguage(VoiceModels.byId("tinyasr-bn"), "bn", 3_800).id)
     }
 
     @Test
