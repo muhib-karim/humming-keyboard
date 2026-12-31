@@ -27,3 +27,4 @@ rust/*/target/
 *.dylib
 *.dll
 pkg-*/
+/build/
