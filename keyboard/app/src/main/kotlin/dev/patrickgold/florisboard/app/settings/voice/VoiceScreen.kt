@@ -22,12 +22,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.CloudDone
+import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -99,6 +98,7 @@ fun VoiceScreen() = FlorisScreen {
         val running = dl.running && dl.modelId == current.id
         val requested = VoiceModels.byId(picked)
         var showTinyPacks by remember { mutableStateOf(false) }
+        var pendingDelete by remember { mutableStateOf<VoiceModel?>(null) }
         val tinyPacks = remember { VoiceModels.all.filter { it.kind == VoiceModel.Kind.TINYASR } }
         val tinySuggested = remember(current, tick) {
             if (current.kind == VoiceModel.Kind.TINYASR) {
@@ -122,6 +122,12 @@ fun VoiceScreen() = FlorisScreen {
             ModelDownloader.refresh(app)
             tick++
         }
+        fun pickModel(m: VoiceModel) {
+            picked = m.id
+            Prefs.set(app, Prefs.KEY_VOICE_MODEL, m.id)
+            ModelDownloader.ensure(app, m, userForced = true)
+            tick++
+        }
 
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // Status card: the one thing that matters.
@@ -141,7 +147,7 @@ fun VoiceScreen() = FlorisScreen {
                                 running && dl.stage == "verifying" -> "Verifying ${current.label}… ${dl.pct}%"
                                 running -> "Downloading ${current.label} voice model… ${dl.pct}%"
                                 dl.waiting == "wifi" && dl.modelId == current.id -> "Waiting for Wi-Fi"
-                                else -> "Voice model not downloaded"
+                                else -> "Tap a model below to download it"
                             },
                             fontWeight = FontWeight.SemiBold, fontSize = 17.sp,
                         )
@@ -151,9 +157,11 @@ fun VoiceScreen() = FlorisScreen {
                         if (ready) {
                             "${current.label} is downloaded. The Offline speech engine works in airplane mode. " +
                                 "Online speech and optional cloud clean-up are separate settings."
+                        } else if (running) {
+                            "${current.label} is downloading; it activates automatically when it finishes."
                         } else {
-                            "Download ${VoiceModels.formatBytes(current.transferBytes)} once to use the " +
-                                "${current.label} model with the Offline speech engine."
+                            "Tap a model below: it downloads and activates in one step. " +
+                                "${current.label} needs ${VoiceModels.formatBytes(current.transferBytes)}."
                         },
                         fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -174,15 +182,6 @@ fun VoiceScreen() = FlorisScreen {
                         Spacer(Modifier.height(6.dp))
                         Text("Download failed: ${dl.error}", color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
                     }
-                    Spacer(Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        if (!ready && !running) {
-                            Button(onClick = { ModelDownloader.ensure(app, current, userForced = true) }) {
-                                Icon(Icons.Rounded.Download, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
-                                Text("Download ${VoiceModels.formatBytes(current.transferBytes)}")
-                            }
-                        }
-                    }
                 }
             }
 
@@ -202,14 +201,8 @@ fun VoiceScreen() = FlorisScreen {
                         onDisk = ModelStore.ready(app, m),
                         recommended = m.id == recommended.id,
                     ),
-                    onDelete = { deleteModel(m) },
-                ) {
-                    if (dl.running && dl.modelId != m.id) ModelDownloader.cancel()
-                    picked = m.id
-                    Prefs.set(app, Prefs.KEY_VOICE_MODEL, m.id)
-                    ModelDownloader.refresh(app)
-                    tick++
-                }
+                    onDelete = { pendingDelete = m },
+                ) { pickModel(m) }
             }
             if (hiddenLegacy > 0) {
                 Text(
@@ -238,14 +231,8 @@ fun VoiceScreen() = FlorisScreen {
                     onDisk = ModelStore.ready(app, tinySuggested),
                     recommended = tinySuggested.id == recommended.id,
                 ),
-                onDelete = { deleteModel(tinySuggested) },
-            ) {
-                if (dl.running && dl.modelId != tinySuggested.id) ModelDownloader.cancel()
-                picked = tinySuggested.id
-                Prefs.set(app, Prefs.KEY_VOICE_MODEL, tinySuggested.id)
-                ModelDownloader.refresh(app)
-                tick++
-            }
+                onDelete = { pendingDelete = tinySuggested },
+            ) { pickModel(tinySuggested) }
             TextButton(onClick = { showTinyPacks = !showTinyPacks }) {
                 Text(if (showTinyPacks) "Hide language packs" else "Show all ${tinyPacks.size} language packs")
             }
@@ -259,14 +246,8 @@ fun VoiceScreen() = FlorisScreen {
                             onDisk = ModelStore.ready(app, m),
                             recommended = m.id == recommended.id,
                         ),
-                        onDelete = { deleteModel(m) },
-                    ) {
-                        if (dl.running && dl.modelId != m.id) ModelDownloader.cancel()
-                        picked = m.id
-                        Prefs.set(app, Prefs.KEY_VOICE_MODEL, m.id)
-                        ModelDownloader.refresh(app)
-                        tick++
-                    }
+                        onDelete = { pendingDelete = m },
+                    ) { pickModel(m) }
                 }
             }
 
@@ -405,6 +386,28 @@ fun VoiceScreen() = FlorisScreen {
             )
             Spacer(Modifier.height(24.dp))
         }
+        pendingDelete?.let { m ->
+            AlertDialog(
+                onDismissRequest = { pendingDelete = null },
+                title = { Text("Delete ${if (m.kind == VoiceModel.Kind.TINYASR) m.packTitle() else m.label}?") },
+                text = {
+                    Text(
+                        "This removes the downloaded model " +
+                            "(${VoiceModels.formatBytes(ModelStore.bytesOnDisk(app, m))}) from this phone. " +
+                            "You can download it again later.",
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        deleteModel(m)
+                        pendingDelete = null
+                    }) { Text("Delete") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingDelete = null }) { Text("Cancel") }
+                },
+            )
+        }
     }
 }
 
@@ -479,7 +482,7 @@ private fun modelRow(state: ModelRowState, onDelete: () -> Unit, onPick: () -> U
                         fontSize = 16.sp,
                     )
                     if (state.recommended) {
-                        Spacer(Modifier.width(8.dp))
+                        Spacer(Modifier.width(6.dp))
                         Text(
                             "Recommended",
                             fontSize = 11.sp,
@@ -487,25 +490,26 @@ private fun modelRow(state: ModelRowState, onDelete: () -> Unit, onPick: () -> U
                             color = MaterialTheme.colorScheme.primary,
                         )
                     }
+                    if (state.onDisk) {
+                        Spacer(Modifier.width(6.dp))
+                        Icon(
+                            imageVector = if (state.selected) Icons.Rounded.CheckCircle else Icons.Rounded.Storage,
+                            contentDescription = if (state.selected) "Active model" else "Downloaded on this phone",
+                            tint = if (state.selected) Ok else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(2.dp))
+                        IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = "Delete ${m.label}",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
                 }
                 modelRowNotes(m, fits, state.onDisk, noteColor)
-            }
-            if (state.onDisk) {
-                Icon(
-                    imageVector = if (state.selected) Icons.Rounded.CheckCircle else Icons.Rounded.CloudDone,
-                    contentDescription = if (state.selected) "Active model" else "Downloaded model",
-                    tint = if (state.selected) Ok else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp),
-                )
-                Spacer(Modifier.width(2.dp))
-                IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = "Delete ${m.label}",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
             }
         }
     }
