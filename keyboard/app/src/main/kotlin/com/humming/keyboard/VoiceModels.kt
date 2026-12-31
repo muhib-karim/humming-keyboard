@@ -157,8 +157,11 @@ object VoiceModels {
     fun englishCleanup(id: String): Boolean = id != MULTI.id && !id.startsWith("tinyasr-")
     fun byId(id: String?): VoiceModel = byIdMap[id] ?: FAST
     fun fits(m: VoiceModel, totalRamMb: Long): Boolean = totalRamMb <= 0 || totalRamMb >= m.minRamMb
-    fun resolve(pickedId: String?, totalRamMb: Long): VoiceModel =
-        byId(pickedId).let { if (fits(it, totalRamMb)) it else FAST }
+    fun resolve(pickedId: String?, totalRamMb: Long, locale: Locale = Locale.getDefault()): VoiceModel {
+        val picked = byId(pickedId)
+        if (fits(picked, totalRamMb)) return picked
+        return recommended(totalRamMb, locale).let { if (fits(it, totalRamMb)) it else FAST }
+    }
 
     /** The TinyASR pack for the device language: the single-language pack first, else the first pack naming it. */
     fun tinyAsrForLocale(locale: Locale = Locale.getDefault()): VoiceModel? {
@@ -167,23 +170,61 @@ object VoiceModels {
             ?: TinyAsrModels.ALL.firstOrNull { lang in it.languages }
     }
 
+    /**
+     * The model this phone should use, from its RAM and the device language. Parakeet when the phone has the RAM for
+     * it (Best for English, Multilingual for the 25 European languages); otherwise the TinyASR pack for the language.
+     */
     fun recommended(totalRamMb: Long, locale: Locale = Locale.getDefault()): VoiceModel {
         val lang = locale.language.lowercase(Locale.ROOT)
-        // TinyASR covers the languages Parakeet cannot: pick the single-language pack when there is one, else the
-        // smallest pack that names the language. English keeps the Parakeet default below.
-        if (lang != "en" && lang !in multilingualLanguages) {
-            val pack = tinyAsrForLocale(locale)
-            if (pack != null) return pack
-        }
-        return when {
-            totalRamMb < BEST.minRamMb -> FAST
-            lang != "en" && lang in multilingualLanguages -> MULTI
-            else -> BEST
+        val tiny = tinyAsrForLocale(locale)
+        return if (lang == "en") {
+            recommendedEnglish(totalRamMb, tiny)
+        } else {
+            recommendedOther(totalRamMb, lang in multilingualLanguages, tiny)
         }
     }
     fun formatBytes(bytes: Long): String = if (bytes >= 1_000_000_000L) {
         String.format(Locale.US, "%.1f GB", bytes / 1e9)
     } else {
         "${(bytes + 500_000) / 1_000_000} MB"
+    }
+}
+
+private const val PACK_TITLE_MAX_NAMES = 3
+private const val PACK_TITLE_LEAD_NAMES = 2
+
+/** Compact title for a TinyASR pack: its language names, abbreviated past three. */
+fun VoiceModel.packTitle(): String {
+    val names = label.removeSuffix(" · TinyASR").split(", ").filter { it.isNotBlank() }
+    return when {
+        names.isEmpty() -> label
+        names.size <= PACK_TITLE_MAX_NAMES -> names.joinToString(", ")
+        else -> "${names[0]}, ${names[1]} +${names.size - PACK_TITLE_LEAD_NAMES}"
+    }
+}
+
+/** One-line description of a TinyASR pack: what it covers and its download size. */
+fun VoiceModel.packSummary(): String {
+    val coverage = if (languages.size == 1) "Single language" else "${languages.size} languages, auto-detects"
+    return "$coverage · ${VoiceModels.formatBytes(transferBytes)}"
+}
+
+private fun recommendedEnglish(totalRamMb: Long, tiny: VoiceModel?): VoiceModel {
+    val known = totalRamMb > 0L
+    return when {
+        known && VoiceModels.fits(VoiceModels.BEST, totalRamMb) -> VoiceModels.BEST
+        known && VoiceModels.fits(VoiceModels.FAST, totalRamMb) -> VoiceModels.FAST
+        known && tiny != null && VoiceModels.fits(tiny, totalRamMb) -> tiny
+        else -> VoiceModels.FAST
+    }
+}
+
+private fun recommendedOther(totalRamMb: Long, prefersMultilingual: Boolean, tiny: VoiceModel?): VoiceModel {
+    val known = totalRamMb > 0L
+    return when {
+        prefersMultilingual && known && VoiceModels.fits(VoiceModels.MULTI, totalRamMb) -> VoiceModels.MULTI
+        tiny != null -> tiny
+        known && VoiceModels.fits(VoiceModels.BEST, totalRamMb) -> VoiceModels.BEST
+        else -> VoiceModels.FAST
     }
 }

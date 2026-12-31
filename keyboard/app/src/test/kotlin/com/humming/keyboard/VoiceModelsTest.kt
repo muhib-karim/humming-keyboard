@@ -15,8 +15,8 @@ class VoiceModelsTest {
 
     @Test
     fun bestNeedsSixGigPhones() {
-        assertEquals("fast", VoiceModels.resolve("best", 3_800).id) // 4 GB phone reports ~3.8 GB
-        assertEquals("best", VoiceModels.resolve("best", 7_600).id)
+        assertEquals("fast", VoiceModels.resolve("best", 3_800, java.util.Locale.US).id) // 4 GB phone reports ~3.8 GB
+        assertEquals("best", VoiceModels.resolve("best", 7_600, java.util.Locale.US).id)
         assertTrue(VoiceModels.fits(VoiceModels.FAST, 2_800))
         assertFalse(VoiceModels.fits(VoiceModels.BEST, 3_800))
         assertTrue(VoiceModels.fits(VoiceModels.BEST, 0)) // unknown RAM: don't block
@@ -41,8 +41,8 @@ class VoiceModelsTest {
         val legacy = VoiceModels.all.filter { it.kind != VoiceModel.Kind.TINYASR }.map { it.id }
         assertEquals(listOf("fast", "best", "multi"), legacy)
         assertEquals("multi", VoiceModels.byId("multi").id)
-        assertEquals("fast", VoiceModels.resolve("multi", 3_800).id)
-        assertEquals("multi", VoiceModels.resolve("multi", 7_600).id)
+        assertEquals("fast", VoiceModels.resolve("multi", 3_800, java.util.Locale.US).id)
+        assertEquals("multi", VoiceModels.resolve("multi", 7_600, java.util.Locale.US).id)
         assertEquals("487 MB", VoiceModels.formatBytes(VoiceModels.MULTI.downloadBytes))
         assertEquals(VoiceModels.BEST.files, VoiceModels.MULTI.files)
         assertEquals(VoiceModel.Kind.NEMO_TRANSDUCER, VoiceModels.MULTI.kind)
@@ -65,7 +65,7 @@ class VoiceModelsTest {
     @Test
     fun aRamFallbackReportsTheEffectiveEnglishModel() {
         val requested = VoiceModels.MULTI
-        val effective = VoiceModels.resolve(requested.id, 3_800)
+        val effective = VoiceModels.resolve(requested.id, 3_800, java.util.Locale.US)
         assertEquals(listOf("en"), VoiceModels.languages(effective.id))
         assertTrue("es" in VoiceModels.languages(requested.id))
     }
@@ -88,14 +88,40 @@ class VoiceModelsTest {
     }
 
     @Test
-    fun recommendedPicksBestOrMultiOnSixGigPhonesAndFastOtherwise() {
+    fun recommendedFollowsRamAndLanguage() {
+        // English: Best on 6 GB, Fast on mid-range, TinyASR's English pack on the smallest phones; unknown RAM is safe.
         assertEquals("fast", VoiceModels.recommended(0L, java.util.Locale.US).id)
-        assertEquals("fast", VoiceModels.recommended(3_800L, java.util.Locale.GERMANY).id)
+        assertEquals("fast", VoiceModels.recommended(3_000L, java.util.Locale.US).id)
         assertEquals("best", VoiceModels.recommended(7_600L, java.util.Locale.US).id)
+        assertEquals("tinyasr-en-es-it-pt", VoiceModels.recommended(2_000L, java.util.Locale.US).id)
+        // European languages: Multilingual when the RAM is there, else the TinyASR pack naming the language.
+        assertEquals("multi", VoiceModels.recommended(7_600L, java.util.Locale.GERMANY).id)
+        assertEquals("tinyasr-fr-de", VoiceModels.recommended(3_800L, java.util.Locale.GERMANY).id)
+        assertEquals("tinyasr-en-es-it-pt", VoiceModels.recommended(3_800L, java.util.Locale("es", "ES")).id)
+        // Other languages always go to their TinyASR pack, at any RAM.
         assertEquals("tinyasr-bn", VoiceModels.recommended(7_600L, java.util.Locale("bn", "BD")).id)
         assertEquals("tinyasr-bn", VoiceModels.recommended(3_800L, java.util.Locale("bn", "BD")).id)
         assertEquals("tinyasr-zh", VoiceModels.recommended(7_600L, java.util.Locale.CHINESE).id)
-        assertEquals("multi", VoiceModels.recommended(7_600L, java.util.Locale.GERMANY).id)
+    }
+
+    @Test
+    fun resolveFallsBackToTheHardwareAwareChoice() {
+        assertEquals("tinyasr-fr-de", VoiceModels.resolve("multi", 3_800L, java.util.Locale.GERMANY).id)
+        assertEquals("fast", VoiceModels.resolve("multi", 3_800L, java.util.Locale.US).id)
+    }
+
+    @Test
+    fun tinyAsrPacksHaveConciseTitlesAndSummaries() {
+        val bn = VoiceModels.byId("tinyasr-bn")
+        assertEquals("Bengali", bn.packTitle())
+        assertEquals("Single language · 38 MB", bn.packSummary())
+        val en = VoiceModels.byId("tinyasr-en-es-it-pt")
+        assertEquals("English, Spanish +2", en.packTitle())
+        assertEquals("4 languages, auto-detects · 38 MB", en.packSummary())
+        assertEquals(
+            "Bulgarian, Serbian +4",
+            VoiceModels.byId("tinyasr-bg-sr-hr-bs-sl-mk").packTitle(),
+        )
     }
 
     @Test

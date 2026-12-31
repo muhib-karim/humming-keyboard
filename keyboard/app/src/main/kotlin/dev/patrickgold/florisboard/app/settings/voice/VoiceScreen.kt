@@ -53,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.humming.keyboard.ModelDownloader
@@ -61,6 +62,8 @@ import com.humming.keyboard.Prefs
 import com.humming.keyboard.QuickDictationTileToggle
 import com.humming.keyboard.VoiceModel
 import com.humming.keyboard.VoiceModels
+import com.humming.keyboard.packSummary
+import com.humming.keyboard.packTitle
 import dev.patrickgold.florisboard.lib.compose.FlorisScreen
 import java.util.Locale
 
@@ -98,6 +101,12 @@ fun VoiceScreen() = FlorisScreen {
                 VoiceModels.tinyAsrForLocale() ?: tinyPacks.first()
             }
         }
+        val legacyModels = remember(ramMb, recommended) {
+            VoiceModels.all.filter { it.kind != VoiceModel.Kind.TINYASR }
+                .sortedBy { if (it.id == recommended.id) 0 else 1 }
+        }
+        val visibleLegacy = legacyModels.filter { VoiceModels.fits(it, ramMb) || it.id == current.id }
+        val hiddenLegacy = legacyModels.size - visibleLegacy.size
 
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // Status card: the one thing that matters.
@@ -169,7 +178,7 @@ fun VoiceScreen() = FlorisScreen {
                 color = MaterialTheme.colorScheme.primary,
             )
             offlineLanguageCoverage(requested, current)
-            VoiceModels.all.filter { it.kind != VoiceModel.Kind.TINYASR }.forEach { m ->
+            visibleLegacy.forEach { m ->
                 modelRow(
                     ModelRowState(
                         model = m,
@@ -186,16 +195,22 @@ fun VoiceScreen() = FlorisScreen {
                     tick++
                 }
             }
+            if (hiddenLegacy > 0) {
+                Text(
+                    "Models that need more RAM than this phone has are hidden.",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Text(
-                "TinyASR · language packs",
+                "TinyASR language packs",
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp,
                 color = MaterialTheme.colorScheme.primary,
             )
             Text(
-                "TinyASR is ${tinyPacks.size} small packs (30–40 MB each) covering 75 languages; " +
-                    "there is no single all-language model. Each pack holds one language group, and " +
-                    "multi-language packs detect the spoken language automatically.",
+                "${tinyPacks.size} packs · 75 languages · 30–40 MB each. One pack per language group; " +
+                    "multi-language packs detect the spoken language. One pack is loaded at a time (~160 MB RAM).",
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -381,7 +396,7 @@ private fun offlineLanguageCoverage(requested: VoiceModel, current: VoiceModel) 
     var showLanguages by remember { mutableStateOf(false) }
     if (requested.id != current.id) {
         Text(
-            "Offline uses ${current.label} (English). This phone needs more RAM for ${requested.label}.",
+            "Offline uses ${current.label}. This phone doesn't have enough RAM for ${requested.label}.",
             fontSize = 14.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -432,9 +447,21 @@ private fun modelRow(state: ModelRowState, onPick: () -> Unit) {
     ) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             RadioButton(selected = state.selected, onClick = onPick, enabled = fits)
+            val noteColor = if (fits) {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            } else {
+                MaterialTheme.colorScheme.error
+            }
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(m.label, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                    Text(
+                        text = if (m.kind == VoiceModel.Kind.TINYASR) m.packTitle() else m.label,
+                        modifier = Modifier.weight(1f),
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 16.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                     if (state.recommended) {
                         Spacer(Modifier.width(8.dp))
                         Text(
@@ -444,26 +471,26 @@ private fun modelRow(state: ModelRowState, onPick: () -> Unit) {
                             color = MaterialTheme.colorScheme.primary,
                         )
                     }
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        if (state.onDisk) "On phone" else VoiceModels.formatBytes(m.transferBytes),
-                        fontSize = 12.sp,
-                        color = if (state.onDisk) Ok else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 }
-                Text(m.blurb, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                val note = if (m.kind == VoiceModel.Kind.TINYASR) {
-                    "TinyASR int4 · ${m.languages.joinToString(", ")} · ~${m.ramMb} MB RAM while dictating"
-                } else {
-                    "English benchmark: ${m.werPct}% word errors · ~${m.ramMb} MB RAM while dictating"
-                }
-                Text(
-                    note + if (!fits) " · needs more RAM than this phone has" else "",
-                    fontSize = 12.sp,
-                    color = if (fits) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
-                )
+                modelRowNotes(m, fits, state.onDisk, noteColor)
             }
         }
+    }
+}
+
+@Composable
+private fun modelRowNotes(model: VoiceModel, fits: Boolean, onDisk: Boolean, color: Color) {
+    if (model.kind == VoiceModel.Kind.TINYASR) {
+        val summary = model.packSummary() +
+            (if (onDisk) " · On phone" else "") +
+            (if (fits) "" else " · needs more RAM than this phone has")
+        Text(text = summary, fontSize = 13.sp, color = color)
+    } else {
+        Text(model.blurb, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val note = "English benchmark: ${model.werPct}% word errors · " +
+            "~${model.ramMb} MB RAM while dictating" +
+            if (fits) "" else " · needs more RAM than this phone has"
+        Text(text = note, fontSize = 12.sp, color = color)
     }
 }
 
