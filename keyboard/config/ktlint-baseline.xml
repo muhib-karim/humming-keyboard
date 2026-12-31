@@ -1205,12 +1205,12 @@
         <error line="141" column="121" source="standard:max-line-length" />
         <error line="152" column="63" source="standard:argument-list-wrapping" />
         <error line="166" column="43" source="standard:argument-list-wrapping" />
-        <error line="359" column="121" source="standard:max-line-length" />
-        <error line="360" column="121" source="standard:max-line-length" />
-        <error line="374" column="121" source="standard:max-line-length" />
-        <error line="591" column="13" source="standard:function-naming" />
-        <error line="642" column="13" source="standard:function-naming" />
-        <error line="688" column="13" source="standard:function-naming" />
+        <error line="368" column="121" source="standard:max-line-length" />
+        <error line="369" column="121" source="standard:max-line-length" />
+        <error line="383" column="121" source="standard:max-line-length" />
+        <error line="600" column="13" source="standard:function-naming" />
+        <error line="651" column="13" source="standard:function-naming" />
+        <error line="697" column="13" source="standard:function-naming" />
     </file>
     <file name="keyboard/app/src/main/kotlin/dev/patrickgold/florisboard/app/setup/NotificationPermissionState.kt">
         <error line="27" column="11" source="standard:no-semi" />
@@ -3394,9 +3394,9 @@
     </file>
     <file name="keyboard/app/src/main/kotlin/dev/patrickgold/florisboard/ime/voice/HummingVoice.kt">
         <error line="9" column="1" source="standard:import-ordering" />
-        <error line="1149" column="5" source="standard:function-naming" />
-        <error line="1213" column="5" source="standard:function-naming" />
-        <error line="1263" column="13" source="standard:function-naming" />
+        <error line="1150" column="5" source="standard:function-naming" />
+        <error line="1214" column="5" source="standard:function-naming" />
+        <error line="1264" column="13" source="standard:function-naming" />
     </file>
     <file name="keyboard/app/src/main/kotlin/dev/patrickgold/florisboard/lib/FlorisLocale.kt">
         <error line="47" column="9" source="standard:spacing-between-declarations-with-comments" />

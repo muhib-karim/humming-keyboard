@@ -1,5 +1,22 @@
 # Changelog
 
+## [3.9.1] - 2026-12-31
+
+Bangla dictation now writes English speech in phonetic Bangla letters, and the editor integration test no
+longer misses the recovery controls after Compose replaces the voice panel. Versions: Android `3.9.1`
+(`versionCode 3901`), desktop / core / `humming-core-fast` `3.9.1`, iOS `3.9.1` (build `3901`).
+
+- **Bangla keyboard, phonetic Bangla for English speech**: the Bengali TinyASR pack's English words are now
+  transliterated to readable phonetic Bangla using a bundled 25,000-word English pronunciation dictionary
+  (a CMUdict subset) plus common-word overrides. For example, speaking `in the phonetic in Bangla keyboard`
+  on a Bangla keyboard produces `ইন দ্য ফোনেটিক ইন বাংলা কিবোর্ড`, and mixed Bangla/English keeps the Bangla
+  words and converts only the English words. This replaces the previous Avro-only mapping that produced
+  spellings such as `উন্দের্স্তান্দ`. A new **Bangla script for English words** setting (on by default) can
+  keep English words in English instead. Bangla speech recognition itself is unchanged and still runs on
+  the downloaded Bangla TinyASR pack.
+- **Emulator editor gate**: UIAutomator now re-queries the Compose voice panel once when its cached
+  accessibility tree misses the "Insert dictation" recovery control, matching the visible screen.
+
 ## [3.9.0] - 2026-12-31
 
 Voice settings refinement: one-tap model download + activation, delete confirmation, clearer downloaded/active marks. Versions: Android `3.9.0` (`versionCode 3900`), desktop / core / `humming-core-fast` `3.9.0`, iOS `3.9.0` (build `3900`).

@@ -422,8 +422,22 @@ class VoiceEditorIntegrationTest {
         phase("tap dispatched: $description")
     }
 
-    private fun waitFor(selector: BySelector, description: String) =
-        assertTrue(description, device.wait(Until.hasObject(selector), WAIT_MS))
+    private fun waitFor(selector: BySelector, description: String) {
+        val deadline = SystemClock.uptimeMillis() + WAIT_MS
+        var refreshed = false
+        while (SystemClock.uptimeMillis() < deadline) {
+            if (device.hasObject(selector)) return
+            if (!refreshed && SystemClock.uptimeMillis() > deadline - WAIT_MS + IME_SETTLE_WAIT_MS) {
+                // Compose can replace the voice panel without UIAutomator noticing; re-query once.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    inst.uiAutomation.clearCache()
+                }
+                refreshed = true
+            }
+            if (device.wait(Until.hasObject(selector), WAIT_POLL_MS)) return
+        }
+        assertTrue(description, device.hasObject(selector))
+    }
 
     private fun focusButton(label: String): BySelector =
         By.pkg(fixturePackage).desc(VoiceFixtureEditorActivity.focusAction(label))
@@ -447,6 +461,7 @@ class VoiceEditorIntegrationTest {
 
     private companion object {
         const val WAIT_MS = 25_000L
+        const val WAIT_POLL_MS = 500L
         const val FINAL_MARGIN_MS = 1_250L
         const val CLEANUP_SECONDS = 5L
         const val EVIDENCE_SECONDS = 3L

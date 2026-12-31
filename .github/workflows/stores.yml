@@ -1,7 +1,7 @@
 name: stores
 
 # Fan every final release out to the stores that can take it. release.yml already created the GitHub Release
-# (all 16 assets); this workflow adds the store uploads/submissions and feed syncs that need credentials and records
+# (all 17 assets); this workflow adds the store uploads/submissions and feed syncs that need credentials and records
 # the status of every channel. GitHub Releases, Obtainium, Komi Store, the Homebrew tap
 # (muhib-karim/homebrew-humming) and the Scoop bucket (muhib-karim/scoop-humming) all read the GitHub release feed.
 #   - Google Play: uploads Humming-X.Y.Z.aab when PLAY_SERVICE_ACCOUNT_JSON is configured.

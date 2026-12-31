@@ -27,6 +27,7 @@ class StreamingSession(
         val instruction: String? = null,
     )
     private val app = ctx.applicationContext
+    private val banglaScript = app.keyboardLanguage() == "bn" && Prefs.banglaScript(app)
     private val worker = Executors.newSingleThreadExecutor { r ->
         Thread(r, "humming-stt").apply { priority = Thread.NORM_PRIORITY + 1 }
     }
@@ -63,6 +64,7 @@ class StreamingSession(
     init {
         worker.execute {
             runCatching {
+                if (banglaScript) EnglishBangla.load(app)
                 CoreLoader.whyUnavailable(app)?.let { throw TranscriberUnavailable(it) }
                 if (!ModelStore.ready(app, model)) throw TranscriberUnavailable("the speech model is still downloading")
                 deferredSegmenter.ensureReady()
@@ -132,7 +134,10 @@ class StreamingSession(
         }
         if (partial.isNotBlank()) onPartial(partial)
     }
-    private fun clean(raw: String): String = if (english) VoiceCommands.apply(cleanText(raw)).text else cleanText(raw)
+    private fun clean(raw: String): String =
+        localize(if (english) VoiceCommands.apply(cleanText(raw)).text else cleanText(raw))
+    private fun localize(text: String): String =
+        if (banglaScript) EnglishBangla.transliterateLatinWords(text, EnglishBangla.load(app)) else text
     private fun cleanText(raw: String): String {
         if (!english) return TextCleanup.neutral(raw, dictionary, replacements)
         if (!cleanMode) {
@@ -161,7 +166,7 @@ class StreamingSession(
             !english -> VoiceCommands.Result(cleanText(raw), null)
             else -> VoiceCommands.apply(cleanText(raw))
         }
-        val text = cmd.text
+        val text = localize(cmd.text)
         closed = true
         releaseEngine()
         return Result(

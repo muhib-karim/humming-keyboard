@@ -28,7 +28,7 @@ object DictationPipeline {
         }
         val started = System.nanoTime()
         val raw = transcriber.transcribe(clip)
-        val text = when {
+        val cleaned = when {
             transcriber is MockTranscriber -> raw
             !VoiceModels.englishCleanup(ModelStore.current(ctx).id) ->
                 TextCleanup.neutral(raw, Prefs.dictionary(ctx), Prefs.replacements(ctx))
@@ -40,6 +40,7 @@ object DictationPipeline {
                 Prefs.replacements(ctx),
             )
         }
+        val text = if (transcriber is MockTranscriber) cleaned else EnglishBangla.forKeyboard(ctx, cleaned)
         val ms = (System.nanoTime() - started) / NS_PER_MS
         return Result(text, transcriber.label, ms, if (text.isBlank()) "no speech heard" else null, raw)
     }
