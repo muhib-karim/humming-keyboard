@@ -1179,41 +1179,41 @@
         <error line="80" column="56" source="standard:statement-wrapping" />
         <error line="80" column="64" source="standard:statement-wrapping" />
         <error line="80" column="72" source="standard:statement-wrapping" />
-        <error line="93" column="16" source="standard:argument-list-wrapping" />
-        <error line="93" column="33" source="standard:argument-list-wrapping" />
-        <error line="93" column="53" source="standard:argument-list-wrapping" />
-        <error line="93" column="68" source="standard:argument-list-wrapping" />
-        <error line="93" column="71" source="standard:argument-list-wrapping" />
-        <error line="93" column="114" source="standard:argument-list-wrapping" />
-        <error line="93" column="119" source="standard:argument-list-wrapping" />
-        <error line="93" column="120" source="standard:argument-list-wrapping" />
-        <error line="93" column="120" source="standard:max-line-length" />
-        <error line="96" column="50" source="standard:argument-list-wrapping" />
-        <error line="96" column="86" source="standard:argument-list-wrapping" />
-        <error line="96" column="99" source="standard:argument-list-wrapping" />
-        <error line="96" column="121" source="standard:max-line-length" />
-        <error line="96" column="146" source="standard:argument-list-wrapping" />
-        <error line="101" column="30" source="standard:wrapping" />
-        <error line="101" column="30" source="standard:argument-list-wrapping" />
-        <error line="101" column="93" source="standard:argument-list-wrapping" />
-        <error line="102" column="90" source="standard:argument-list-wrapping" />
-        <error line="102" column="115" source="standard:argument-list-wrapping" />
-        <error line="102" column="120" source="standard:wrapping" />
+        <error line="102" column="16" source="standard:argument-list-wrapping" />
+        <error line="102" column="33" source="standard:argument-list-wrapping" />
+        <error line="102" column="53" source="standard:argument-list-wrapping" />
+        <error line="102" column="68" source="standard:argument-list-wrapping" />
+        <error line="102" column="71" source="standard:argument-list-wrapping" />
+        <error line="102" column="114" source="standard:argument-list-wrapping" />
+        <error line="102" column="119" source="standard:argument-list-wrapping" />
         <error line="102" column="120" source="standard:argument-list-wrapping" />
-        <error line="102" column="121" source="standard:argument-list-wrapping" />
-        <error line="102" column="121" source="standard:trailing-comma-on-call-site" />
-        <error line="102" column="121" source="standard:max-line-length" />
-        <error line="113" column="63" source="standard:argument-list-wrapping" />
-        <error line="125" column="43" source="standard:argument-list-wrapping" />
-        <error line="139" column="90" source="standard:statement-wrapping" />
-        <error line="146" column="62" source="standard:statement-wrapping" />
-        <error line="148" column="88" source="standard:statement-wrapping" />
-        <error line="315" column="121" source="standard:max-line-length" />
-        <error line="316" column="121" source="standard:max-line-length" />
-        <error line="330" column="121" source="standard:max-line-length" />
-        <error line="497" column="13" source="standard:function-naming" />
-        <error line="548" column="13" source="standard:function-naming" />
-        <error line="594" column="13" source="standard:function-naming" />
+        <error line="102" column="120" source="standard:max-line-length" />
+        <error line="105" column="50" source="standard:argument-list-wrapping" />
+        <error line="105" column="86" source="standard:argument-list-wrapping" />
+        <error line="105" column="99" source="standard:argument-list-wrapping" />
+        <error line="105" column="121" source="standard:max-line-length" />
+        <error line="105" column="146" source="standard:argument-list-wrapping" />
+        <error line="110" column="30" source="standard:wrapping" />
+        <error line="110" column="30" source="standard:argument-list-wrapping" />
+        <error line="110" column="93" source="standard:argument-list-wrapping" />
+        <error line="111" column="90" source="standard:argument-list-wrapping" />
+        <error line="111" column="115" source="standard:argument-list-wrapping" />
+        <error line="111" column="120" source="standard:wrapping" />
+        <error line="111" column="120" source="standard:argument-list-wrapping" />
+        <error line="111" column="121" source="standard:argument-list-wrapping" />
+        <error line="111" column="121" source="standard:trailing-comma-on-call-site" />
+        <error line="111" column="121" source="standard:max-line-length" />
+        <error line="122" column="63" source="standard:argument-list-wrapping" />
+        <error line="134" column="43" source="standard:argument-list-wrapping" />
+        <error line="148" column="90" source="standard:statement-wrapping" />
+        <error line="155" column="62" source="standard:statement-wrapping" />
+        <error line="157" column="88" source="standard:statement-wrapping" />
+        <error line="345" column="121" source="standard:max-line-length" />
+        <error line="346" column="121" source="standard:max-line-length" />
+        <error line="360" column="121" source="standard:max-line-length" />
+        <error line="527" column="13" source="standard:function-naming" />
+        <error line="578" column="13" source="standard:function-naming" />
+        <error line="624" column="13" source="standard:function-naming" />
     </file>
     <file name="keyboard/app/src/main/kotlin/dev/patrickgold/florisboard/app/setup/NotificationPermissionState.kt">
         <error line="27" column="11" source="standard:no-semi" />

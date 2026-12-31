@@ -89,6 +89,15 @@ fun VoiceScreen() = FlorisScreen {
         val ready = remember(current, tick) { ModelStore.ready(app, current) }
         val running = dl.running && dl.modelId == current.id
         val requested = VoiceModels.byId(picked)
+        var showTinyPacks by remember { mutableStateOf(false) }
+        val tinyPacks = remember { VoiceModels.all.filter { it.kind == VoiceModel.Kind.TINYASR } }
+        val tinySuggested = remember(current, tick) {
+            if (current.kind == VoiceModel.Kind.TINYASR) {
+                current
+            } else {
+                VoiceModels.tinyAsrForLocale() ?: tinyPacks.first()
+            }
+        }
 
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // Status card: the one thing that matters.
@@ -178,32 +187,53 @@ fun VoiceScreen() = FlorisScreen {
                 }
             }
             Text(
-                "More languages · TinyASR",
+                "TinyASR · language packs",
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp,
                 color = MaterialTheme.colorScheme.primary,
             )
             Text(
-                "Small (30–40 MB) offline packs for 75 languages, including Bangla. " +
-                    "Multi-language packs detect the spoken language automatically.",
+                "TinyASR is ${tinyPacks.size} small packs (30–40 MB each) covering 75 languages; " +
+                    "there is no single all-language model. Each pack holds one language group, and " +
+                    "multi-language packs detect the spoken language automatically.",
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            VoiceModels.all.filter { it.kind == VoiceModel.Kind.TINYASR }.forEach { m ->
-                modelRow(
-                    ModelRowState(
-                        model = m,
-                        selected = current.id == m.id,
-                        fits = VoiceModels.fits(m, ramMb),
-                        onDisk = ModelStore.ready(app, m),
-                        recommended = m.id == recommended.id,
-                    ),
-                ) {
-                    if (dl.running && dl.modelId != m.id) ModelDownloader.cancel()
-                    picked = m.id
-                    Prefs.set(app, Prefs.KEY_VOICE_MODEL, m.id)
-                    ModelDownloader.refresh(app)
-                    tick++
+            modelRow(
+                ModelRowState(
+                    model = tinySuggested,
+                    selected = current.id == tinySuggested.id,
+                    fits = VoiceModels.fits(tinySuggested, ramMb),
+                    onDisk = ModelStore.ready(app, tinySuggested),
+                    recommended = tinySuggested.id == recommended.id,
+                ),
+            ) {
+                if (dl.running && dl.modelId != tinySuggested.id) ModelDownloader.cancel()
+                picked = tinySuggested.id
+                Prefs.set(app, Prefs.KEY_VOICE_MODEL, tinySuggested.id)
+                ModelDownloader.refresh(app)
+                tick++
+            }
+            TextButton(onClick = { showTinyPacks = !showTinyPacks }) {
+                Text(if (showTinyPacks) "Hide language packs" else "Show all ${tinyPacks.size} language packs")
+            }
+            if (showTinyPacks) {
+                tinyPacks.filter { it.id != tinySuggested.id }.forEach { m ->
+                    modelRow(
+                        ModelRowState(
+                            model = m,
+                            selected = current.id == m.id,
+                            fits = VoiceModels.fits(m, ramMb),
+                            onDisk = ModelStore.ready(app, m),
+                            recommended = m.id == recommended.id,
+                        ),
+                    ) {
+                        if (dl.running && dl.modelId != m.id) ModelDownloader.cancel()
+                        picked = m.id
+                        Prefs.set(app, Prefs.KEY_VOICE_MODEL, m.id)
+                        ModelDownloader.refresh(app)
+                        tick++
+                    }
                 }
             }
 
