@@ -125,6 +125,24 @@ class VoiceModelsTest {
     }
 
     @Test
+    fun installedModelsWinWhenSwitchingKeyboards() {
+        val multiOnly = { m: VoiceModel -> m.id == "multi" }
+        assertEquals(
+            "multi",
+            VoiceModels.forLanguage(VoiceModels.byId("tinyasr-bn"), "en", 7_600, multiOnly).id,
+        )
+        assertEquals(
+            "best",
+            VoiceModels.forLanguage(VoiceModels.byId("tinyasr-bn"), "en", 7_600) { false }.id,
+        )
+        assertEquals("multi", bestInstalledFor("en", 7_600) { it.id == "multi" }?.id)
+        assertEquals("fast", bestInstalledFor("en", 3_000) { it.id == "fast" }?.id)
+        assertEquals(null, bestInstalledFor("en", 3_000) { false })
+        assertEquals("best", bestInstalledFor("en", 7_600) { it.id == "best" || it.id == "multi" }?.id)
+        assertEquals("multi", bestInstalledFor("en", 7_600) { it.id == "multi" || it.id == "fast" }?.id)
+    }
+
+    @Test
     fun theKeyboardLanguageWinsWhenTheChosenModelCannotRecognizeIt() {
         assertEquals("tinyasr-bn", VoiceModels.forLanguage(VoiceModels.FAST, "bn", 3_800).id)
         assertEquals("tinyasr-bn", VoiceModels.forLanguage(VoiceModels.BEST, "bn", 7_600).id)

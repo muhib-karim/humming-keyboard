@@ -189,11 +189,17 @@ object VoiceModels {
      * supports the language; otherwise the language's own model is used (the TinyASR pack, or Parakeet for English
      * and the 25 European languages when the RAM allows).
      */
-    fun forLanguage(chosen: VoiceModel, language: String, totalRamMb: Long): VoiceModel {
+    fun forLanguage(
+        chosen: VoiceModel,
+        language: String,
+        totalRamMb: Long,
+        ready: (VoiceModel) -> Boolean = { true },
+    ): VoiceModel {
         val lang = language.lowercase(Locale.ROOT)
         if (lang.isEmpty() || lang in chosen.languages) return chosen
+        val installed = bestInstalledFor(lang, totalRamMb, ready)
         val match = recommended(totalRamMb, Locale(lang))
-        return if (lang in match.languages) match else chosen
+        return installed ?: match.takeIf { lang in it.languages } ?: chosen
     }
 
     fun formatBytes(bytes: Long): String = if (bytes >= 1_000_000_000L) {
@@ -220,6 +226,19 @@ private fun recommendedEnglish(totalRamMb: Long, tiny: VoiceModel?): VoiceModel 
         known && tiny != null && VoiceModels.fits(tiny, totalRamMb) -> tiny
         else -> VoiceModels.FAST
     }
+}
+
+/**
+ * The best model for [language] that is already on the phone, or null when none is installed. Prefers the
+ * recommended model for that language, then the larger Parakeet models, then the TinyASR packs.
+ */
+fun bestInstalledFor(language: String, totalRamMb: Long, ready: (VoiceModel) -> Boolean): VoiceModel? {
+    val lang = language.lowercase(Locale.ROOT)
+    if (lang.isEmpty()) return null
+    val wanted = VoiceModels.recommended(totalRamMb, Locale(lang)).takeIf { lang in it.languages }
+    val ordered = (listOf(VoiceModels.BEST, VoiceModels.MULTI, VoiceModels.FAST) + TinyAsrModels.ALL)
+        .filter { lang in it.languages && VoiceModels.fits(it, totalRamMb) }
+    return ordered.firstOrNull { it.id == wanted?.id && ready(it) } ?: ordered.firstOrNull { ready(it) }
 }
 
 private fun recommendedOther(totalRamMb: Long, prefersMultilingual: Boolean, tiny: VoiceModel?): VoiceModel {

@@ -83,6 +83,8 @@ object AppUpdate {
     @Volatile var screenVisible: Boolean = false
 
     @Volatile private var running = false
+
+    @Volatile private var pendingConfirm: Intent? = null
     val enabled: Boolean get() = dev.patrickgold.florisboard.BuildConfig.SELF_UPDATE
     fun autoCheck(ctx: Context): Boolean = Prefs.get(ctx).getBoolean(KEY_AUTO_CHECK, UpdatePolicy.AUTO_CHECK_DEFAULT)
     fun autoDownload(ctx: Context): Boolean =
@@ -125,6 +127,7 @@ object AppUpdate {
         }, "humming-update").apply { isDaemon = true }.start()
     }
     private fun run(ctx: Context, userAsked: Boolean) {
+        pendingConfirm = null
         _status.value = Status("checking", "Checking for updates…")
         val release = UpdatePolicy.parseFeed(String(fetch(FEED_URL, 64 * 1024), Charsets.UTF_8))
         Prefs.get(ctx).edit().putLong(KEY_LAST_CHECK, System.currentTimeMillis()).apply()
@@ -146,7 +149,7 @@ object AppUpdate {
         }
         val apk = download(ctx, release)
         verify(ctx, apk, release)
-        _status.value = Status("installing", "Installing Humming ${release.versionName}…", release.versionName)
+        _status.value = Status("installing", "Starting the installer…", release.versionName)
         install(ctx, apk)
     }
     private fun unmetered(ctx: Context): Boolean = runCatching {
@@ -294,11 +297,13 @@ object AppUpdate {
     }
     internal fun onNeedsConfirm(ctx: Context, confirm: Intent?) {
         val v = _status.value.latest
-        val msg = "Humming ${v ?: ""} is ready. Tap Install to finish (Android asks you to confirm).".replace("  ", " ")
-        _status.value = Status("ready", msg, v, 100)
-        if (confirm == null) return
-        confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (screenVisible) runCatching { ctx.startActivity(confirm) }.onSuccess { return }
+        pendingConfirm = confirm
+        if (confirm == null) {
+            _status.value = Status("error", "Android did not open the install dialog. Tap Install now to retry.", v)
+            return
+        }
+        if (screenVisible && launchConfirm(ctx, confirm)) return
+        _status.value = Status("ready", "Humming ${v ?: ""} is ready to install.".replace("  ", " "), v, 100)
         val pi = PendingIntent.getActivity(
             ctx,
             7,
@@ -307,7 +312,59 @@ object AppUpdate {
         )
         notify(ctx, "Humming ${v ?: "update"} is ready to install", "Tap to install the update.", pi)
     }
+
+    /** Opens Android's install dialog again for the pending update; nothing is downloaded again. */
+    fun resumeInstall(ctx: Context) {
+        val confirm = pendingConfirm
+        if (confirm == null) {
+            checkNow(ctx, userAsked = true)
+            return
+        }
+        if (!launchConfirm(ctx, confirm)) {
+            _status.value = Status(
+                "ready",
+                "Tap Install now to open Android's update dialog.",
+                _status.value.latest,
+                100,
+            )
+        }
+    }
+
+    private fun launchConfirm(ctx: Context, confirm: Intent): Boolean {
+        confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val started = runCatching { ctx.startActivity(confirm) }.isSuccess
+        if (started) {
+            _status.value = Status(
+                "confirming",
+                "Confirm the update in the dialog Android opened, then wait: Google Play Protect can take " +
+                    "15–30 seconds to verify the update.",
+                _status.value.latest,
+                100,
+            )
+        }
+        return started
+    }
+
+    /**
+     * The Updates screen is in front again. If an install was waiting for Android's confirm dialog to open, open
+     * it; after the user confirmed, Play Protect is verifying and the screen should say to wait.
+     */
+    fun onScreenResumed(ctx: Context) {
+        when (_status.value.state) {
+            "confirming" -> {
+                _status.value = Status(
+                    "waiting",
+                    "Installing the update… Google Play Protect is verifying the app. This usually takes " +
+                        "15–30 seconds — please wait.",
+                    _status.value.latest,
+                    100,
+                )
+            }
+            "ready" -> pendingConfirm?.let { launchConfirm(ctx, it) }
+        }
+    }
     internal fun onResult(success: Boolean, message: String?) {
+        pendingConfirm = null
         val v = _status.value.latest
         _status.value = if (success) {
             Status("up_to_date", "Humming ${v ?: ""} is installed.".replace("  ", " "), v, 100)

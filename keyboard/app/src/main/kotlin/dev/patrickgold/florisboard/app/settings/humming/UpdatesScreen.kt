@@ -48,7 +48,10 @@ fun UpdatesScreen() = FlorisScreen {
         DisposableEffect(lifecycleOwner) {
             AppUpdate.screenVisible = true
             val observer = LifecycleEventObserver { _, event ->
-                if (event == Lifecycle.Event.ON_RESUME) canInstall = AppUpdate.canInstall(ctx)
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    canInstall = AppUpdate.canInstall(ctx)
+                    AppUpdate.onScreenResumed(ctx)
+                }
             }
             lifecycleOwner.lifecycle.addObserver(observer)
             onDispose {
@@ -77,9 +80,9 @@ private fun updatesContent(ctx: android.content.Context, st: AppUpdate.Status, c
         Text(
             "Humming looks for a new version on its own (at most every 6 hours) and downloads it on Wi-Fi. " +
                 "A download is installed only if its SHA-256 matches the published checksum and it is signed " +
-                "with Humming's release key. Android asks you to confirm an update with one tap, because " +
-                "Humming is installed from outside the Play Store. On Android 12 and later, once Humming has " +
-                "installed an update itself, Android may install the next ones without asking.",
+                "with Humming's release key. After the download, Android's install dialog opens automatically. " +
+                "Confirm it there: Google Play Protect can then take 15–30 seconds to verify the update — " +
+                "please wait while it finishes.",
             style = MaterialTheme.typography.bodyMedium,
         )
         UpdateToggle(
@@ -110,13 +113,19 @@ private fun updatesActions(ctx: android.content.Context, st: AppUpdate.Status, c
     }
     if (st.state == "downloading") {
         LinearProgressIndicator(progress = { st.pct / 100f }, modifier = Modifier.fillMaxWidth())
+    } else if (st.state in setOf("installing", "confirming", "waiting")) {
+        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
     }
-    val busy = st.state in setOf("checking", "downloading", "verifying", "installing")
+    val busy = st.state in setOf("checking", "downloading", "verifying", "installing", "confirming", "waiting")
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         OutlinedButton(enabled = !busy, onClick = { AppUpdate.checkNow(ctx, userAsked = true) }) {
             Text("Check for updates")
         }
-        if (st.state == "available" || st.state == "ready" || (st.state == "error" && st.latest != null)) {
+        if (st.state == "ready") {
+            Button(enabled = !busy, onClick = { AppUpdate.resumeInstall(ctx) }) {
+                Text("Install now")
+            }
+        } else if (st.state == "available" || (st.state == "error" && st.latest != null)) {
             Button(enabled = !busy, onClick = { AppUpdate.checkNow(ctx, userAsked = true) }) {
                 Text("Install now")
             }

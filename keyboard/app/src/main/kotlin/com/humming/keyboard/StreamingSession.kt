@@ -27,7 +27,6 @@ class StreamingSession(
         val instruction: String? = null,
     )
     private val app = ctx.applicationContext
-    private val banglaScript = app.keyboardLanguage() == "bn"
     private val worker = Executors.newSingleThreadExecutor { r ->
         Thread(r, "humming-stt").apply { priority = Thread.NORM_PRIORITY + 1 }
     }
@@ -107,7 +106,7 @@ class StreamingSession(
         val e = engine ?: return
         val t0 = System.nanoTime()
         var timing = "{}"
-        val recognized = runCatching {
+        val text = runCatching {
             synchronized(CoreLoader.lock) {
                 val t = e.transcribe(seg, WavRecorder.SAMPLE_RATE)
                 timing = e.lastTiming
@@ -117,7 +116,6 @@ class StreamingSession(
             error = it.message ?: it.javaClass.simpleName
             return
         }
-        val text = if (banglaScript) BanglaPhonetic.transliterateLatinWords(recognized) else recognized
         val ms = (System.nanoTime() - t0) / 1_000_000
         val audioMs = seg.size * 1000L / WavRecorder.SAMPLE_RATE
         lastAudioMs = audioMs

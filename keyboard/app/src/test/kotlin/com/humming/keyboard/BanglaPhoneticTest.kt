@@ -24,12 +24,6 @@ import java.io.File
 class BanglaPhoneticTest {
     private fun t(latin: String) = BanglaPhonetic.transliterate(latin)
 
-    @Test fun latinWordsInDictationBecomePhoneticBangla() {
-        assertEquals("আমি আমি, কেমন", BanglaPhonetic.transliterateLatinWords("আমি ami, kemon"))
-        assertEquals("আমি 123 আমি!", BanglaPhonetic.transliterateLatinWords("আমি 123 ami!"))
-        assertEquals("বাংলা", BanglaPhonetic.transliterateLatinWords("bangla"))
-    }
-
     private val provider by lazy {
         LatinLanguageProvider(lazy { error("Bangla suggestions must not load Android context") })
     }
