@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.9.0] - 2026-12-31
+
+Voice settings refinement: one-tap model download + activation, delete confirmation, clearer downloaded/active marks. Versions: Android `3.9.0` (`versionCode 3900`), desktop / core / `humming-core-fast` `3.9.0`, iOS `3.9.0` (build `3900`).
+
+- **Tap a model = download + activate**: tapping any model or TinyASR pack selects it and starts its download immediately (or activates it at once when already on the phone). The separate "Download XX MB" button in the top card is gone; the card shows progress and status instead.
+- **Delete confirmation**: the × on a downloaded model now asks "Delete <model>?" with the disk size before removing it, then clears the saved choice if it was the active one.
+- **Clearer row layout**: the status mark and × sit in the title row with their own space, so text can no longer run under them. A downloaded model shows a grey local-storage (drive) icon; the active model shows a green check.
+
 ## [3.8.0] - 2026-12-31
 
 One-tap updates, per-model delete/status in the voice list, and installed-first model switching. Versions: Android `3.8.0` (`versionCode 3800`), desktop / core / `humming-core-fast` `3.8.0`, iOS `3.8.0` (build `3800`).
