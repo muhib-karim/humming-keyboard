@@ -36,6 +36,12 @@ class TinyAsrEngine(private val model: VoiceModel, dir: File, threads: Int) : Lo
     override val version: String
     override val loadMs: Long
 
+    @Volatile override var lastRaw: String = ""
+        private set
+
+    @Volatile override var lastTiming: String = "{}"
+        private set
+
     @Volatile private var hints: List<String> = emptyList()
 
     init {
