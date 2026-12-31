@@ -66,7 +66,7 @@ class StreamingSession(
                 CoreLoader.whyUnavailable(app)?.let { throw TranscriberUnavailable(it) }
                 if (!ModelStore.ready(app, model)) throw TranscriberUnavailable("the speech model is still downloading")
                 deferredSegmenter.ensureReady()
-                engine = CoreLoader.acquire(app, model)
+                engine = CoreLoader.acquire(app, model).also { it.setHints(dictionary) }
                 acquired.set(true)
                 if (closed) releaseEngine()
             }.onFailure { error = it.message ?: it.javaClass.simpleName }

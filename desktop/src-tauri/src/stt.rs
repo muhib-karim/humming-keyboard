@@ -1,6 +1,7 @@
-//! On-device speech-to-text through sherpa-onnx 2.0.4 (Moonshine v2 + Parakeet CTC/TDT, 16 kHz).
+//! On-device speech-to-text: sherpa-onnx 2.0.4 (Moonshine v2 + Parakeet CTC/TDT) and TinyASR packs, 16 kHz.
 
 use crate::models::{dir_for, Kind, VoiceModel};
+use humming_core::tinyasr_engine::TinyAsrEngine;
 use sherpa_onnx::{OfflineModelConfig, OfflineMoonshineModelConfig, OfflineNemoEncDecCtcModelConfig, OfflineRecognizer, OfflineRecognizerConfig, OfflineTransducerModelConfig};
 use std::path::Path;
 use std::sync::Mutex;
@@ -73,6 +74,62 @@ impl SherpaEngine {
     pub fn warmup(&self) { let _ = self.decode(&vec![0.0f32; SAMPLE_RATE as usize]); }
 }
 
+/// One loaded speech model: the Parakeet/Moonshine path or an installed TinyASR pack.
+enum EngineInner {
+    Sherpa(SherpaEngine),
+    TinyAsr(TinyAsrEngine),
+}
+
+pub struct Engine {
+    inner: EngineInner,
+    pub model_id: &'static str,
+    pub active_provider: String,
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub load_ms: u64,
+}
+
+impl Engine {
+    pub fn load_with_provider(models_dir: &Path, m: &'static VoiceModel, requested_provider: &str) -> Result<Self, String> {
+        if m.kind == Kind::TinyAsr {
+            let t0 = Instant::now();
+            let dir = dir_for(models_dir, m);
+            let asr_name = m.files.first().copied().ok_or_else(|| "the speech model has no recognizer file".to_string())?;
+            let vad = dir.join("silero_vad.onnx");
+            let lid = dir.join("tinylid.bin");
+            let lid = if lid.is_file() { Some(lid.as_path()) } else { None };
+            let engine = TinyAsrEngine::load(&dir.join(asr_name), &vad, lid, threads().max(1) as usize)?;
+            return Ok(Self { inner: EngineInner::TinyAsr(engine), model_id: m.id, active_provider: "tinyasr".to_string(), load_ms: t0.elapsed().as_millis() as u64 });
+        }
+        let s = SherpaEngine::load_with_provider(models_dir, m, requested_provider)?;
+        let (model_id, active_provider, load_ms) = (s.model_id, s.active_provider.clone(), s.load_ms);
+        Ok(Self { inner: EngineInner::Sherpa(s), model_id, active_provider, load_ms })
+    }
+
+    pub fn transcribe(&self, samples: &[f32]) -> String {
+        match &self.inner {
+            EngineInner::Sherpa(s) => s.transcribe(samples),
+            EngineInner::TinyAsr(t) => t.transcribe(None, samples, 4, &[]).map(|r| r.text).unwrap_or_default(),
+        }
+    }
+
+    pub fn try_transcribe(&self, samples: &[f32]) -> Option<String> {
+        match &self.inner {
+            EngineInner::Sherpa(s) => s.try_transcribe(samples),
+            EngineInner::TinyAsr(t) => t.try_transcribe(None, samples, 4, &[]).and_then(Result::ok).map(|r| r.text),
+        }
+    }
+
+    pub fn warmup(&self) {
+        match &self.inner {
+            EngineInner::Sherpa(s) => s.warmup(),
+            EngineInner::TinyAsr(t) => {
+                let lang = t.languages().into_iter().next();
+                let _ = t.transcribe(lang.as_deref(), &vec![0.0f32; 16_000], 1, &[]);
+            }
+        }
+    }
+}
+
 #[cfg(test)] pub fn split_points(samples: &[f32], rate: usize) -> Vec<usize> { split_points_max(samples, rate, MAX_WINDOW_S) }
 
 pub fn split_points_max(samples: &[f32], rate: usize, max_s: usize) -> Vec<usize> {
@@ -124,6 +181,14 @@ mod tests {
         println!("E2E raw:   {raw}");
         println!("E2E clean: {clean}");
         assert!(raw.split_whitespace().count() >= 3 && (clean.ends_with('.') || clean.ends_with('?') || clean.ends_with('!')));
+    }
+    #[test] fn tinyasr_e2e_silence() {
+        let Some(dir) = std::env::var_os("HUMMING_TINYASR_DIR") else { return };
+        let dir = std::path::PathBuf::from(dir);
+        let engine = TinyAsrEngine::load(&dir.join("bn.tzf"), &dir.join("silero_vad.onnx"), None, 2).expect("load TinyASR bn");
+        assert!(engine.languages().contains(&"bn".to_string()));
+        let out = engine.transcribe(Some("bn"), &vec![0.0f32; 16_000], 4, &[]).expect("transcribe");
+        assert!(out.text.is_empty(), "silence produced {:?}", out.text);
     }
     #[test] fn resample_48k_to_16k() {
         let r = to_16k(&vec![0.5f32; 48_000], 48_000);

@@ -31,6 +31,17 @@ jobs:
           java-version: "17"
       - name: Android SDK platform 36
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;35.0.0" > /dev/null
+      - name: Android NDK for the TinyASR native library
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;27.0.12077973" > /dev/null
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          targets: aarch64-linux-android,x86_64-linux-android
+      - name: TinyASR native library (libhumming_core.so)
+        env:
+          NDK_VERSION: "27.0.12077973"
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          bash keyboard/ci/build_tinyasr_android.sh arm64-v8a x86_64
       - name: Restore gradlew exec bit (web upload drops file mode)
         working-directory: keyboard
         run: chmod +x gradlew
@@ -159,4 +170,3 @@ jobs:
           name: keyboard-release-apk
           path: keyboard/app/build/outputs/apk/release/
           retention-days: 3
-

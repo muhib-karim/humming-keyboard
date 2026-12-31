@@ -11,7 +11,7 @@ use std::time::Duration;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
-pub enum Kind { NemoCtc, NemoTransducer, MoonshineV2 }
+pub enum Kind { NemoCtc, NemoTransducer, MoonshineV2, TinyAsr }
 
 #[derive(Debug, Clone, Copy)]
 pub struct ModelFile {
@@ -26,6 +26,7 @@ pub struct VoiceModel {
     pub id: &'static str, pub label: &'static str, pub blurb: &'static str, pub url: &'static str,
     pub download_bytes: u64, pub sha256: &'static str, pub dir_name: &'static str,
     pub files: &'static [&'static str], pub disk_bytes: u64, pub ram_mb: u32, pub kind: Kind, pub wer_pct: Option<f32>,
+    pub langs: &'static [&'static str], pub language_label: &'static str,
     #[serde(skip)] pub direct_files: &'static [ModelFile],
 }
 
@@ -101,33 +102,47 @@ const fn vm(
     id: &'static str, label: &'static str, blurb: &'static str, url: &'static str,
     download_bytes: u64, sha256: &'static str, dir_name: &'static str,
     files: &'static [&'static str], disk_bytes: u64, ram_mb: u32, kind: Kind, wer: f32,
-    direct_files: &'static [ModelFile],
+    direct_files: &'static [ModelFile], langs: &'static [&'static str], language_label: &'static str,
 ) -> VoiceModel {
-    VoiceModel { id, label, blurb, url, download_bytes, sha256, dir_name, files, disk_bytes, ram_mb, kind, wer_pct: Some(wer), direct_files }
+    VoiceModel { id, label, blurb, url, download_bytes, sha256, dir_name, files, disk_bytes, ram_mb, kind, wer_pct: Some(wer),
+        langs, language_label, direct_files }
 }
+
+/// A TinyASR pack: no English benchmark number of our own yet, 160 MB RAM, languages routed through tinylid.
+const fn tiny(
+    id: &'static str, label: &'static str, blurb: &'static str, url: &'static str,
+    download_bytes: u64, sha256: &'static str, dir_name: &'static str,
+    files: &'static [&'static str], disk_bytes: u64, langs: &'static [&'static str],
+    language_label: &'static str, direct_files: &'static [ModelFile],
+) -> VoiceModel {
+    VoiceModel { id, label, blurb, url, download_bytes, sha256, dir_name, files, disk_bytes, ram_mb: 160,
+        kind: Kind::TinyAsr, wer_pct: None, langs, language_label, direct_files }
+}
+
+const MULTI_LANGS: &[&str] = &["bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt", "pl", "pt", "ro", "ru", "sk", "sl", "es", "sv", "uk"];
 
 pub const LITE: VoiceModel = vm("lite", "Lite", "Moonshine tiny. A 30 MB download, ready in seconds; good for short notes and slower machines.",
     "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-moonshine-tiny-en-quantized-2026-02-27.tar.bz2",
     29_858_559, "9ec31b342d8fa3240c3b81b8f82e1cf7e3ac467c93ca5a999b741d5887164f8d", "sherpa-onnx-moonshine-tiny-en-quantized-2026-02-27",
-    &["encoder_model.ort", "decoder_model_merged.ort", "tokens.txt"], 44_243_206, 250, Kind::MoonshineV2, 4.5, &[]);
+    &["encoder_model.ort", "decoder_model_merged.ort", "tokens.txt"], 44_243_206, 250, Kind::MoonshineV2, 4.5, &[], &["en"], "English");
 pub const BALANCED: VoiceModel = vm("balanced", "Balanced", "Moonshine base. A 111 MB download; more accurate than Lite and still light on memory.",
     "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-moonshine-base-en-quantized-2026-02-27.tar.bz2",
     111_266_225, "43232c1d13013d37317163baec3135bd771a186a4356f28c889bab453bb0e891", "sherpa-onnx-moonshine-base-en-quantized-2026-02-27",
-    &["encoder_model.ort", "decoder_model_merged.ort", "tokens.txt"], 141_300_566, 400, Kind::MoonshineV2, 3.1, &[]);
+    &["encoder_model.ort", "decoder_model_merged.ort", "tokens.txt"], 141_300_566, 400, Kind::MoonshineV2, 3.1, &[], &["en"], "English");
 pub const FAST: VoiceModel = vm("fast", "Fast", "Parakeet 110M. Instant and very accurate.",
     "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet_tdt_ctc_110m-en-36000-int8.tar.bz2",
     104_337_827, "17f945007b52ccd8b7200ffc7c5652e9e8e961dfdf479cefcabd06cf5703630b", "sherpa-onnx-nemo-parakeet_tdt_ctc_110m-en-36000-int8",
-    &["model.int8.onnx", "tokens.txt"], 131_662_124, 500, Kind::NemoCtc, 2.7, &[]);
+    &["model.int8.onnx", "tokens.txt"], 131_662_124, 500, Kind::NemoCtc, 2.7, &[], &["en"], "English");
 pub const MULTI: VoiceModel = vm("multi", "Multilingual", "Parakeet 0.6B Ultra. English plus 24 more European languages, detected automatically; wants 8 GB of RAM or more.",
     "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8.tar.bz2",
     487_134_290, "d216b71d7f628b3f2f2a20ee7ead39ff0b075984959eb4bf6ddf8dc8da737c09", "sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8",
-    &["encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt"], 670_576_835, 1200, Kind::NemoTransducer, 2.0, MULTI_DIRECT);
+    &["encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt"], 670_576_835, 1200, Kind::NemoTransducer, 2.0, MULTI_DIRECT, MULTI_LANGS, "English + 24 European languages");
 pub const BEST: VoiceModel = vm("best", "Best", "Parakeet 0.6B. The most accurate; wants 8 GB of RAM or more.",
     "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2",
     482_440_461, "6fc4426b54aa549a0019b8a75b8dea59164e71790a37ac56a045ad57f915f714", "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8",
-    &["encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt"], 661_190_513, 1300, Kind::NemoTransducer, 1.8, BEST_DIRECT);
+    &["encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt"], 661_190_513, 1300, Kind::NemoTransducer, 1.8, BEST_DIRECT, &["en"], "English");
 
-pub const CATALOG: &[VoiceModel] = &[LITE, BALANCED, FAST, MULTI, BEST];
+include!("tinyasr_catalog.rs");
 
 const PARALLEL_STREAMS: usize = 4;
 const DEFAULT_PARALLEL_MIN_BYTES: u64 = 8 * 1024 * 1024;
@@ -135,7 +150,7 @@ const DIRECT_STREAM_BUF: usize = 256 * 1024;
 const CHUNK_PERSIST_INTERVAL: u64 = 1024 * 1024;
 const MAX_REDIRECTS: usize = 8;
 
-pub fn english_cleanup(model_id: &str) -> bool { model_id != MULTI.id }
+pub fn english_cleanup(model_id: &str) -> bool { model_id != MULTI.id && !model_id.starts_with("tinyasr-") }
 
 #[cfg(any(target_os = "linux", test))]
 fn parse_proc_meminfo_mb(text: &str) -> Option<u64> {
@@ -509,16 +524,32 @@ fn replace_file(src: &Path, dst: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn commit_staging(staging: &Path, dest: &Path, files: &[ModelFile]) -> Result<(), String> {
+fn commit_staging(staging: &Path, dest: &Path, names: &[&str]) -> Result<(), String> {
     if dest.exists() { let _ = std::fs::remove_dir_all(dest); }
     if std::fs::rename(staging, dest).is_ok() { return Ok(()); }
     std::fs::create_dir_all(dest).map_err(|e| format!("cannot create {}: {e}", dest.display()))?;
-    for f in files {
-        let src = staging.join(f.name);
-        let dst = dest.join(f.name);
-        std::fs::copy(&src, &dst).map_err(|e| format!("cannot copy {}: {e}", f.name))?;
+    for name in names {
+        let src = staging.join(name);
+        let dst = dest.join(name);
+        std::fs::copy(&src, &dst).map_err(|e| format!("cannot copy {name}: {e}"))?;
     }
     let _ = std::fs::remove_dir_all(staging);
+    Ok(())
+}
+
+/// TinyASR packs and their VAD arrive gzipped; the engine reads the uncompressed `.tzf` / `.onnx` / `.bin`.
+fn gunzip_staging(staging: &Path, files: &[ModelFile]) -> Result<(), DirectError> {
+    for f in files {
+        let Some(out_name) = f.name.strip_suffix(".gz") else { continue };
+        let src = staging.join(f.name);
+        let dst = staging.join(out_name);
+        let input = std::fs::File::open(&src).map_err(|e| DirectError::Transport(format!("cannot open {}: {e}", f.name)))?;
+        let mut decoder = flate2::read::GzDecoder::new(input);
+        let mut out = std::fs::File::create(&dst).map_err(|e| DirectError::Transport(format!("cannot create {out_name}: {e}")))?;
+        std::io::copy(&mut decoder, &mut out).map_err(|e| DirectError::Transport(format!("cannot unpack {out_name}: {e}")))?;
+        drop(out);
+        let _ = std::fs::remove_file(&src);
+    }
     Ok(())
 }
 
@@ -563,7 +594,10 @@ fn download_direct_with_threshold(
         replace_file(&part, &target).map_err(DirectError::Transport)?;
         let _ = std::fs::remove_file(&chunks);
     }
-    commit_staging(&staging, &dir_for(models_dir, m), m.direct_files).map_err(DirectError::Transport)?;
+    if m.kind == Kind::TinyAsr {
+        gunzip_staging(&staging, m.direct_files)?;
+    }
+    commit_staging(&staging, &dir_for(models_dir, m), m.files).map_err(DirectError::Transport)?;
     ctx.report(total);
     Ok(())
 }
@@ -573,6 +607,7 @@ fn download_with_threshold(models_dir: &Path, m: &VoiceModel, parallel_min_bytes
         match download_direct_with_threshold(models_dir, m, parallel_min_bytes, &mut progress) {
             Ok(()) => return Ok(()),
             Err(DirectError::Fatal(e)) => return Err(e),
+            Err(DirectError::Transport(e)) if m.kind == Kind::TinyAsr => return Err(format!("the model download failed: {e}")),
             Err(DirectError::Transport(e)) => eprintln!("humming: direct model download failed for {} ({e}); falling back to archive", m.id),
         }
     }
@@ -643,7 +678,9 @@ fn unpack_stream(reader: &mut dyn Read, dest: &Path, m: &VoiceModel) -> Result<(
 }
 
 pub fn usable(picked: &str, downloaded: impl Fn(&VoiceModel) -> bool) -> Option<&'static VoiceModel> {
-    find(picked).filter(|m| downloaded(m)).or_else(|| CATALOG.iter().rev().find(|m| downloaded(m)))
+    find(picked).filter(|m| downloaded(m))
+        .or_else(|| CATALOG.iter().rev().find(|m| m.kind != Kind::TinyAsr && downloaded(m)))
+        .or_else(|| CATALOG.iter().rev().find(|m| downloaded(m)))
 }
 
 #[allow(dead_code)]
@@ -739,21 +776,49 @@ mod tests {
 
     #[test] fn english_cleanup_is_off_only_for_multilingual() {
         assert!(!english_cleanup(MULTI.id));
-        for m in CATALOG.iter().filter(|m| m.id != MULTI.id) { assert!(english_cleanup(m.id), "{}", m.id); }
+        for m in CATALOG.iter().filter(|m| m.kind == Kind::TinyAsr) { assert!(!english_cleanup(m.id), "{}", m.id); }
+        for m in CATALOG.iter().filter(|m| m.id != MULTI.id && m.kind != Kind::TinyAsr) { assert!(english_cleanup(m.id), "{}", m.id); }
     }
     #[test] fn every_model_has_a_measured_wer_in_the_same_run() {
         let w = |id: &str| find(id).unwrap().wer_pct.unwrap();
         assert!(w("best") < w("multi") && w("multi") < w("fast") && w("fast") < w("balanced") && w("balanced") < w("lite"));
     }
     #[test] fn catalog_matches_android() {
-        assert_eq!((CATALOG.len(), CATALOG.iter().map(|m| m.id).collect::<Vec<_>>()), (5, vec!["lite", "balanced", "fast", "multi", "best"]));
-        for m in CATALOG {
+        let legacy: Vec<&str> = CATALOG.iter().filter(|m| m.kind != Kind::TinyAsr).map(|m| m.id).collect();
+        assert_eq!(legacy, vec!["lite", "balanced", "fast", "multi", "best"]);
+        for m in CATALOG.iter().filter(|m| m.kind != Kind::TinyAsr) {
             assert!(m.sha256.len() == 64 && m.url.starts_with(REL) && m.url.ends_with(&format!("{}.tar.bz2", m.dir_name)));
             assert!(m.files.contains(&"tokens.txt") && m.download_bytes > 0 && m.disk_bytes > m.download_bytes / 2 && m.ram_mb > 0);
+            assert!(!m.langs.is_empty() && !m.language_label.is_empty());
         }
         assert_eq!((find("fast").unwrap().kind, find("best").unwrap().kind, find("lite").unwrap().kind, find("balanced").unwrap().kind, find("multi").unwrap().kind),
             (Kind::NemoCtc, Kind::NemoTransducer, Kind::MoonshineV2, Kind::MoonshineV2, Kind::NemoTransducer));
         assert!(LITE.download_bytes < FAST.download_bytes / 3);
+    }
+
+    #[test] fn tinyasr_catalog_is_pinned_and_complete() {
+        let tiny: Vec<&VoiceModel> = CATALOG.iter().filter(|m| m.kind == Kind::TinyAsr).collect();
+        assert_eq!(tiny.len(), 38);
+        let base = "https://huggingface.co/TelegramMessenger/TinyASR/resolve/";
+        let mut ids = std::collections::HashSet::new();
+        for m in &tiny {
+            assert!(ids.insert(m.id), "duplicate id {}", m.id);
+            assert!(m.id.starts_with("tinyasr-") && m.dir_name.starts_with("tinyasr-"));
+            assert!(m.url.starts_with(base) && m.url.ends_with(".tzf.gz"));
+            assert!(m.files[0].ends_with(".tzf") && m.files.contains(&"silero_vad.onnx"));
+            assert!(m.direct_files.len() == m.files.len());
+            assert_eq!(m.download_bytes, m.direct_files.iter().map(|f| f.bytes).sum::<u64>());
+            assert!(m.disk_bytes > m.download_bytes);
+            assert!(m.wer_pct.is_none() && m.ram_mb > 0 && !m.langs.is_empty() && !m.language_label.is_empty());
+            for f in m.direct_files {
+                assert!(f.name.ends_with(".gz") && f.url.starts_with(base) && f.url.ends_with(f.name));
+                assert!(f.sha256.len() == 64 && f.sha256.bytes().all(|b| b.is_ascii_hexdigit()));
+            }
+            assert_eq!(m.direct_files.len(), if m.langs.len() > 1 { 3 } else { 2 });
+        }
+        assert!(find("tinyasr-bn").unwrap().langs.contains(&"bn"));
+        assert_eq!(find("tinyasr-bn").unwrap().files, &["bn.tzf", "silero_vad.onnx"]);
+        assert_eq!(find("tinyasr-en-ru-uk").unwrap().files, &["en-ru-uk.tzf", "silero_vad.onnx", "tinylid.bin"]);
     }
     #[test] fn direct_files_match_pinned_android_descriptors() {
         assert!(LITE.direct_files.is_empty() && BALANCED.direct_files.is_empty() && FAST.direct_files.is_empty());

@@ -80,9 +80,25 @@ jobs:
           cd "$GITHUB_WORKSPACE/desktop/src-tauri"
           HUMMING_E2E_WAV="$WAV" cargo test e2e_fast_model_on_a_real_clip -- --nocapture 2>&1 | tee "$RUNNER_TEMP/e2e.log"
           grep '^E2E' "$RUNNER_TEMP/e2e.log" >> "$GITHUB_STEP_SUMMARY"
+      - name: End to end TinyASR (Bengali pack download + SHA-256 + load + silence)
+        working-directory: desktop/src-tauri
+        shell: bash
+        run: |
+          set -euo pipefail
+          DIR="$RUNNER_TEMP/tinyasr"; mkdir -p "$DIR"
+          BASE="https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models"
+          curl -sSL --retry 3 --retry-delay 10 -o "$DIR/bn.tzf.gz" "$BASE/bn.tzf.gz"
+          curl -sSL --retry 3 --retry-delay 10 -o "$DIR/silero_vad.onnx.gz" "$BASE/silero_vad.onnx.gz"
+          echo "acf676cdf33b97072f83224a5af7af105f1a4d86d7e448b6a4afc5d387cba791  $DIR/bn.tzf.gz" | sha256sum -c -
+          echo "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13  $DIR/silero_vad.onnx.gz" | sha256sum -c -
+          gzip -d "$DIR/bn.tzf.gz" "$DIR/silero_vad.onnx.gz"
+          HUMMING_TINYASR_DIR="$DIR" cargo test tinyasr_e2e -- --nocapture
       - name: core tests without whisper.cpp (VAD, lists, dictionary)
         working-directory: core
         run: cargo test --locked --no-default-features --lib
+      - name: core tests with TinyASR (vendored engine wrapper + C ABI)
+        working-directory: core
+        run: cargo test --locked --no-default-features --features tinyasr,tinyasr-ffi --lib
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:

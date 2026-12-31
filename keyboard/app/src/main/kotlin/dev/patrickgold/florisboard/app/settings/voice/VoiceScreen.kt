@@ -160,7 +160,36 @@ fun VoiceScreen() = FlorisScreen {
                 color = MaterialTheme.colorScheme.primary,
             )
             offlineLanguageCoverage(requested, current)
-            VoiceModels.all.forEach { m ->
+            VoiceModels.all.filter { it.kind != VoiceModel.Kind.TINYASR }.forEach { m ->
+                modelRow(
+                    ModelRowState(
+                        model = m,
+                        selected = current.id == m.id,
+                        fits = VoiceModels.fits(m, ramMb),
+                        onDisk = ModelStore.ready(app, m),
+                        recommended = m.id == recommended.id,
+                    ),
+                ) {
+                    if (dl.running && dl.modelId != m.id) ModelDownloader.cancel()
+                    picked = m.id
+                    Prefs.set(app, Prefs.KEY_VOICE_MODEL, m.id)
+                    ModelDownloader.refresh(app)
+                    tick++
+                }
+            }
+            Text(
+                "More languages · TinyASR",
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                "Small (30–40 MB) offline packs for 75 languages, including Bangla. " +
+                    "Multi-language packs detect the spoken language automatically.",
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            VoiceModels.all.filter { it.kind == VoiceModel.Kind.TINYASR }.forEach { m ->
                 modelRow(
                     ModelRowState(
                         model = m,
@@ -305,7 +334,8 @@ fun VoiceScreen() = FlorisScreen {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                "Speech model: NVIDIA Parakeet (CC-BY-4.0), run with sherpa-onnx (Apache-2.0) and ONNX Runtime (MIT). " +
+                "Speech model: NVIDIA Parakeet (CC-BY-4.0), run with sherpa-onnx (Apache-2.0) " +
+                    "and ONNX Runtime (MIT). More languages: TinyASR (Apache-2.0). " +
                     "Voice activity detection: Silero VAD (MIT).",
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -392,9 +422,13 @@ private fun modelRow(state: ModelRowState, onPick: () -> Unit) {
                     )
                 }
                 Text(m.blurb, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val note = if (m.kind == VoiceModel.Kind.TINYASR) {
+                    "TinyASR int4 · ${m.languages.joinToString(", ")} · ~${m.ramMb} MB RAM while dictating"
+                } else {
+                    "English benchmark: ${m.werPct}% word errors · ~${m.ramMb} MB RAM while dictating"
+                }
                 Text(
-                    "English benchmark: ${m.werPct}% word errors · ~${m.ramMb} MB RAM while dictating" +
-                        if (!fits) " · needs more RAM than this phone has" else "",
+                    note + if (!fits) " · needs more RAM than this phone has" else "",
                     fontSize = 12.sp,
                     color = if (fits) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
                 )

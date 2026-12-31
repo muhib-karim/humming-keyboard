@@ -171,6 +171,7 @@ private fun tryDirectDownload(
 } catch (e: CancellationException) {
     throw e
 } catch (e: IOException) {
+    if (m.kind == VoiceModel.Kind.TINYASR) throw e
     android.util.Log.w("HUMMING", "HUMMING_MODEL direct failed (${e.message}), falling back to archive")
     File(modelsRoot, "${m.dirName}.staging").deleteRecursively()
     false

@@ -29,7 +29,7 @@ type Settings = {
 };
 type UpdateStatus = { state: string; current: string; latest: string | null; notes: string | null; message: string; done: number; total: number; last_checked: number; can_install: boolean };
 type Status = { state: string; message: string };
-type Model = { id: string; label: string; blurb: string; download_bytes: number; transfer_bytes?: number; disk_bytes: number; ram_mb: number; wer_pct: number | null; recommended?: boolean; downloaded: boolean; active: boolean };
+type Model = { id: string; label: string; blurb: string; download_bytes: number; transfer_bytes?: number; disk_bytes: number; ram_mb: number; wer_pct: number | null; language_label?: string; recommended?: boolean; downloaded: boolean; active: boolean };
 type Entry = { id: number; ts: number; text: string; raw: string; audio_ms: number; latency_ms: number; model: string; inserted: boolean };
 type DictationEvent = { entry: Entry; to_focused_app: boolean; error: string | null };
 type WavTranscribeResult = { text: string; raw?: string; audio_ms?: number; latency_ms?: number; model?: string };
@@ -171,7 +171,7 @@ onClick("#dictation-recovery-dismiss", () => {
 
 // ---------------- models ----------------
 const packDownload = $<HTMLButtonElement>("#speech-pack-download"), packProgress = $<HTMLProgressElement>("#speech-pack-progress");
-const packLanguage = (m: Model) => m.id === "multi" ? "English + 24 European languages" : "English";
+const packLanguage = (m: Model) => m.language_label ?? (m.id === "multi" ? "English + 24 European languages" : "English");
 const modelTransferBytes = (m: Model) => m.transfer_bytes ?? m.download_bytes;
 const recommendedModel = (models: Model[]) => models.find((m) => m.recommended) ?? models.find((m) => m.id === "fast");
 
