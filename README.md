@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/muhib-karim/humming-keyboard/releases/tag/v3.4.3"><img src="docs/assets/brand/badge-release.svg" height="28" alt="Release: v3.4.3"></a>
+  <a href="https://github.com/muhib-karim/humming-keyboard/releases/tag/v3.5.0"><img src="docs/assets/brand/badge-release.svg" height="28" alt="Release: v3.5.0"></a>
   <a href="https://github.com/muhib-karim/humming-keyboard/releases"><img src="https://badge-service.ai-dev-2024.workers.dev/muhib-karim/humming-keyboard.svg" height="28" alt="Total downloads"></a>
   <a href="#download"><img src="docs/assets/brand/badge-platforms.svg" height="28" alt="Platforms: 5 Native"></a>
   <a href="#stores"><img src="docs/assets/brand/badge-stores.svg" height="28" alt="Stores: Auto-Fanout"></a>
@@ -34,7 +34,7 @@
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/btn-download-dark.svg">
       <source media="(prefers-color-scheme: light)" srcset="docs/assets/brand/btn-download-light.svg">
-      <img src="docs/assets/brand/btn-download-dark.svg" height="40" alt="Download v3.4.3">
+      <img src="docs/assets/brand/btn-download-dark.svg" height="40" alt="Download v3.5.0">
     </picture>
   </a>
   <a href="https://muhib-karim.github.io/humming-keyboard/">
@@ -75,17 +75,17 @@
 <a id="download"></a>
 <a id="install"></a>
 
-All direct downloads point to **v3.4.3** (16 verified assets, SHA-256 checksummed). See the [latest release](https://github.com/muhib-karim/humming-keyboard/releases/latest) for full release notes and signatures.
+All direct downloads point to **v3.5.0** (16 verified assets, SHA-256 checksummed). See the [latest release](https://github.com/muhib-karim/humming-keyboard/releases/latest) for full release notes and signatures.
 
-| Platform | Direct download (`v3.4.3`) | Store / package manager |
+| Platform | Direct download (`v3.5.0`) | Store / package manager |
 |---|---|---|
-| <img src="docs/assets/brand/icon-android.svg" width="18" height="18" alt=""> **Android 8+ (ARM64)** | [Signed APK](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/Humming-3.4.3.apk) (34.9 MB) · [AAB](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/Humming-3.4.3.aab) | [Obtainium 1-click](https://apps.obtainium.imranr.dev/redirect.html?r=obtainium://app/%7B%22id%22%3A%22com.humming.keyboard%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fmuhib-karim%2Fhumming-keyboard%22%2C%22author%22%3A%22Muhib%20Karim%22%2C%22name%22%3A%22Humming%22%7D) · Komi Store (discovery) · F-Droid metadata ready |
-| <img src="docs/assets/brand/icon-macos.svg" width="18" height="18" alt=""> **macOS 11+ (Universal)** | [DMG](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/Humming_3.4.3_universal.dmg) (25.6 MB) — ad-hoc signed, not notarised | `brew tap muhib-karim/humming && brew install --cask humming` |
-| <img src="docs/assets/brand/icon-windows.svg" width="18" height="18" alt=""> **Windows 10/11 (x64)** | [EXE](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/Humming_3.4.3_x64-setup.exe) (8.7 MB) · [MSI](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/Humming_3.4.3_x64_en-US.msi) (12.3 MB) — unsigned | `scoop bucket add humming https://github.com/muhib-karim/scoop-humming && scoop install humming` · WinGet [PR #518453](https://github.com/microsoft/winget-pkgs/pull/518453) |
-| <img src="docs/assets/brand/icon-linux.svg" width="18" height="18" alt=""> **Linux (x86-64)** | [AppImage](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/Humming_3.4.3_amd64.AppImage) (95.4 MB) · [DEB](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/Humming_3.4.3_amd64.deb) (18.7 MB) | [AppImageHub](https://appimage.github.io/Humming/) (live catalog) |
-| <img src="docs/assets/brand/icon-ios.svg" width="18" height="18" alt=""> **iPhone & iPad (iOS 16+)** | [Unsigned IPA](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/Humming_3.4.3_unsigned.ipa) (1.0 MB) — sideload | [AltStore / SideStore source JSON](https://muhib-karim.github.io/humming-keyboard/updates/altstore.json) · [Sideload guide](docs/IOS_SIDELOAD.md) |
+| <img src="docs/assets/brand/icon-android.svg" width="18" height="18" alt=""> **Android 8+ (ARM64)** | [Signed APK](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.5.0/Humming-3.5.0.apk) (34.9 MB) · [AAB](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.5.0/Humming-3.5.0.aab) | [Obtainium 1-click](https://apps.obtainium.imranr.dev/redirect.html?r=obtainium://app/%7B%22id%22%3A%22com.humming.keyboard%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fmuhib-karim%2Fhumming-keyboard%22%2C%22author%22%3A%22Muhib%20Karim%22%2C%22name%22%3A%22Humming%22%7D) · Komi Store (discovery) · F-Droid metadata ready |
+| <img src="docs/assets/brand/icon-macos.svg" width="18" height="18" alt=""> **macOS 11+ (Universal)** | [DMG](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.5.0/Humming_3.5.0_universal.dmg) (25.6 MB) — ad-hoc signed, not notarised | `brew tap muhib-karim/humming && brew install --cask humming` |
+| <img src="docs/assets/brand/icon-windows.svg" width="18" height="18" alt=""> **Windows 10/11 (x64)** | [EXE](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.5.0/Humming_3.5.0_x64-setup.exe) (8.7 MB) · [MSI](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.5.0/Humming_3.5.0_x64_en-US.msi) (12.3 MB) — unsigned | `scoop bucket add humming https://github.com/muhib-karim/scoop-humming && scoop install humming` · WinGet [PR #518453](https://github.com/microsoft/winget-pkgs/pull/518453) |
+| <img src="docs/assets/brand/icon-linux.svg" width="18" height="18" alt=""> **Linux (x86-64)** | [AppImage](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.5.0/Humming_3.5.0_amd64.AppImage) (95.4 MB) · [DEB](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.5.0/Humming_3.5.0_amd64.deb) (18.7 MB) | [AppImageHub](https://appimage.github.io/Humming/) (live catalog) |
+| <img src="docs/assets/brand/icon-ios.svg" width="18" height="18" alt=""> **iPhone & iPad (iOS 16+)** | [Unsigned IPA](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.5.0/Humming_3.5.0_unsigned.ipa) (1.0 MB) — sideload | [AltStore / SideStore source JSON](https://muhib-karim.github.io/humming-keyboard/updates/altstore.json) · [Sideload guide](docs/IOS_SIDELOAD.md) |
 
-[Setup guide](docs/USER_GUIDE.md) · [SHA-256 checksums](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.4.3/SHA256SUMS.txt) · [Signing and verification](docs/RELEASE_SIGNING.md) · [Live update feeds](https://muhib-karim.github.io/humming-keyboard/)
+[Setup guide](docs/USER_GUIDE.md) · [SHA-256 checksums](https://github.com/muhib-karim/humming-keyboard/releases/download/v3.5.0/SHA256SUMS.txt) · [Signing and verification](docs/RELEASE_SIGNING.md) · [Live update feeds](https://muhib-karim.github.io/humming-keyboard/)
 
 <a id="stores"></a>
 
@@ -103,7 +103,7 @@ Every stable `vX.Y.Z` tag builds once and fans out through `.github/workflows/re
 | [AltStore / SideStore source](https://muhib-karim.github.io/humming-keyboard/updates/altstore.json) | iOS / iPadOS | **Live** | Generated by `assemble_release.py` and mirrored by `pages.yml` on every release |
 | [Komi Store](https://komistore.app/) | Android, Desktop | **Discovery** | Platform topics + installers indexed; refresh pinged by `stores.yml` |
 | [WinGet](https://github.com/microsoft/winget-pkgs/pull/518453) (`MuhibKarim.Humming`) | Windows | **In review** | Initial manifest PR `#518453` passed validation & CLA; awaiting moderator approval |
-| MacUpdate | macOS | **In review** | `v3.4.3` submitted for free standard review |
+| MacUpdate | macOS | **In review** | `v3.5.0` submitted for free standard review |
 | Open-source directories | macOS, iOS, Scoop | **In review** | [awesome-mac#7092](https://github.com/jaywcjlove/awesome-mac/pull/7092) · [open-source-ios-apps#2754](https://github.com/dkhamsing/open-source-ios-apps/pull/2754) · [scoop-directory#161](https://github.com/rasa/scoop-directory/pull/161) |
 | F-Droid · IzzyOnDroid | Android | **Not submitted** | Fastlane metadata + images ready in [`fastlane/`](fastlane/); source build needed for native speech AAR |
 | Flathub · Snap · AUR · Google Play · App Store | Linux / Mobile | **Not enabled** | Account / packaging / confinement enrollment prerequisites (see runbook) |
@@ -115,7 +115,7 @@ Every stable `vX.Y.Z` tag builds once and fans out through `.github/workflows/re
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/showcase-platforms-dark.png">
   <source media="(prefers-color-scheme: light)" srcset="docs/showcase-platforms-light.png">
-  <img src="docs/showcase-platforms-dark.png" width="1280" alt="Five platforms, one quiet craft: real v3.4.3 desktop, Android 14 IME, and iPhone captures">
+  <img src="docs/showcase-platforms-dark.png" width="1280" alt="Five platforms, one quiet craft: real v3.5.0 desktop, Android 14 IME, and iPhone captures">
 </picture>
 
 Walkthrough recordings: [Desktop dictation (GIF)](docs/screenshots/desktop_dictation.gif) · [Android keyboard dictation (GIF)](docs/screenshots/android_dictation.gif) · [iPhone dictation (GIF)](docs/screenshots/ios_walkthrough.gif) · [Meeting notepad](docs/screenshots/desktop_meetings.png)
@@ -152,13 +152,13 @@ All numbers come from committed repository benchmarks in [`docs/bench/`](docs/be
 </picture>
 
 <details>
-<summary>View full v3.4.3 editorial launch poster &amp; release assets overview</summary>
+<summary>View full v3.5.0 editorial launch poster &amp; release assets overview</summary>
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/showcase-downloads-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="docs/showcase-downloads-light.png">
-    <img src="docs/showcase-downloads-dark.png" width="1280" alt="Native installers for all five platforms in Humming v3.4.3">
+    <img src="docs/showcase-downloads-dark.png" width="1280" alt="Native installers for all five platforms in Humming v3.5.0">
   </picture>
 </p>
 
@@ -166,7 +166,7 @@ All numbers come from committed repository benchmarks in [`docs/bench/`](docs/be
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/poster.png">
     <source media="(prefers-color-scheme: light)" srcset="docs/poster-light.png">
-    <img src="docs/poster.png" width="900" alt="Humming v3.4.3 editorial launch poster">
+    <img src="docs/poster.png" width="900" alt="Humming v3.5.0 editorial launch poster">
   </picture>
 </p>
 

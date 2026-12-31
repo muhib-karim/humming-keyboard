@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [3.5.0] - 2026-12-31
+
+Adds TinyASR multilingual offline dictation to Android, desktop and iOS: 75 languages in small language packs, with tinylid automatic language detection for multi-language packs, while English and the 25 European languages stay on Parakeet. Versions: Android `3.5.0` (`versionCode 3500`), desktop / core / `humming-core-fast` `3.5.0`, iOS `3.5.0` (build `3500`).
 
 - **TinyASR multilingual dictation (Android, desktop, iOS)**: 38 offline language packs (75 languages, 30–40 MB each) from Telegram's Apache-2.0 TinyASR, vendored in `core/third_party/tinyasr` (commit `c2e03f2`, with the live-session bound for upstream issue #127). English and the 25 European languages stay on Parakeet; other languages (Bengali, Hindi, Arabic, Chinese, …) and smaller European languages Parakeet handles poorly use TinyASR, with automatic per-language routing on Android.
   - `core`: safe Rust wrapper (`tinyasr_engine.rs`), C ABI (`tinyasr_ffi.rs`, `include/humming_tinyasr.h`) and JNI bridge (`tinyasr_jni.rs`). Full-context transcription, optional tinylid language detection for multi-language packs, custom words as context phrases.
