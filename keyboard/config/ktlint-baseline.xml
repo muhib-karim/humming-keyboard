@@ -1175,42 +1175,39 @@
     </file>
     <file name="keyboard/app/src/main/kotlin/dev/patrickgold/florisboard/app/settings/voice/VoiceScreen.kt">
         <error line="9" column="1" source="standard:import-ordering" />
-        <error line="75" column="5" source="standard:function-naming" />
-        <error line="85" column="56" source="standard:statement-wrapping" />
-        <error line="85" column="64" source="standard:statement-wrapping" />
-        <error line="85" column="72" source="standard:statement-wrapping" />
-        <error line="132" column="16" source="standard:argument-list-wrapping" />
-        <error line="132" column="33" source="standard:argument-list-wrapping" />
-        <error line="132" column="53" source="standard:argument-list-wrapping" />
-        <error line="132" column="68" source="standard:argument-list-wrapping" />
-        <error line="132" column="71" source="standard:argument-list-wrapping" />
-        <error line="132" column="114" source="standard:argument-list-wrapping" />
-        <error line="132" column="119" source="standard:argument-list-wrapping" />
-        <error line="132" column="120" source="standard:argument-list-wrapping" />
-        <error line="132" column="120" source="standard:max-line-length" />
-        <error line="135" column="50" source="standard:argument-list-wrapping" />
-        <error line="135" column="86" source="standard:argument-list-wrapping" />
-        <error line="135" column="99" source="standard:argument-list-wrapping" />
-        <error line="135" column="121" source="standard:max-line-length" />
-        <error line="135" column="146" source="standard:argument-list-wrapping" />
-        <error line="140" column="30" source="standard:wrapping" />
-        <error line="140" column="30" source="standard:argument-list-wrapping" />
-        <error line="140" column="93" source="standard:argument-list-wrapping" />
-        <error line="141" column="90" source="standard:argument-list-wrapping" />
-        <error line="141" column="115" source="standard:argument-list-wrapping" />
-        <error line="141" column="120" source="standard:wrapping" />
-        <error line="141" column="120" source="standard:argument-list-wrapping" />
-        <error line="141" column="121" source="standard:argument-list-wrapping" />
-        <error line="141" column="121" source="standard:trailing-comma-on-call-site" />
-        <error line="141" column="121" source="standard:max-line-length" />
-        <error line="152" column="63" source="standard:argument-list-wrapping" />
-        <error line="166" column="43" source="standard:argument-list-wrapping" />
-        <error line="368" column="121" source="standard:max-line-length" />
-        <error line="369" column="121" source="standard:max-line-length" />
-        <error line="383" column="121" source="standard:max-line-length" />
-        <error line="600" column="13" source="standard:function-naming" />
-        <error line="651" column="13" source="standard:function-naming" />
-        <error line="697" column="13" source="standard:function-naming" />
+        <error line="76" column="5" source="standard:function-naming" />
+        <error line="136" column="16" source="standard:argument-list-wrapping" />
+        <error line="136" column="33" source="standard:argument-list-wrapping" />
+        <error line="136" column="53" source="standard:argument-list-wrapping" />
+        <error line="136" column="68" source="standard:argument-list-wrapping" />
+        <error line="136" column="71" source="standard:argument-list-wrapping" />
+        <error line="136" column="114" source="standard:argument-list-wrapping" />
+        <error line="136" column="119" source="standard:argument-list-wrapping" />
+        <error line="136" column="120" source="standard:argument-list-wrapping" />
+        <error line="136" column="120" source="standard:max-line-length" />
+        <error line="139" column="50" source="standard:argument-list-wrapping" />
+        <error line="139" column="86" source="standard:argument-list-wrapping" />
+        <error line="139" column="99" source="standard:argument-list-wrapping" />
+        <error line="139" column="121" source="standard:max-line-length" />
+        <error line="139" column="146" source="standard:argument-list-wrapping" />
+        <error line="144" column="30" source="standard:wrapping" />
+        <error line="144" column="30" source="standard:argument-list-wrapping" />
+        <error line="144" column="93" source="standard:argument-list-wrapping" />
+        <error line="145" column="90" source="standard:argument-list-wrapping" />
+        <error line="145" column="115" source="standard:argument-list-wrapping" />
+        <error line="145" column="120" source="standard:wrapping" />
+        <error line="145" column="120" source="standard:argument-list-wrapping" />
+        <error line="145" column="121" source="standard:argument-list-wrapping" />
+        <error line="145" column="121" source="standard:trailing-comma-on-call-site" />
+        <error line="145" column="121" source="standard:max-line-length" />
+        <error line="156" column="63" source="standard:argument-list-wrapping" />
+        <error line="170" column="43" source="standard:argument-list-wrapping" />
+        <error line="374" column="121" source="standard:max-line-length" />
+        <error line="375" column="121" source="standard:max-line-length" />
+        <error line="389" column="121" source="standard:max-line-length" />
+        <error line="606" column="13" source="standard:function-naming" />
+        <error line="657" column="13" source="standard:function-naming" />
+        <error line="703" column="13" source="standard:function-naming" />
     </file>
     <file name="keyboard/app/src/main/kotlin/dev/patrickgold/florisboard/app/setup/NotificationPermissionState.kt">
         <error line="27" column="11" source="standard:no-semi" />
@@ -3394,9 +3391,9 @@
     </file>
     <file name="keyboard/app/src/main/kotlin/dev/patrickgold/florisboard/ime/voice/HummingVoice.kt">
         <error line="9" column="1" source="standard:import-ordering" />
-        <error line="1150" column="5" source="standard:function-naming" />
-        <error line="1214" column="5" source="standard:function-naming" />
-        <error line="1264" column="13" source="standard:function-naming" />
+        <error line="1143" column="5" source="standard:function-naming" />
+        <error line="1207" column="5" source="standard:function-naming" />
+        <error line="1257" column="13" source="standard:function-naming" />
     </file>
     <file name="keyboard/app/src/main/kotlin/dev/patrickgold/florisboard/lib/FlorisLocale.kt">
         <error line="47" column="9" source="standard:spacing-between-declarations-with-comments" />

@@ -162,6 +162,12 @@ object SpokenNumbers {
     private const val MAX_MINUTE = 59
     private const val SENTINEL_PREFIX = "\uE000"
     private const val SENTINEL_SUFFIX = "\uE001"
+    private val CANDIDATE_STARTS: Set<String> = SpokenNumberTables.UNITS.keys +
+        SpokenNumberTables.TENS.keys +
+        SpokenNumberTables.ORDINALS.keys +
+        SpokenNumberTables.SCALES.keys +
+        SpokenNumberTables.MONTHS +
+        setOf("a", "minus", "negative", "double")
 
     fun apply(input: String, protectedTerms: List<String> = emptyList()): String {
         if (input.isEmpty()) return input
@@ -194,6 +200,7 @@ object SpokenNumbers {
         val tok = rawTokens[tokIdx]
         if (tok.raw.any { it.isDigit() } || isArithmeticClause(rawTokens, words, wi)) return null
         val lower = normalizeWord(tok.raw)
+        if (lower !in CANDIDATE_STARTS) return null
         val sentenceStart = isSentenceStart(rawTokens, tokIdx)
         val isCap = tok.raw.first().isUpperCase()
         val nextIsCap = isNextWordCap(rawTokens, words, wi, tokIdx)
@@ -214,16 +221,20 @@ object SpokenNumbers {
         wi: Int,
         lower: String,
         sentenceStart: Boolean,
-    ): Pair<String, Int>? = tryMonthOrdinal(rawTokens, words, wi, lower)
-        ?: tryOrdinalOfMonth(rawTokens, words, wi, lower)
-        ?: tryNegative(rawTokens, words, wi, lower)
-        ?: tryMoney(rawTokens, words, wi, sentenceStart)
-        ?: tryTime(rawTokens, words, wi)
-        ?: tryVersionOrDecimal(rawTokens, words, wi)
-        ?: tryYear(rawTokens, words, wi, lower)
-        ?: tryDigitRun(rawTokens, words, wi)
-        ?: tryPercent(rawTokens, words, wi, sentenceStart)
-        ?: tryCardinal(rawTokens, words, wi, sentenceStart)
+    ): Pair<String, Int>? = if (lower !in CANDIDATE_STARTS) {
+        null
+    } else {
+        tryMonthOrdinal(rawTokens, words, wi, lower)
+            ?: tryOrdinalOfMonth(rawTokens, words, wi, lower)
+            ?: tryNegative(rawTokens, words, wi, lower)
+            ?: tryMoney(rawTokens, words, wi, sentenceStart)
+            ?: tryTime(rawTokens, words, wi)
+            ?: tryVersionOrDecimal(rawTokens, words, wi)
+            ?: tryYear(rawTokens, words, wi, lower)
+            ?: tryDigitRun(rawTokens, words, wi)
+            ?: tryPercent(rawTokens, words, wi, sentenceStart)
+            ?: tryCardinal(rawTokens, words, wi, sentenceStart)
+    }
 
     private fun tryMonthOrdinal(
         rawTokens: List<SpokenTok>,

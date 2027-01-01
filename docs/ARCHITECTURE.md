@@ -4,7 +4,7 @@ Humming is three apps in one repository, Android, desktop and iOS, that share th
 recognise speech on the device, clean the text up with the same rules, and type it where the cursor is. Android and
 desktop run the same speech models (NVIDIA Parakeet on sherpa-onnx 1.13.8, pinned by SHA-256); iOS uses Apple's
 on-device recogniser. On every platform, optional TinyASR packs (Apache-2.0, vendored in `core/third_party/tinyasr`)
-add 75 languages, including Bangla, in 30–40 MB packs; multi-language packs pick the spoken language with tinylid.
+add 73 languages across 38 packs, including Bangla, in 33–45 MB downloads; multi-language packs pick the spoken language with tinylid.
 
 - [Repository layout](#repository-layout)
 - [Dictation pipeline (Android)](#dictation-pipeline-android)

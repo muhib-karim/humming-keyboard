@@ -59,12 +59,15 @@ jobs:
           fi
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
           cache-dependency-path: desktop/package-lock.json
       - name: Frontend (type check + build)
         working-directory: desktop
         run: npm ci && npm run build
+      - name: Desktop UI unit tests (overlay, palette, dot scope, capture events)
+        working-directory: desktop
+        run: node ci/test_overlay_render.mjs && node ci/test_capture_events.mjs
       - name: cargo test (desktop shell, cleanup port, model catalog)
         working-directory: desktop/src-tauri
         shell: bash

@@ -1,13 +1,11 @@
 package com.humming.keyboard
 
-import android.content.Context
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 
 private const val DEFAULT_BUF = 65_536
-internal fun Context.dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 internal fun File.writeAtomic(text: String) {
     val tmp = File(path + ".tmp")
     tmp.writeText(text)

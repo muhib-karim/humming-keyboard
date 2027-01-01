@@ -68,6 +68,9 @@ struct TinyAsrPacksView: View {
                     .tint(Brand.accentText)
                 }
                 Button(role: .destructive) {
+                    if TinyAsrCatalog.pack(settings.tinyAsrPackId)?.id == pack.id {
+                        settings.tinyAsrPackId = nil
+                    }
                     store.remove(pack)
                 } label: {
                     Image(systemName: "trash")

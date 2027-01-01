@@ -216,13 +216,6 @@ object HummingVoice {
         }
     }
 
-    fun toggleClean(ctx: Context) {
-        val app = ctx.applicationContext
-        val on = !Prefs.cleanMode(app)
-        Prefs.get(app).edit().putBoolean(Prefs.KEY_CLEAN, on).apply()
-        _state.update { it.copy(clean = on) }
-    }
-
     /** The mic: open the panel and start listening (or stop, if already listening). */
     fun toggle(ctx: Context) {
         if (recording()) done() else start(ctx)

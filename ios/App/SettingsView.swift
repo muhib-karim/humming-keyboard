@@ -21,7 +21,7 @@ struct SettingsView: View {
                         LabeledContent("Speech engine", value: speechEngine).foregroundColor(Brand.ink)
                     }
                 } header: { AtelierHeading(text: "Offline dictation", style: .subheadline) } footer: {
-                    footerText("Apple’s on-device recognizer transcribes English (US). TinyASR packs add 75 languages, including Bangla, fully offline. Changing keyboard languages doesn’t change dictation. Humming never switches to online speech recognition.")
+                    footerText("Apple’s on-device recognizer transcribes English (US). TinyASR packs add 73 languages across 38 packs, including Bangla, fully offline once downloaded. Changing keyboard languages doesn’t change dictation. Humming never switches to online speech recognition.")
                 }.atelierSection()
 
                 Section {
@@ -58,7 +58,7 @@ struct SettingsView: View {
 
                 Section {
                     privacyRow("lock.shield", "Your voice is recognised on this device. Humming asks iOS for on-device recognition only and never falls back to a server.")
-                    privacyRow("wifi.slash", "No account, no analytics, no ads, and no network code.")
+                    privacyRow("wifi.slash", "No account, no analytics, no ads. The only network use is downloading the optional TinyASR speech packs you choose.")
                 } header: { AtelierHeading(text: "Privacy", style: .subheadline) }.atelierSection()
 
                 Section {
