@@ -61,6 +61,7 @@ import com.humming.keyboard.ModelDownloader
 import com.humming.keyboard.ModelStore
 import com.humming.keyboard.Prefs
 import com.humming.keyboard.QuickDictationTileToggle
+import com.humming.keyboard.TinyAsrModels
 import com.humming.keyboard.VoiceModel
 import com.humming.keyboard.VoiceModels
 import com.humming.keyboard.keyboardLocale
@@ -82,7 +83,7 @@ fun VoiceScreen() = FlorisScreen {
         var dl by remember { mutableStateOf(ModelDownloader.state) }
         var tick by remember { mutableIntStateOf(0) }
         DisposableEffect(Unit) {
-            val l: (ModelDownloader.State) -> Unit = { dl = it; tick++ }
+            val l: (ModelDownloader.State) -> Unit = { dl = it }
             ModelDownloader.addListener(l)
             onDispose { ModelDownloader.removeListener(l) }
         }
@@ -91,16 +92,19 @@ fun VoiceScreen() = FlorisScreen {
         val ramMb = remember { ModelStore.totalRamMb(app) }
         val keyboardLocale = remember { app.keyboardLocale() }
         val recommended = remember(ramMb, keyboardLocale) { VoiceModels.recommended(ramMb, keyboardLocale) }
-        val current = remember(picked, tick) { VoiceModels.resolve(picked, ramMb, keyboardLocale) }
-        val effective = remember(current, tick) { ModelStore.current(app) }
+        val current = remember(picked) { VoiceModels.resolve(picked, ramMb, keyboardLocale) }
+        val effective = remember(current, tick, dl.ready) { ModelStore.current(app) }
         val effectiveTitle = if (effective.kind == VoiceModel.Kind.TINYASR) effective.packTitle() else effective.label
-        val ready = remember(current, tick) { ModelStore.ready(app, current) }
+        val ready = remember(current, tick, dl.ready) { ModelStore.ready(app, current) }
         val running = dl.running && dl.modelId == current.id
         val requested = VoiceModels.byId(picked)
         var showTinyPacks by remember { mutableStateOf(false) }
         var pendingDelete by remember { mutableStateOf<VoiceModel?>(null) }
         val tinyPacks = remember { VoiceModels.all.filter { it.kind == VoiceModel.Kind.TINYASR } }
-        val tinySuggested = remember(current, tick) {
+        val tinyLanguages = remember { TinyAsrModels.ALL.flatMap { it.languages }.toSet().size }
+        val tinyMinTransfer = remember { TinyAsrModels.ALL.minOf { it.transferBytes } }
+        val tinyMaxTransfer = remember { TinyAsrModels.ALL.maxOf { it.transferBytes } }
+        val tinySuggested = remember(current) {
             if (current.kind == VoiceModel.Kind.TINYASR) {
                 current
             } else {
@@ -218,7 +222,9 @@ fun VoiceScreen() = FlorisScreen {
                 color = MaterialTheme.colorScheme.primary,
             )
             Text(
-                "${tinyPacks.size} packs · 75 languages · 30–40 MB each. One pack per language group; " +
+                "${tinyPacks.size} packs · $tinyLanguages languages · " +
+                    "${VoiceModels.formatBytes(tinyMinTransfer)}–${VoiceModels.formatBytes(tinyMaxTransfer)} each. " +
+                    "One pack per language group; " +
                     "multi-language packs detect the spoken language. One pack is loaded at a time (~160 MB RAM).",
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -1,6 +1,6 @@
 {
   "productName": "Humming",
-  "version": "3.9.1",
+  "version": "4.0.0",
   "identifier": "app.humming.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",

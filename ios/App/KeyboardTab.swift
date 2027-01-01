@@ -21,7 +21,7 @@ struct KeyboardTab: View {
     private static let steps = [
         "Open Settings > General > Keyboard > Keyboards.",
         "Tap Add New Keyboard and choose Humming.",
-        "Optional: tap Humming > Allow Full Access to paste what you copied. Humming has no network code either way.",
+        "Optional: tap Humming > Allow Full Access to paste what you copied. The only network use is downloading the optional TinyASR speech packs you choose.",
         "In any app, hold the globe key and pick Humming. Dictate here, then tap the rose strip to insert.",
     ]
 

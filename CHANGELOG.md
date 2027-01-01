@@ -1,5 +1,35 @@
 # Changelog
 
+## [4.0.0] - 2027-01-01
+
+Humming 4.0 ships the Atelier v4.0 design foundation and cuts the generated TinyASR catalog code
+by three quarters across desktop, Android and iOS, while hardening Android model downloads and correcting iOS copy.
+Versions: Android `4.0.0` (`versionCode 4000`), desktop / core / `humming-core-fast` `4.0.0`, iOS
+`4.0.0` (build `4000`).
+
+- **TinyASR catalog consolidation**: one data-driven `scripts/generate_tinyasr_catalog.py` now emits
+  the Rust, Kotlin and Swift catalogs from `scripts/tinyasr_packs.json`. The three generated files
+  shrink from 1,493 to 375 lines with identical 38-pack metadata (ids, labels, URLs, pinned SHA-256
+  checksums, download/disk sizes, languages and direct-file lists). A new
+  `scripts/test_generate_tinyasr_catalog.py` fails if checked-in catalogs drift from the generator.
+- **Atelier v4.0 design system**: `DESIGN.md` updated to v4.0 with the unified easing/state-motion
+  contract, tactile press detent, and patterns adapted from OrbUI, Transitions.dev, Bencho, Awesmos
+  and EvilCharts. iOS surface timing curves now use the v4.0 `cubic-bezier(0.22, 1, 0.36, 1)` ease.
+- **Android downloads**: merged `DirectModelDownload.kt` into `ModelDownload.kt`, deduplicated
+  stream/HTTP/progress constants, fixed negative byte accounting when re-downloading a wrong-size
+  file, cleaned stale `.part`/`.chunks` files for already-valid targets, and wrapped worker failures
+  as `IOException` so archive fallback still runs.
+- **Android voice UI and Spoken Numbers**: voice settings copy now derives its language count
+  (73 languages across 38 packs) and size range from the catalog instead of hardcoded stale numbers;
+  removed dead `toggleClean` and `Context.dp`; added a fast candidate guard in Spoken Numbers.
+- **iOS accuracy and state**: privacy copy now says the only network use is downloading the optional
+  TinyASR packs the user chooses, the language count is corrected to 73 across 38 packs, and
+  deleting the active speech pack clears the stored pack selection.
+- **Docs and repository hygiene**: corrected language counts in architecture, user-guide and
+  offline-verification docs; documented all version files (including lockfiles) in the release
+  runbook; removed dead `desktop/src/level-meter.ts`, `rust/humming-core/bench/bench_parity.mjs` and
+  `rust/humming-core/include/humming_core.h`.
+
 ## [3.9.1] - 2026-12-31
 
 Bangla dictation now writes English speech in phonetic Bangla letters, and the editor integration test no

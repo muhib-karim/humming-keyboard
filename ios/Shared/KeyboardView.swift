@@ -54,7 +54,7 @@ struct KeyboardView: View {
         VStack(spacing: 8) {
             strip
                 .animation(
-                    reduceMotion ? nil : .timingCurve(0.16, 1, 0.3, 1, duration: 0.22),
+                    reduceMotion ? nil : .timingCurve(0.22, 1, 0.36, 1, duration: 0.22),
                     value: voicePhase
                 )
             row(rows[0])

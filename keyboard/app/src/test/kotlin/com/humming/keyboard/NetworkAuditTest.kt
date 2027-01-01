@@ -19,7 +19,6 @@ class NetworkAuditTest {
     )
     private val allowed = setOf(
         "ModelDownload.kt",
-        "DirectModelDownload.kt",
         "GifSearch.kt",
         "LlmCleanup.kt",
         "AppUpdate.kt",
@@ -103,7 +102,7 @@ class NetworkAuditTest {
 
     @Test
     fun theDownloaderIsPinnedToChecksums() {
-        for (name in listOf("ModelDownload.kt", "DirectModelDownload.kt")) {
+        for (name in listOf("ModelDownload.kt")) {
             val t = sources().first { it.name == name }.readText()
             assertTrue(name, t.contains("MessageDigest.getInstance(\"SHA-256\")") && t.contains("checksum mismatch"))
         }

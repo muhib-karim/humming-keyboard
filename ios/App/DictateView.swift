@@ -124,7 +124,7 @@ struct DictateView: View {
             .accessibilityLabel(phaseCopy.action)
             .accessibilityIdentifier("mic")
         }
-        .animation(reduceMotion ? nil : .timingCurve(0.16, 1, 0.3, 1, duration: 0.22), value: dictation.phase)
+        .animation(reduceMotion ? nil : .timingCurve(0.22, 1, 0.36, 1, duration: 0.22), value: dictation.phase)
     }
 
     private var transcriptSurface: some View {

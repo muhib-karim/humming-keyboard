@@ -22,7 +22,8 @@ Each platform keeps its version in its own build file:
 | Android | `keyboard/gradle.properties` | `projectVersionName` (for example `1.6.3`) and `projectVersionCode` (for example `1603`) |
 | Desktop | `desktop/src-tauri/tauri.conf.json`, `desktop/src-tauri/Cargo.toml`, `desktop/package.json` | `version` |
 | iOS | `ios/project.yml` | `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` (build number, for example `1600`) |
-| Shared core | `core/Cargo.toml` | `version` |
+| Shared core | `core/Cargo.toml`, `rust/humming-core/Cargo.toml` | `version` |
+| Lockfiles | `core/Cargo.lock`, `rust/humming-core/Cargo.lock`, `desktop/src-tauri/Cargo.lock`, `desktop/package-lock.json` | root `humming-*` package versions |
 
 Version codes follow the version: 1.4.0 is `1400`, 1.6.0 is `1600`, 1.6.3 is `1603`. The Android updater installs a
 release only if its `versionCode` is higher than the installed one, so the code must go up with every Android release.
@@ -172,7 +173,7 @@ and the store channels listed below are wired into that call or read the GitHub 
 | GitHub Releases | yes | `release.yml` creates the release with all assets and update feeds |
 | Obtainium | yes | one-click `obtainium://` redirect link; Obtainium reads the GitHub release feed |
 | Komi Store | yes | indexed automatically from the release topics and installers |
-| Homebrew tap (`muhib-karim/humming`) | yes | `muhib-karim/homebrew-humming` syncs `Casks/humming.rb` hourly |
+| Homebrew tap (`muhib-karim/homebrew-humming`) | yes | `muhib-karim/homebrew-humming` syncs `Casks/humming.rb` hourly |
 | Scoop bucket (`muhib-karim/scoop-humming`) | yes | `muhib-karim/scoop-humming` syncs `bucket/humming.json` hourly |
 | WinGet (`MuhibKarim.Humming`) | with `WINGET_TOKEN` | `stores.yml` submits a winget-pkgs PR on every release |
 | Google Play | with `PLAY_SERVICE_ACCOUNT_JSON` | `stores.yml` uploads the `.aab` on every release |

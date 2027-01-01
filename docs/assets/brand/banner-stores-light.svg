@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="256" viewBox="0 0 1280 256" role="img" aria-label="Automatic multi-store distribution for Humming v3.9.1: GitHub Releases, Obtainium, Homebrew, Scoop, AppImageHub, AltStore and SideStore live; Komi Store, WinGet and MacUpdate in review; F-Droid, IzzyOnDroid, Google Play, Flathub, Snap and AUR queued.">
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="256" viewBox="0 0 1280 256" role="img" aria-label="Automatic multi-store distribution for Humming v4.0.0: GitHub Releases, Obtainium, Homebrew, Scoop, AppImageHub, AltStore and SideStore live; Komi Store, WinGet and MacUpdate in review; F-Droid, IzzyOnDroid, Google Play, Flathub, Snap and AUR queued.">
   <defs>
     <linearGradient id="humLogoGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C83E67"/><stop offset="1" stop-color="#9E295E"/></linearGradient>
   </defs>
@@ -12,7 +12,7 @@
   <text x="76" y="55" font-weight="700" letter-spacing="1.2" font-family="Liberation Mono, DejaVu Sans Mono, monospace" font-size="11" fill="#9A2B4B">MULTI-STORE DISTRIBUTION</text>
   <text x="36" y="102" font-weight="600" letter-spacing="-0.8" font-family="Noto Serif, Liberation Serif, DejaVu Serif, serif" font-size="38" fill="#181715">One tag.</text>
   <text x="36" y="142" font-weight="600" letter-spacing="-0.8" font-family="Noto Serif, Liberation Serif, DejaVu Serif, serif" font-size="38" fill="#B8385C">Every store.</text>
-  <text x="36" y="173" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="13" fill="#5C5750">Every final v3.9.1 tag builds once and fans out</text>
+  <text x="36" y="173" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="13" fill="#5C5750">Every final v4.0.0 tag builds once and fans out</text>
   <text x="36" y="191" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="13" fill="#5C5750">automatically across all five platforms.</text>
   <circle cx="42" cy="218" r="3.5" fill="#15693F"/>
   <text x="51" y="222" font-weight="600" font-family="Liberation Mono, DejaVu Sans Mono, monospace" font-size="10.5" fill="#181715">Live</text>
